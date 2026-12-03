@@ -127,10 +127,12 @@ func run(file string) error {
 			operationResponses["default"] = map[string]any{"$ref": errorResponseRef}
 
 			operationID, _ := operation["operationId"].(string)
-			if _, public := publicOperationIDs[operationID]; public {
-				operation["security"] = []any{}
-			}
 			methodDescriptor := methods[operationID]
+			if !applyOperationSecurity(operation, methodDescriptor) {
+				if _, public := publicOperationIDs[operationID]; public {
+					operation["security"] = []any{}
+				}
+			}
 			if methodDescriptor == nil {
 				continue
 			}
@@ -245,6 +247,30 @@ func collectMessages(source protoreflect.MessageDescriptors, target *[]protorefl
 		*target = append(*target, message)
 		collectMessages(message.Messages(), target)
 	}
+}
+
+func applyOperationSecurity(operation map[string]any, method protoreflect.MethodDescriptor) bool {
+	if method == nil {
+		return false
+	}
+	options, _ := method.Options().(*descriptorpb.MethodOptions)
+	if options == nil || !proto.HasExtension(options, openapiv2.E_Openapiv2Operation) {
+		return false
+	}
+	annotation, ok := proto.GetExtension(options, openapiv2.E_Openapiv2Operation).(*openapiv2.Operation)
+	if !ok || len(annotation.GetSecurity()) == 0 {
+		return false
+	}
+	requirements := make([]any, 0, len(annotation.GetSecurity()))
+	for _, declaration := range annotation.GetSecurity() {
+		requirement := map[string]any{}
+		for name, value := range declaration.GetSecurityRequirement() {
+			requirement[name] = append([]string{}, value.GetScope()...)
+		}
+		requirements = append(requirements, requirement)
+	}
+	operation["security"] = requirements
+	return true
 }
 
 func applyOperationParameters(operation, definitions map[string]any, input protoreflect.MessageDescriptor) {

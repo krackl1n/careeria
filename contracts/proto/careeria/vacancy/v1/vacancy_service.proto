@@ -5,12 +5,14 @@ package careeria.vacancy.v1;
 import "authentication/policy/v1/policy.proto";
 import "careeria/vacancy/v1/vacancy.proto";
 import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 import "validate/validate.proto";
 
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1";
+
 service VacancyService {
   rpc CreateDraftVacancy(CreateDraftVacancyRequest) returns (CreateDraftVacancyResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
@@ -21,7 +23,7 @@ service VacancyService {
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
       tags: "Vacancies"
       summary: "Создать черновик вакансии"
-      description: "Создать черновик вакансии."
+      description: "Создаёт черновик вакансии компании; текущий пользователь становится автором. Повторный create_request_id с теми же данными не создаёт вторую вакансию."
       operation_id: "CreateDraftVacancy"
     };
   }
@@ -34,7 +36,7 @@ service VacancyService {
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
       tags: "Vacancies"
       summary: "Изменить содержание вакансии"
-      description: "Изменить содержание вакансии."
+      description: "Меняет только поля из update_mask, включая полную замену набора навыков. Для опубликованной вакансии повторно проверяется готовность к публикации."
       operation_id: "UpdateVacancyDetails"
     };
   }
@@ -47,7 +49,7 @@ service VacancyService {
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
       tags: "Vacancies"
       summary: "Опубликовать вакансию"
-      description: "Опубликовать вакансию."
+      description: "Проверяет готовность черновика и публикует вакансию, фиксируя время публикации."
       operation_id: "PublishVacancy"
     };
   }
@@ -60,7 +62,7 @@ service VacancyService {
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
       tags: "Vacancies"
       summary: "Архивировать вакансию"
-      description: "Архивировать вакансию."
+      description: "Переводит опубликованную вакансию в архив и исключает её из публичного представления."
       operation_id: "ArchiveVacancy"
     };
   }
@@ -73,7 +75,7 @@ service VacancyService {
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
       tags: "Vacancies"
       summary: "Восстановить публикацию вакансии"
-      description: "Восстановить публикацию вакансии."
+      description: "Повторно проверяет готовность архивной вакансии и публикует её с новым временем последней публикации."
       operation_id: "RestoreVacancy"
     };
   }
@@ -86,29 +88,60 @@ service VacancyService {
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
       tags: "Vacancies"
       summary: "Закрыть вакансию"
-      description: "Закрыть вакансию."
+      description: "Закрывает опубликованную вакансию. Закрытая вакансия исключается из публичного представления и больше не редактируется."
       operation_id: "CloseVacancy"
     };
   }
 }
 
 message CreateDraftVacancyRequest {
-  string create_request_id = 1 [(validate.rules).string.uuid = true];
-  string company_id = 2 [(validate.rules).string.uuid = true];
-  VacancyDetails details = 3 [(validate.rules).message.required = true];
+  string create_request_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект."}
+  ];
+  string company_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор компании."}
+  ];
+  VacancyDetails details = 3 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
 }
 
 message CreateDraftVacancyResponse {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
   VacancyStatus status = 2;
-  int64 version = 3 [(validate.rules).int64.gt = 0];
-  google.protobuf.Timestamp created_at = 4;
+  int64 version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}
+  ];
+  google.protobuf.Timestamp created_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время создания объекта."}];
 }
 
 message UpdateVacancyDetailsRequest {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
-  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
-  google.protobuf.FieldMask update_mask = 3 [(validate.rules).message.required = true];
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия вакансии."}
+  ];
+  google.protobuf.FieldMask update_mask = 3 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Целые поля для изменения через запятую, например title,skills."}
+  ];
   optional string title = 4 [(validate.rules).string.pattern = "[^[:space:]]"];
   optional string description = 5;
   optional WorkFormat work_format = 6 [(validate.rules).enum = {
@@ -123,51 +156,123 @@ message UpdateVacancyDetailsRequest {
 }
 
 message UpdateVacancyDetailsResponse {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
-  int64 version = 2 [(validate.rules).int64.gt = 0];
-  google.protobuf.Timestamp updated_at = 3;
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
+  int64 version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}
+  ];
+  google.protobuf.Timestamp updated_at = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
 }
 message PublishVacancyRequest {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
-  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия вакансии."}
+  ];
 }
 
 message PublishVacancyResponse {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
   VacancyStatus status = 2;
-  int64 version = 3 [(validate.rules).int64.gt = 0];
-  google.protobuf.Timestamp published_at = 4;
+  int64 version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}
+  ];
+  google.protobuf.Timestamp published_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последней публикации вакансии."}];
 }
 message ArchiveVacancyRequest {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
-  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия вакансии."}
+  ];
 }
 
 message ArchiveVacancyResponse {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
   VacancyStatus status = 2;
-  int64 version = 3 [(validate.rules).int64.gt = 0];
-  google.protobuf.Timestamp updated_at = 4;
+  int64 version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}
+  ];
+  google.protobuf.Timestamp updated_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
 }
 message RestoreVacancyRequest {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
-  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия вакансии."}
+  ];
 }
 
 message RestoreVacancyResponse {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
   VacancyStatus status = 2;
-  int64 version = 3 [(validate.rules).int64.gt = 0];
-  google.protobuf.Timestamp published_at = 4;
+  int64 version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}
+  ];
+  google.protobuf.Timestamp published_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последней публикации вакансии."}];
 }
 message CloseVacancyRequest {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
-  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия вакансии."}
+  ];
 }
 
 message CloseVacancyResponse {
-  string vacancy_id = 1 [(validate.rules).string.uuid = true];
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
+  ];
   VacancyStatus status = 2;
-  int64 version = 3 [(validate.rules).int64.gt = 0];
-  google.protobuf.Timestamp closed_at = 4;
+  int64 version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}
+  ];
+  google.protobuf.Timestamp closed_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время закрытия вакансии; отсутствует до закрытия."}];
 }

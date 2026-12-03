@@ -1606,145 +1606,142 @@ var File_careeria_candidate_v1_candidate_profile_service_proto protoreflect.File
 
 const file_careeria_candidate_v1_candidate_profile_service_proto_rawDesc = "" +
 	"\n" +
-	"5careeria/candidate/v1/candidate_profile_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x97\x01\n" +
-	"\x14CreateProfileRequest\x124\n" +
-	"\x11create_request_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12I\n" +
-	"\adetails\x18\x02 \x01(\v2%.careeria.candidate.v1.ProfileDetailsB\b\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"Z\n" +
+	"5careeria/candidate/v1/candidate_profile_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xaf\x02\n" +
+	"\x14CreateProfileRequest\x12\xc8\x01\n" +
+	"\x11create_request_id\x18\x01 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12L\n" +
+	"\adetails\x18\x02 \x01(\v2%.careeria.candidate.v1.ProfileDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"Z\n" +
 	"\x15CreateProfileResponse\x12A\n" +
-	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\x8f\x02\n" +
-	"\x14UpdateProfileRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x122\n" +
-	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12E\n" +
-	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\b\xfaB\x05\x8a\x01\x02\x10\x01R\n" +
-	"updateMask\x12O\n" +
-	"\adetails\x18\x04 \x01(\v2+.careeria.candidate.v1.ProfileDetailsUpdateB\b\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"Z\n" +
+	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\x80\x04\n" +
+	"\x14UpdateProfileRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12i\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B>\x92A12/Ожидаемая версия профиля.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12\xb6\x01\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskBy\x92Ak2iЦелые поля для изменения через запятую, например headline,links.\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\n" +
+	"updateMask\x12R\n" +
+	"\adetails\x18\x04 \x01(\v2+.careeria.candidate.v1.ProfileDetailsUpdateB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"Z\n" +
 	"\x15UpdateProfileResponse\x12A\n" +
-	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xd8\x01\n" +
-	"\x1cChangeJobSearchStatusRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x122\n" +
-	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12W\n" +
-	"\rsearch_status\x18\x03 \x01(\x0e2&.careeria.candidate.v1.JobSearchStatusB\n" +
-	"\xfaB\a\x82\x01\x04\x10\x01 \x00R\fsearchStatus\"b\n" +
+	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xd7\x02\n" +
+	"\x1cChangeJobSearchStatusRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12i\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B>\x92A12/Ожидаемая версия профиля.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12Z\n" +
+	"\rsearch_status\x18\x03 \x01(\x0e2&.careeria.candidate.v1.JobSearchStatusB\r\xe0A\x02\xfaB\a\x82\x01\x04\x10\x01 \x00R\fsearchStatus\"b\n" +
 	"\x1dChangeJobSearchStatusResponse\x12A\n" +
-	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xb5\x02\n" +
-	"\x17ChangeVisibilityRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x122\n" +
-	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12T\n" +
+	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xb7\x03\n" +
+	"\x17ChangeVisibilityRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12i\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B>\x92A12/Ожидаемая версия профиля.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12W\n" +
 	"\n" +
-	"visibility\x18\x03 \x01(\x0e2(.careeria.candidate.v1.ProfileVisibilityB\n" +
-	"\xfaB\a\x82\x01\x04\x10\x01 \x00R\n" +
-	"visibility\x12c\n" +
-	"\x12contact_visibility\x18\x04 \x01(\x0e2(.careeria.candidate.v1.ContactVisibilityB\n" +
-	"\xfaB\a\x82\x01\x04\x10\x01 \x00R\x11contactVisibility\"]\n" +
+	"visibility\x18\x03 \x01(\x0e2(.careeria.candidate.v1.ProfileVisibilityB\r\xe0A\x02\xfaB\a\x82\x01\x04\x10\x01 \x00R\n" +
+	"visibility\x12f\n" +
+	"\x12contact_visibility\x18\x04 \x01(\x0e2(.careeria.candidate.v1.ContactVisibilityB\r\xe0A\x02\xfaB\a\x82\x01\x04\x10\x01 \x00R\x11contactVisibility\"]\n" +
 	"\x18ChangeVisibilityResponse\x12A\n" +
-	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"x\n" +
-	"\x15ArchiveProfileRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x122\n" +
-	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"[\n" +
+	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xf4\x01\n" +
+	"\x15ArchiveProfileRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12i\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B>\x92A12/Ожидаемая версия профиля.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"[\n" +
 	"\x16ArchiveProfileResponse\x12A\n" +
-	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"x\n" +
-	"\x15RestoreProfileRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x122\n" +
-	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"[\n" +
+	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xf4\x01\n" +
+	"\x15RestoreProfileRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12i\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B>\x92A12/Ожидаемая версия профиля.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"[\n" +
 	"\x16RestoreProfileResponse\x12A\n" +
-	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\x8a\x02\n" +
-	"\x14AddExperienceRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x124\n" +
-	"\x11create_request_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12L\n" +
-	"\adetails\x18\x04 \x01(\v2(.careeria.candidate.v1.ExperienceDetailsB\b\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\x87\x01\n" +
+	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xe2\x04\n" +
+	"\x14AddExperienceRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\xc8\x01\n" +
+	"\x11create_request_id\x18\x03 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12O\n" +
+	"\adetails\x18\x04 \x01(\v2(.careeria.candidate.v1.ExperienceDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xdb\x01\n" +
 	"\x15AddExperienceResponse\x12E\n" +
 	"\n" +
 	"experience\x18\x01 \x01(\v2%.careeria.candidate.v1.WorkExperienceR\n" +
-	"experience\x12'\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03R\x0eprofileVersion\"\xba\x02\n" +
-	"\x17UpdateExperienceRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12-\n" +
-	"\rexperience_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\fexperienceId\x122\n" +
-	"\x10expected_version\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12L\n" +
-	"\adetails\x18\x05 \x01(\v2(.careeria.candidate.v1.ExperienceDetailsB\b\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\x8a\x01\n" +
+	"experience\x12{\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\x9d\x05\n" +
+	"\x17UpdateExperienceRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12z\n" +
+	"\rexperience_id\x18\x03 \x01(\tBU\x92AG2EИдентификатор записи об опыте работы.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\fexperienceId\x12\x84\x01\n" +
+	"\x10expected_version\x18\x04 \x01(\x03BY\x92AL2JОжидаемая версия записи об опыте работы.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12O\n" +
+	"\adetails\x18\x05 \x01(\v2(.careeria.candidate.v1.ExperienceDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xde\x01\n" +
 	"\x18UpdateExperienceResponse\x12E\n" +
 	"\n" +
 	"experience\x18\x01 \x01(\v2%.careeria.candidate.v1.WorkExperienceR\n" +
-	"experience\x12'\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03R\x0eprofileVersion\"\xec\x01\n" +
-	"\x17RemoveExperienceRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12-\n" +
-	"\rexperience_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\fexperienceId\x122\n" +
-	"\x10expected_version\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"C\n" +
-	"\x18RemoveExperienceResponse\x12'\n" +
-	"\x0fprofile_version\x18\x01 \x01(\x03R\x0eprofileVersion\"\x88\x02\n" +
-	"\x13AddEducationRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x124\n" +
-	"\x11create_request_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12K\n" +
-	"\adetails\x18\x04 \x01(\v2'.careeria.candidate.v1.EducationDetailsB\b\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\x7f\n" +
+	"experience\x12{\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xcc\x04\n" +
+	"\x17RemoveExperienceRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12z\n" +
+	"\rexperience_id\x18\x03 \x01(\tBU\x92AG2EИдентификатор записи об опыте работы.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\fexperienceId\x12\x84\x01\n" +
+	"\x10expected_version\x18\x04 \x01(\x03BY\x92AL2JОжидаемая версия записи об опыте работы.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\x97\x01\n" +
+	"\x18RemoveExperienceResponse\x12{\n" +
+	"\x0fprofile_version\x18\x01 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xe0\x04\n" +
+	"\x13AddEducationRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\xc8\x01\n" +
+	"\x11create_request_id\x18\x03 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12N\n" +
+	"\adetails\x18\x04 \x01(\v2'.careeria.candidate.v1.EducationDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xd3\x01\n" +
 	"\x14AddEducationResponse\x12>\n" +
-	"\teducation\x18\x01 \x01(\v2 .careeria.candidate.v1.EducationR\teducation\x12'\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03R\x0eprofileVersion\"\xb6\x02\n" +
-	"\x16UpdateEducationRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12+\n" +
-	"\feducation_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\veducationId\x122\n" +
-	"\x10expected_version\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12K\n" +
-	"\adetails\x18\x05 \x01(\v2'.careeria.candidate.v1.EducationDetailsB\b\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\x82\x01\n" +
+	"\teducation\x18\x01 \x01(\v2 .careeria.candidate.v1.EducationR\teducation\x12{\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\x97\x05\n" +
+	"\x16UpdateEducationRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12w\n" +
+	"\feducation_id\x18\x03 \x01(\tBT\x92AF2DИдентификатор записи об образовании.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\veducationId\x12\x83\x01\n" +
+	"\x10expected_version\x18\x04 \x01(\x03BX\x92AK2IОжидаемая версия записи об образовании.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12N\n" +
+	"\adetails\x18\x05 \x01(\v2'.careeria.candidate.v1.EducationDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xd6\x01\n" +
 	"\x17UpdateEducationResponse\x12>\n" +
-	"\teducation\x18\x01 \x01(\v2 .careeria.candidate.v1.EducationR\teducation\x12'\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03R\x0eprofileVersion\"\xe9\x01\n" +
-	"\x16RemoveEducationRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12+\n" +
-	"\feducation_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\veducationId\x122\n" +
-	"\x10expected_version\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"B\n" +
-	"\x17RemoveEducationResponse\x12'\n" +
-	"\x0fprofile_version\x18\x01 \x01(\x03R\x0eprofileVersion\"\xff\x01\n" +
-	"\x10SetSkillsRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x122\n" +
-	"\x10expected_version\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12G\n" +
-	"\x06skills\x18\x04 \x03(\v2%.careeria.candidate.v1.CandidateSkillB\b\xfaB\x05\x92\x01\x02\x10dR\x06skills\"~\n" +
+	"\teducation\x18\x01 \x01(\v2 .careeria.candidate.v1.EducationR\teducation\x12{\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xc7\x04\n" +
+	"\x16RemoveEducationRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12w\n" +
+	"\feducation_id\x18\x03 \x01(\tBT\x92AF2DИдентификатор записи об образовании.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\veducationId\x12\x83\x01\n" +
+	"\x10expected_version\x18\x04 \x01(\x03BX\x92AK2IОжидаемая версия записи об образовании.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\x96\x01\n" +
+	"\x17RemoveEducationResponse\x12{\n" +
+	"\x0fprofile_version\x18\x01 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\x83\x04\n" +
+	"\x10SetSkillsRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12v\n" +
+	"\x10expected_version\x18\x03 \x01(\x03BK\x92A>2<Ожидаемая версия набора навыков.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12G\n" +
+	"\x06skills\x18\x04 \x03(\v2%.careeria.candidate.v1.CandidateSkillB\b\xfaB\x05\x92\x01\x02\x10dR\x06skills\"\xd2\x01\n" +
 	"\x11SetSkillsResponse\x12@\n" +
-	"\x06skills\x18\x01 \x01(\v2(.careeria.candidate.v1.CandidateSkillSetR\x06skills\x12'\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03R\x0eprofileVersion\"\x92\x02\n" +
-	"\x18UpdatePreferencesRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x122\n" +
-	"\x10expected_version\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12R\n" +
-	"\adetails\x18\x04 \x01(\v2..careeria.candidate.v1.CareerPreferenceDetailsB\b\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\x90\x01\n" +
+	"\x06skills\x18\x01 \x01(\v2(.careeria.candidate.v1.CandidateSkillSetR\x06skills\x12{\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xaa\x04\n" +
+	"\x18UpdatePreferencesRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\x86\x01\n" +
+	"\x10expected_version\x18\x03 \x01(\x03B[\x92AN2LОжидаемая версия карьерных предпочтений.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12U\n" +
+	"\adetails\x18\x04 \x01(\v2..careeria.candidate.v1.CareerPreferenceDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xe4\x01\n" +
 	"\x19UpdatePreferencesResponse\x12J\n" +
-	"\vpreferences\x18\x01 \x01(\v2(.careeria.candidate.v1.CareerPreferencesR\vpreferences\x12'\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03R\x0eprofileVersion2\xf9#\n" +
-	"\x17CandidateProfileService\x12\x9a\x02\n" +
-	"\rCreateProfile\x12+.careeria.candidate.v1.CreateProfileRequest\x1a,.careeria.candidate.v1.CreateProfileResponse\"\xad\x01\x92A\x88\x01\n" +
-	"\x12Candidate Profiles\x120Создать профиль кандидата\x1a1Создать профиль кандидата.*\rCreateProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/api/v1/candidates\x12\xad\x02\n" +
-	"\rUpdateProfile\x12+.careeria.candidate.v1.UpdateProfileRequest\x1a,.careeria.candidate.v1.UpdateProfileResponse\"\xc0\x01\x92A\x8c\x01\n" +
-	"\x12Candidate Profiles\x122Изменить профиль кандидата\x1a3Изменить профиль кандидата.*\rUpdateProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02&:\x01*2!/api/v1/candidates/{candidate_id}\x12\xe5\x02\n" +
-	"\x15ChangeJobSearchStatus\x123.careeria.candidate.v1.ChangeJobSearchStatusRequest\x1a4.careeria.candidate.v1.ChangeJobSearchStatusResponse\"\xe0\x01\x92A\x9e\x01\n" +
-	"\x12Candidate Profiles\x127Изменить статус поиска работы\x1a8Изменить статус поиска работы.*\x15ChangeJobSearchStatus\x88\xb5\x18\x01\x82\xd3\xe4\x93\x024:\x01*\x1a//api/v1/candidates/{candidate_id}/search-status\x12\xf0\x02\n" +
-	"\x10ChangeVisibility\x12..careeria.candidate.v1.ChangeVisibilityRequest\x1a/.careeria.candidate.v1.ChangeVisibilityResponse\"\xfa\x01\x92A\xbb\x01\n" +
-	"\x12Candidate Profiles\x12HИзменить видимость профиля и контактов\x1aIИзменить видимость профиля и контактов.*\x10ChangeVisibility\x88\xb5\x18\x01\x82\xd3\xe4\x93\x021:\x01*\x1a,/api/v1/candidates/{candidate_id}/visibility\x12\xc9\x02\n" +
-	"\x0eArchiveProfile\x12,.careeria.candidate.v1.ArchiveProfileRequest\x1a-.careeria.candidate.v1.ArchiveProfileResponse\"\xd9\x01\x92A\x9d\x01\n" +
-	"\x12Candidate Profiles\x12:Архивировать профиль кандидата\x1a;Архивировать профиль кандидата.*\x0eArchiveProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02.:\x01*\")/api/v1/candidates/{candidate_id}/archive\x12\xc9\x02\n" +
-	"\x0eRestoreProfile\x12,.careeria.candidate.v1.RestoreProfileRequest\x1a-.careeria.candidate.v1.RestoreProfileResponse\"\xd9\x01\x92A\x9d\x01\n" +
-	"\x12Candidate Profiles\x12:Восстановить профиль кандидата\x1a;Восстановить профиль кандидата.*\x0eRestoreProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02.:\x01*\")/api/v1/candidates/{candidate_id}/restore\x12\xa0\x02\n" +
-	"\rAddExperience\x12+.careeria.candidate.v1.AddExperienceRequest\x1a,.careeria.candidate.v1.AddExperienceResponse\"\xb3\x01\x92At\n" +
-	"\x12Candidate Profiles\x12&Добавить опыт работы\x1a'Добавить опыт работы.*\rAddExperience\x88\xb5\x18\x01\x82\xd3\xe4\x93\x022:\x01*\"-/api/v1/candidates/{candidate_id}/experiences\x12\xdb\x02\n" +
-	"\x10UpdateExperience\x12..careeria.candidate.v1.UpdateExperienceRequest\x1a/.careeria.candidate.v1.UpdateExperienceResponse\"\xe5\x01\x92A\x95\x01\n" +
-	"\x12Candidate Profiles\x125Изменить запись опыта работы\x1a6Изменить запись опыта работы.*\x10UpdateExperience\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02B:\x01*\x1a=/api/v1/candidates/{candidate_id}/experiences/{experience_id}\x12\xd4\x02\n" +
-	"\x10RemoveExperience\x12..careeria.candidate.v1.RemoveExperienceRequest\x1a/.careeria.candidate.v1.RemoveExperienceResponse\"\xde\x01\x92A\x91\x01\n" +
-	"\x12Candidate Profiles\x123Удалить запись опыта работы\x1a4Удалить запись опыта работы.*\x10RemoveExperience\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02?*=/api/v1/candidates/{candidate_id}/experiences/{experience_id}\x12\x9d\x02\n" +
-	"\fAddEducation\x12*.careeria.candidate.v1.AddEducationRequest\x1a+.careeria.candidate.v1.AddEducationResponse\"\xb3\x01\x92Au\n" +
-	"\x12Candidate Profiles\x12'Добавить образование\x1a(Добавить образование.*\fAddEducation\x88\xb5\x18\x01\x82\xd3\xe4\x93\x021:\x01*\",/api/v1/candidates/{candidate_id}/educations\x12\xd3\x02\n" +
-	"\x0fUpdateEducation\x12-.careeria.candidate.v1.UpdateEducationRequest\x1a..careeria.candidate.v1.UpdateEducationResponse\"\xe0\x01\x92A\x92\x01\n" +
-	"\x12Candidate Profiles\x124Изменить запись образования\x1a5Изменить запись образования.*\x0fUpdateEducation\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02@:\x01*\x1a;/api/v1/candidates/{candidate_id}/educations/{education_id}\x12\xcc\x02\n" +
-	"\x0fRemoveEducation\x12-.careeria.candidate.v1.RemoveEducationRequest\x1a..careeria.candidate.v1.RemoveEducationResponse\"\xd9\x01\x92A\x8e\x01\n" +
-	"\x12Candidate Profiles\x122Удалить запись образования\x1a3Удалить запись образования.*\x0fRemoveEducation\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02=*;/api/v1/candidates/{candidate_id}/educations/{education_id}\x12\xa0\x02\n" +
-	"\tSetSkills\x12'.careeria.candidate.v1.SetSkillsRequest\x1a(.careeria.candidate.v1.SetSkillsResponse\"\xbf\x01\x92A\x84\x01\n" +
-	"\x12Candidate Profiles\x120Заменить навыки кандидата\x1a1Заменить навыки кандидата.*\tSetSkills\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02-:\x01*\x1a(/api/v1/candidates/{candidate_id}/skills\x12\xdd\x02\n" +
-	"\x11UpdatePreferences\x12/.careeria.candidate.v1.UpdatePreferencesRequest\x1a0.careeria.candidate.v1.UpdatePreferencesResponse\"\xe4\x01\x92A\xa4\x01\n" +
-	"\x12Candidate Profiles\x12<Изменить карьерные предпочтения\x1a=Изменить карьерные предпочтения.*\x11UpdatePreferences\x88\xb5\x18\x01\x82\xd3\xe4\x93\x022:\x01*\x1a-/api/v1/candidates/{candidate_id}/preferencesBNZLgithub.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1b\x06proto3"
+	"\vpreferences\x18\x01 \x01(\v2(.careeria.candidate.v1.CareerPreferencesR\vpreferences\x12{\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion2\xdc2\n" +
+	"\x17CandidateProfileService\x12\xfd\x03\n" +
+	"\rCreateProfile\x12+.careeria.candidate.v1.CreateProfileRequest\x1a,.careeria.candidate.v1.CreateProfileResponse\"\x90\x03\x92A\xeb\x02\n" +
+	"\x12Candidate Profiles\x120Создать профиль кандидата\x1a\x93\x02Создаёт профиль для текущего пользователя и начальные наборы навыков и предпочтений. Повторный create_request_id с теми же данными не создаёт второй профиль.*\rCreateProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/api/v1/candidates\x12\x94\x04\n" +
+	"\rUpdateProfile\x12+.careeria.candidate.v1.UpdateProfileRequest\x1a,.careeria.candidate.v1.UpdateProfileResponse\"\xa7\x03\x92A\xf3\x02\n" +
+	"\x12Candidate Profiles\x122Изменить профиль кандидата\x1a\x99\x02Изменяет только целые поля профиля, перечисленные в update_mask. Остальные поля сохраняются; включённые в маску пустые значения очищают соответствующие поля.*\rUpdateProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02&:\x01*2!/api/v1/candidates/{candidate_id}\x12\xd3\x03\n" +
+	"\x15ChangeJobSearchStatus\x123.careeria.candidate.v1.ChangeJobSearchStatusRequest\x1a4.careeria.candidate.v1.ChangeJobSearchStatusResponse\"\xce\x02\x92A\x8c\x02\n" +
+	"\x12Candidate Profiles\x127Изменить статус поиска работы\x1a\xa5\x01Устанавливает статус поиска работы у активного профиля и возвращает обновлённый профиль.*\x15ChangeJobSearchStatus\x88\xb5\x18\x01\x82\xd3\xe4\x93\x024:\x01*\x1a//api/v1/candidates/{candidate_id}/search-status\x12\xc9\x03\n" +
+	"\x10ChangeVisibility\x12..careeria.candidate.v1.ChangeVisibilityRequest\x1a/.careeria.candidate.v1.ChangeVisibilityResponse\"\xd3\x02\x92A\x94\x02\n" +
+	"\x12Candidate Profiles\x12HИзменить видимость профиля и контактов\x1a\xa1\x01Устанавливает видимость активного профиля и выбранную владельцем видимость контактов.*\x10ChangeVisibility\x88\xb5\x18\x01\x82\xd3\xe4\x93\x021:\x01*\x1a,/api/v1/candidates/{candidate_id}/visibility\x12\x97\x03\n" +
+	"\x0eArchiveProfile\x12,.careeria.candidate.v1.ArchiveProfileRequest\x1a-.careeria.candidate.v1.ArchiveProfileResponse\"\xa7\x02\x92A\xeb\x01\n" +
+	"\x12Candidate Profiles\x12:Архивировать профиль кандидата\x1a\x88\x01Архивирует профиль, скрывает его и контакты и устанавливает статус NOT_LOOKING.*\x0eArchiveProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02.:\x01*\")/api/v1/candidates/{candidate_id}/archive\x12\xb4\x03\n" +
+	"\x0eRestoreProfile\x12,.careeria.candidate.v1.RestoreProfileRequest\x1a-.careeria.candidate.v1.RestoreProfileResponse\"\xc4\x02\x92A\x88\x02\n" +
+	"\x12Candidate Profiles\x12:Восстановить профиль кандидата\x1a\xa5\x01Возвращает архивный профиль в активное состояние с закрытой видимостью и статусом NOT_LOOKING.*\x0eRestoreProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02.:\x01*\")/api/v1/candidates/{candidate_id}/restore\x12\xa8\x03\n" +
+	"\rAddExperience\x12+.careeria.candidate.v1.AddExperienceRequest\x1a,.careeria.candidate.v1.AddExperienceResponse\"\xbb\x02\x92A\xfb\x01\n" +
+	"\x12Candidate Profiles\x12&Добавить опыт работы\x1a\xad\x01Добавляет запись об опыте работы в активный профиль. Возвращает запись и новую версию профиля.*\rAddExperience\x88\xb5\x18\x01\x82\xd3\xe4\x93\x022:\x01*\"-/api/v1/candidates/{candidate_id}/experiences\x12\xdc\x03\n" +
+	"\x10UpdateExperience\x12..careeria.candidate.v1.UpdateExperienceRequest\x1a/.careeria.candidate.v1.UpdateExperienceResponse\"\xe6\x02\x92A\x96\x02\n" +
+	"\x12Candidate Profiles\x125Изменить запись опыта работы\x1a\xb6\x01Полностью заменяет сведения выбранной записи об опыте работы. Проверяются версии записи и профиля.*\x10UpdateExperience\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02B:\x01*\x1a=/api/v1/candidates/{candidate_id}/experiences/{experience_id}\x12\xc0\x03\n" +
+	"\x10RemoveExperience\x12..careeria.candidate.v1.RemoveExperienceRequest\x1a/.careeria.candidate.v1.RemoveExperienceResponse\"\xca\x02\x92A\xfd\x01\n" +
+	"\x12Candidate Profiles\x123Удалить запись опыта работы\x1a\x9f\x01Удаляет запись об опыте работы из активного профиля и возвращает новую версию профиля.*\x10RemoveExperience\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02?*=/api/v1/candidates/{candidate_id}/experiences/{experience_id}\x12\x94\x03\n" +
+	"\fAddEducation\x12*.careeria.candidate.v1.AddEducationRequest\x1a+.careeria.candidate.v1.AddEducationResponse\"\xaa\x02\x92A\xeb\x01\n" +
+	"\x12Candidate Profiles\x12'Добавить образование\x1a\x9d\x01Добавляет запись об образовании в активный профиль. Даты обучения можно не указывать.*\fAddEducation\x88\xb5\x18\x01\x82\xd3\xe4\x93\x021:\x01*\",/api/v1/candidates/{candidate_id}/educations\x12\xed\x03\n" +
+	"\x0fUpdateEducation\x12-.careeria.candidate.v1.UpdateEducationRequest\x1a..careeria.candidate.v1.UpdateEducationResponse\"\xfa\x02\x92A\xac\x02\n" +
+	"\x12Candidate Profiles\x124Изменить запись образования\x1a\xce\x01Полностью заменяет сведения выбранной записи об образовании. Отсутствующие необязательные значения очищаются.*\x0fUpdateEducation\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02@:\x01*\x1a;/api/v1/candidates/{candidate_id}/educations/{education_id}\x12\xb8\x03\n" +
+	"\x0fRemoveEducation\x12-.careeria.candidate.v1.RemoveEducationRequest\x1a..careeria.candidate.v1.RemoveEducationResponse\"\xc5\x02\x92A\xfa\x01\n" +
+	"\x12Candidate Profiles\x122Удалить запись образования\x1a\x9e\x01Удаляет запись об образовании из активного профиля и возвращает новую версию профиля.*\x0fRemoveEducation\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02=*;/api/v1/candidates/{candidate_id}/educations/{education_id}\x12\x85\x03\n" +
+	"\tSetSkills\x12'.careeria.candidate.v1.SetSkillsRequest\x1a(.careeria.candidate.v1.SetSkillsResponse\"\xa4\x02\x92A\xe9\x01\n" +
+	"\x12Candidate Profiles\x120Заменить навыки кандидата\x1a\x95\x01Полностью заменяет набор навыков активного профиля. Пустой список очищает набор.*\tSetSkills\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02-:\x01*\x1a(/api/v1/candidates/{candidate_id}/skills\x12\x9f\x04\n" +
+	"\x11UpdatePreferences\x12/.careeria.candidate.v1.UpdatePreferencesRequest\x1a0.careeria.candidate.v1.UpdatePreferencesResponse\"\xa6\x03\x92A\xe6\x02\n" +
+	"\x12Candidate Profiles\x12<Изменить карьерные предпочтения\x1a\xfe\x01Полностью заменяет карьерные предпочтения. Пустые списки и отсутствующие необязательные значения очищают соответствующие предпочтения.*\x11UpdatePreferences\x88\xb5\x18\x01\x82\xd3\xe4\x93\x022:\x01*\x1a-/api/v1/candidates/{candidate_id}/preferencesBNZLgithub.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1b\x06proto3"
 
 var (
 	file_careeria_candidate_v1_candidate_profile_service_proto_rawDescOnce sync.Once

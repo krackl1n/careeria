@@ -1198,122 +1198,118 @@ var File_careeria_candidate_v1_resume_service_proto protoreflect.FileDescriptor
 
 const file_careeria_candidate_v1_resume_service_proto_rawDesc = "" +
 	"\n" +
-	"*careeria/candidate/v1/resume_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xb9\x02\n" +
-	"\x18BeginResumeUploadRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12+\n" +
-	"\foperation_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\voperationId\x12 \n" +
-	"\x05title\x18\x04 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xc8\x01R\x05title\x12%\n" +
-	"\blanguage\x18\x05 \x01(\tB\t\xfaB\x06r\x04\x10\x00\x18#R\blanguage\x127\n" +
-	"\x11original_filename\x18\x06 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xff\x01R\x10originalFilename\"\x8b\x02\n" +
+	"*careeria/candidate/v1/resume_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xf2\x05\n" +
+	"\x18BeginResumeUploadRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\xdc\x01\n" +
+	"\foperation_id\x18\x03 \x01(\tB\xb8\x01\x92A\xa9\x012\xa6\x01UUID операции загрузки; повторное начало с тем же ключом и данными продолжает ту же загрузку.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\voperationId\x12#\n" +
+	"\x05title\x18\x04 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xc8\x01R\x05title\x12%\n" +
+	"\blanguage\x18\x05 \x01(\tB\t\xfaB\x06r\x04\x10\x00\x18#R\blanguage\x12{\n" +
+	"\x11original_filename\x18\x06 \x01(\tBN\x92A>2<Исходное имя загружаемого файла.\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xff\x01R\x10originalFilename\"\xdf\x02\n" +
 	"\x19BeginResumeUploadResponse\x125\n" +
 	"\x06resume\x18\x01 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12K\n" +
 	"\x0eresume_version\x18\x02 \x01(\v2$.careeria.candidate.v1.ResumeVersionR\rresumeVersion\x12A\n" +
-	"\x06upload\x18\x03 \x01(\v2).careeria.candidate.v1.UploadInstructionsR\x06upload\x12'\n" +
-	"\x0fprofile_version\x18\x04 \x01(\x03R\x0eprofileVersion\"\xd2\x02\n" +
-	"\x1fBeginResumeVersionUploadRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12%\n" +
-	"\tresume_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x122\n" +
-	"\x10expected_version\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12+\n" +
-	"\foperation_id\x18\x05 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\voperationId\x127\n" +
-	"\x11original_filename\x18\x06 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xff\x01R\x10originalFilename\"\x92\x02\n" +
+	"\x06upload\x18\x03 \x01(\v2).careeria.candidate.v1.UploadInstructionsR\x06upload\x12{\n" +
+	"\x0fprofile_version\x18\x04 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xed\x06\n" +
+	"\x1fBeginResumeVersionUploadRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12U\n" +
+	"\tresume_id\x18\x03 \x01(\tB8\x92A*2(Идентификатор резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x12g\n" +
+	"\x10expected_version\x18\x04 \x01(\x03B<\x92A/2-Ожидаемая версия резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12\xdc\x01\n" +
+	"\foperation_id\x18\x05 \x01(\tB\xb8\x01\x92A\xa9\x012\xa6\x01UUID операции загрузки; повторное начало с тем же ключом и данными продолжает ту же загрузку.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\voperationId\x12{\n" +
+	"\x11original_filename\x18\x06 \x01(\tBN\x92A>2<Исходное имя загружаемого файла.\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xff\x01R\x10originalFilename\"\xe6\x02\n" +
 	" BeginResumeVersionUploadResponse\x125\n" +
 	"\x06resume\x18\x01 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12K\n" +
 	"\x0eresume_version\x18\x02 \x01(\v2$.careeria.candidate.v1.ResumeVersionR\rresumeVersion\x12A\n" +
-	"\x06upload\x18\x03 \x01(\v2).careeria.candidate.v1.UploadInstructionsR\x06upload\x12'\n" +
-	"\x0fprofile_version\x18\x04 \x01(\x03R\x0eprofileVersion\"\xf7\x01\n" +
-	"\x1bCompleteResumeUploadRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x124\n" +
-	"\x11resume_version_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x0fresumeVersionId\x122\n" +
-	"\x10expected_version\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\xcb\x01\n" +
+	"\x06upload\x18\x03 \x01(\v2).careeria.candidate.v1.UploadInstructionsR\x06upload\x12{\n" +
+	"\x0fprofile_version\x18\x04 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xda\x04\n" +
+	"\x1bCompleteResumeUploadRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\x82\x01\n" +
+	"\x11resume_version_id\x18\x03 \x01(\tBV\x92AH2FИдентификатор файловой версии резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fresumeVersionId\x12\x85\x01\n" +
+	"\x10expected_version\x18\x04 \x01(\x03BZ\x92AM2KОжидаемая версия файловой версии резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\x9f\x02\n" +
 	"\x1cCompleteResumeUploadResponse\x12K\n" +
 	"\x0eresume_version\x18\x01 \x01(\v2$.careeria.candidate.v1.ResumeVersionR\rresumeVersion\x125\n" +
-	"\x06resume\x18\x02 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12'\n" +
-	"\x0fprofile_version\x18\x03 \x01(\x03R\x0eprofileVersion\"\xb2\x01\n" +
-	"\x19CancelResumeUploadRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x124\n" +
-	"\x11resume_version_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x0fresumeVersionId\x122\n" +
-	"\x10expected_version\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"i\n" +
+	"\x06resume\x18\x02 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12{\n" +
+	"\x0fprofile_version\x18\x03 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\x9a\x03\n" +
+	"\x19CancelResumeUploadRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\x82\x01\n" +
+	"\x11resume_version_id\x18\x02 \x01(\tBV\x92AH2FИдентификатор файловой версии резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fresumeVersionId\x12\x85\x01\n" +
+	"\x10expected_version\x18\x03 \x01(\x03BZ\x92AM2KОжидаемая версия файловой версии резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"i\n" +
 	"\x1aCancelResumeUploadResponse\x12K\n" +
-	"\x0eresume_version\x18\x01 \x01(\v2$.careeria.candidate.v1.ResumeVersionR\rresumeVersion\"\x82\x02\n" +
-	"\x13RenameResumeRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12%\n" +
-	"\tresume_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x122\n" +
-	"\x10expected_version\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12 \n" +
-	"\x05title\x18\x05 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xc8\x01R\x05title\"v\n" +
+	"\x0eresume_version\x18\x01 \x01(\v2$.careeria.candidate.v1.ResumeVersionR\rresumeVersion\"\xaa\x04\n" +
+	"\x13RenameResumeRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12U\n" +
+	"\tresume_id\x18\x03 \x01(\tB8\x92A*2(Идентификатор резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x12g\n" +
+	"\x10expected_version\x18\x04 \x01(\x03B<\x92A/2-Ожидаемая версия резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12#\n" +
+	"\x05title\x18\x05 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xc8\x01R\x05title\"\xca\x01\n" +
 	"\x14RenameResumeResponse\x125\n" +
-	"\x06resume\x18\x01 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12'\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03R\x0eprofileVersion\"\xe0\x02\n" +
-	"\x1cActivateResumeVersionRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12%\n" +
-	"\tresume_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x122\n" +
-	"\x10expected_version\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x124\n" +
-	"\x11resume_version_id\x18\x05 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x0fresumeVersionId\x12?\n" +
-	"\x17expected_resume_version\x18\x06 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x15expectedResumeVersion\"\x7f\n" +
+	"\x06resume\x18\x01 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12{\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xbb\x06\n" +
+	"\x1cActivateResumeVersionRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12U\n" +
+	"\tresume_id\x18\x03 \x01(\tB8\x92A*2(Идентификатор резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x12g\n" +
+	"\x10expected_version\x18\x04 \x01(\x03B<\x92A/2-Ожидаемая версия резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12\x82\x01\n" +
+	"\x11resume_version_id\x18\x05 \x01(\tBV\x92AH2FИдентификатор файловой версии резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fresumeVersionId\x12\xa5\x01\n" +
+	"\x17expected_resume_version\x18\x06 \x01(\x03Bm\x92A`2^Ожидаемая версия выбранной файловой версии резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x15expectedResumeVersion\"\xd3\x01\n" +
 	"\x1dActivateResumeVersionResponse\x125\n" +
-	"\x06resume\x18\x01 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12'\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03R\x0eprofileVersion\"\xc1\x03\n" +
-	"\x17SetPrimaryResumeRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x122\n" +
-	"\x10expected_version\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12*\n" +
-	"\tresume_id\x18\x04 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01H\x00R\bresumeId\x88\x01\x01\x12D\n" +
-	"\x17expected_resume_version\x18\x05 \x01(\x03B\a\xfaB\x04\"\x02 \x00H\x01R\x15expectedResumeVersion\x88\x01\x01\x12H\n" +
-	"\x19expected_document_version\x18\x06 \x01(\x03B\a\xfaB\x04\"\x02 \x00H\x02R\x17expectedDocumentVersion\x88\x01\x01B\f\n" +
+	"\x06resume\x18\x01 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12{\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xfb\b\n" +
+	"\x17SetPrimaryResumeRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\x87\x01\n" +
+	"\x10expected_version\x18\x03 \x01(\x03B\\\x92AO2MОжидаемая версия выбора основного резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12\x98\x01\n" +
+	"\tresume_id\x18\x04 \x01(\tBv\x92Ak2iВыбираемое основное резюме; отсутствие сбрасывает выбор.\xfaB\x05r\x03\xb0\x01\x01H\x00R\bresumeId\x88\x01\x01\x12\xc6\x01\n" +
+	"\x17expected_resume_version\x18\x05 \x01(\x03B\x88\x01\x92A~2|Ожидаемая версия выбираемого резюме; обязательна при наличии resume_id.\xfaB\x04\"\x02 \x00H\x01R\x15expectedResumeVersion\x88\x01\x01\x12\xf9\x01\n" +
+	"\x19expected_document_version\x18\x06 \x01(\x03B\xb7\x01\x92A\xac\x012\xa9\x01Ожидаемая версия текущей файловой версии выбираемого резюме; обязательна при наличии resume_id.\xfaB\x04\"\x02 \x00H\x02R\x17expectedDocumentVersion\x88\x01\x01B\f\n" +
 	"\n" +
 	"_resume_idB\x1a\n" +
 	"\x18_expected_resume_versionB\x1c\n" +
-	"\x1a_expected_document_version\"\x95\x01\n" +
+	"\x1a_expected_document_version\"\xe9\x01\n" +
 	"\x18SetPrimaryResumeResponse\x12P\n" +
 	"\n" +
 	"preference\x18\x01 \x01(\v20.careeria.candidate.v1.CandidateResumePreferenceR\n" +
-	"preference\x12'\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03R\x0eprofileVersion\"\xa9\x02\n" +
-	"\x13DeleteResumeRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12%\n" +
-	"\tresume_id\x18\x03 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x122\n" +
-	"\x10expected_version\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12G\n" +
-	"\x1bexpected_preference_version\x18\x05 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x19expectedPreferenceVersion\"\xc8\x01\n" +
+	"preference\x12{\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xa4\x05\n" +
+	"\x13DeleteResumeRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
+	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12U\n" +
+	"\tresume_id\x18\x03 \x01(\tB8\x92A*2(Идентификатор резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x12g\n" +
+	"\x10expected_version\x18\x04 \x01(\x03B<\x92A/2-Ожидаемая версия резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12\x9c\x01\n" +
+	"\x1bexpected_preference_version\x18\x05 \x01(\x03B\\\x92AO2MОжидаемая версия выбора основного резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x19expectedPreferenceVersion\"\x9c\x02\n" +
 	"\x14DeleteResumeResponse\x125\n" +
 	"\x06resume\x18\x01 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12P\n" +
 	"\n" +
 	"preference\x18\x02 \x01(\v20.careeria.candidate.v1.CandidateResumePreferenceR\n" +
-	"preference\x12'\n" +
-	"\x0fprofile_version\x18\x03 \x01(\x03R\x0eprofileVersion\"S\n" +
-	"\x1bGetResumeDownloadURLRequest\x124\n" +
-	"\x11resume_version_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x0fresumeVersionId\"k\n" +
-	"\x1cGetResumeDownloadURLResponse\x12\x10\n" +
-	"\x03url\x18\x01 \x01(\tR\x03url\x129\n" +
+	"preference\x12{\n" +
+	"\x0fprofile_version\x18\x03 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xa2\x01\n" +
+	"\x1bGetResumeDownloadURLRequest\x12\x82\x01\n" +
+	"\x11resume_version_id\x18\x01 \x01(\tBV\x92AH2FИдентификатор файловой версии резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fresumeVersionId\"\x92\x02\n" +
+	"\x1cGetResumeDownloadURLResponse\x12^\n" +
+	"\x03url\x18\x01 \x01(\tBL\x92AI2GВременная ссылка для скачивания файла.R\x03url\x12\x91\x01\n" +
 	"\n" +
-	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt2\xa9\x19\n" +
-	"\rResumeService\x12\xbb\x02\n" +
-	"\x11BeginResumeUpload\x12/.careeria.candidate.v1.BeginResumeUploadRequest\x1a0.careeria.candidate.v1.BeginResumeUploadResponse\"\xc2\x01\x92A\x7f\n" +
-	"\x11Candidate Resumes\x12*Начать загрузку резюме\x1a+Начать загрузку резюме.*\x11BeginResumeUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x026:\x01*\"1/api/v1/candidates/{candidate_id}/resumes/uploads\x12\x9d\x03\n" +
-	"\x18BeginResumeVersionUpload\x126.careeria.candidate.v1.BeginResumeVersionUploadRequest\x1a7.careeria.candidate.v1.BeginResumeVersionUploadResponse\"\x8f\x02\x92A\xb6\x01\n" +
-	"\x11Candidate Resumes\x12BНачать загрузку новой версии резюме\x1aCНачать загрузку новой версии резюме.*\x18BeginResumeVersionUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02K:\x01*\"F/api/v1/candidates/{candidate_id}/resumes/{resume_id}/versions/uploads\x12\x93\x03\n" +
-	"\x14CompleteResumeUpload\x122.careeria.candidate.v1.CompleteResumeUploadRequest\x1a3.careeria.candidate.v1.CompleteResumeUploadResponse\"\x91\x02\x92A\xb0\x01\n" +
-	"\x11Candidate Resumes\x12AПодтвердить загрузку версии резюме\x1aBПодтвердить загрузку версии резюме.*\x14CompleteResumeUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02S:\x01*\"N/api/v1/candidates/{candidate_id}/resume-versions/{resume_version_id}/complete\x12\xfd\x02\n" +
-	"\x12CancelResumeUpload\x120.careeria.candidate.v1.CancelResumeUploadRequest\x1a1.careeria.candidate.v1.CancelResumeUploadResponse\"\x81\x02\x92A\xa2\x01\n" +
-	"\x11Candidate Resumes\x12;Отменить загрузку версии резюме\x1a<Отменить загрузку версии резюме.*\x12CancelResumeUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02Q:\x01*\"L/api/v1/candidates/{candidate_id}/resume-versions/{resume_version_id}/cancel\x12\xa5\x02\n" +
-	"\fRenameResume\x12*.careeria.candidate.v1.RenameResumeRequest\x1a+.careeria.candidate.v1.RenameResumeResponse\"\xbb\x01\x92At\n" +
-	"\x11Candidate Resumes\x12'Переименовать резюме\x1a(Переименовать резюме.*\fRenameResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02::\x01*25/api/v1/candidates/{candidate_id}/resumes/{resume_id}\x12\xf9\x02\n" +
-	"\x15ActivateResumeVersion\x123.careeria.candidate.v1.ActivateResumeVersionRequest\x1a4.careeria.candidate.v1.ActivateResumeVersionResponse\"\xf4\x01\x92A\x9d\x01\n" +
-	"\x11Candidate Resumes\x127Выбрать текущую версию резюме\x1a8Выбрать текущую версию резюме.*\x15ActivateResumeVersion\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02I:\x01*\x1aD/api/v1/candidates/{candidate_id}/resumes/{resume_id}/active-version\x12\xeb\x02\n" +
-	"\x10SetPrimaryResume\x12..careeria.candidate.v1.SetPrimaryResumeRequest\x1a/.careeria.candidate.v1.SetPrimaryResumeResponse\"\xf5\x01\x92A\xb2\x01\n" +
-	"\x11Candidate Resumes\x12DВыбрать или сбросить основное резюме\x1aEВыбрать или сбросить основное резюме.*\x10SetPrimaryResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x025:\x01*\x1a0/api/v1/candidates/{candidate_id}/primary-resume\x12\x8a\x02\n" +
-	"\fDeleteResume\x12*.careeria.candidate.v1.DeleteResumeRequest\x1a+.careeria.candidate.v1.DeleteResumeResponse\"\xa0\x01\x92A\\\n" +
-	"\x11Candidate Resumes\x12\x1bУдалить резюме\x1a\x1cУдалить резюме.*\fDeleteResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x027*5/api/v1/candidates/{candidate_id}/resumes/{resume_id}\x12\x84\x03\n" +
-	"\x14GetResumeDownloadURL\x122.careeria.candidate.v1.GetResumeDownloadURLRequest\x1a3.careeria.candidate.v1.GetResumeDownloadURLResponse\"\x82\x02\x92A\xba\x01\n" +
-	"\x11Candidate Resumes\x12FПолучить ссылку для скачивания резюме\x1aGПолучить ссылку для скачивания резюме.*\x14GetResumeDownloadURL\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02:\x128/api/v1/resume-versions/{resume_version_id}/download-urlBNZLgithub.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1b\x06proto3"
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampBV\x92AS2QМомент окончания действия временной ссылки.R\texpiresAt2\x91#\n" +
+	"\rResumeService\x12\x8b\x04\n" +
+	"\x11BeginResumeUpload\x12/.careeria.candidate.v1.BeginResumeUploadRequest\x1a0.careeria.candidate.v1.BeginResumeUploadResponse\"\x92\x03\x92A\xce\x02\n" +
+	"\x11Candidate Resumes\x12*Начать загрузку резюме\x1a\xf9\x01Создаёт резюме и первую версию либо продолжает операцию по operation_id. Для доступной загрузки возвращает временный URL, HTTP-метод и заголовки.*\x11BeginResumeUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x026:\x01*\"1/api/v1/candidates/{candidate_id}/resumes/uploads\x12\xdd\x04\n" +
+	"\x18BeginResumeVersionUpload\x126.careeria.candidate.v1.BeginResumeVersionUploadRequest\x1a7.careeria.candidate.v1.BeginResumeVersionUploadResponse\"\xcf\x03\x92A\xf6\x02\n" +
+	"\x11Candidate Resumes\x12BНачать загрузку новой версии резюме\x1a\x82\x02Создаёт новую версию существующего резюме либо продолжает операцию по operation_id. Возвращает состояние версии и доступные инструкции загрузки.*\x18BeginResumeVersionUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02K:\x01*\"F/api/v1/candidates/{candidate_id}/resumes/{resume_id}/versions/uploads\x12\xd4\x04\n" +
+	"\x14CompleteResumeUpload\x122.careeria.candidate.v1.CompleteResumeUploadRequest\x1a3.careeria.candidate.v1.CompleteResumeUploadResponse\"\xd2\x03\x92A\xf1\x02\n" +
+	"\x11Candidate Resumes\x12AПодтвердить загрузку версии резюме\x1a\x82\x02Проверяет результат загрузки файла и возвращает текущее состояние обработки версии. Версия доступна для использования после перехода в READY.*\x14CompleteResumeUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02S:\x01*\"N/api/v1/candidates/{candidate_id}/resume-versions/{resume_version_id}/complete\x12\xc7\x03\n" +
+	"\x12CancelResumeUpload\x120.careeria.candidate.v1.CancelResumeUploadRequest\x1a1.careeria.candidate.v1.CancelResumeUploadResponse\"\xcb\x02\x92A\xec\x01\n" +
+	"\x11Candidate Resumes\x12;Отменить загрузку версии резюме\x1a\x85\x01Отменяет незавершённую загрузку версии. Готовую версию отменить нельзя.*\x12CancelResumeUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02Q:\x01*\"L/api/v1/candidates/{candidate_id}/resume-versions/{resume_version_id}/cancel\x12\x92\x03\n" +
+	"\fRenameResume\x12*.careeria.candidate.v1.RenameResumeRequest\x1a+.careeria.candidate.v1.RenameResumeResponse\"\xa8\x02\x92A\xe0\x01\n" +
+	"\x11Candidate Resumes\x12'Переименовать резюме\x1a\x93\x01Меняет отображаемое название активного резюме и возвращает обновлённое резюме.*\fRenameResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02::\x01*25/api/v1/candidates/{candidate_id}/resumes/{resume_id}\x12\xb9\x03\n" +
+	"\x15ActivateResumeVersion\x123.careeria.candidate.v1.ActivateResumeVersionRequest\x1a4.careeria.candidate.v1.ActivateResumeVersionResponse\"\xb4\x02\x92A\xdd\x01\n" +
+	"\x11Candidate Resumes\x127Выбрать текущую версию резюме\x1axНазначает существующую версию со статусом READY текущей для резюме.*\x15ActivateResumeVersion\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02I:\x01*\x1aD/api/v1/candidates/{candidate_id}/resumes/{resume_id}/active-version\x12\xae\x04\n" +
+	"\x10SetPrimaryResume\x12..careeria.candidate.v1.SetPrimaryResumeRequest\x1a/.careeria.candidate.v1.SetPrimaryResumeResponse\"\xb8\x03\x92A\xf5\x02\n" +
+	"\x11Candidate Resumes\x12DВыбрать или сбросить основное резюме\x1a\x87\x02Выбирает основное резюме кандидата. Если resume_id не указан, сбрасывает выбор; при выборе резюме нужны версии резюме и его текущей файловой версии.*\x10SetPrimaryResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x025:\x01*\x1a0/api/v1/candidates/{candidate_id}/primary-resume\x12\x89\x03\n" +
+	"\fDeleteResume\x12*.careeria.candidate.v1.DeleteResumeRequest\x1a+.careeria.candidate.v1.DeleteResumeResponse\"\x9f\x02\x92A\xda\x01\n" +
+	"\x11Candidate Resumes\x12\x1bУдалить резюме\x1a\x99\x01Помечает резюме удалённым и снимает выбор основного резюме, если оно было основным.*\fDeleteResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x027*5/api/v1/candidates/{candidate_id}/resumes/{resume_id}\x12\xe2\x03\n" +
+	"\x14GetResumeDownloadURL\x122.careeria.candidate.v1.GetResumeDownloadURLRequest\x1a3.careeria.candidate.v1.GetResumeDownloadURLResponse\"\xe0\x02\x92A\x98\x02\n" +
+	"\x11Candidate Resumes\x12FПолучить ссылку для скачивания резюме\x1a\xa4\x01Возвращает ограниченную по времени ссылку на готовый файл версии после проверки доступа.*\x14GetResumeDownloadURL\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02:\x128/api/v1/resume-versions/{resume_version_id}/download-urlBNZLgithub.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1b\x06proto3"
 
 var (
 	file_careeria_candidate_v1_resume_service_proto_rawDescOnce sync.Once

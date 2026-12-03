@@ -3,6 +3,8 @@ package resume
 import (
 	"context"
 	"errors"
+	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/services/candidate/internal/file"
 
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
@@ -20,15 +22,20 @@ type Service interface {
 	BeginResumeUpload(ctx context.Context, in dto.BeginResumeUpload) (dto.UploadResult, error)
 }
 
-type Handler struct {
-	pb.UnimplementedResumeServiceServer
-	service Service
+type DownloadService interface {
+	GetResumeDownloadURL(context.Context, uuid.UUID, uuid.UUID) (file.Download, error)
 }
 
-func NewHandler(service Service) (*Handler, error) {
-	if service == nil {
-		return nil, errors.New("resume service is required")
+type Handler struct {
+	pb.UnimplementedResumeServiceServer
+	service   Service
+	downloads DownloadService
+}
+
+func NewHandler(service Service, downloads DownloadService) (*Handler, error) {
+	if service == nil || downloads == nil {
+		return nil, errors.New("resume command and download services are required")
 	}
 
-	return &Handler{service: service}, nil
+	return &Handler{service: service, downloads: downloads}, nil
 }

@@ -712,8 +712,18 @@ func TestBusinessServiceAuthentication(t *testing.T) {
 		operation := mustObject(t, mustObject(t, paths, test.path), test.method)
 		security, explicit := operation["security"].([]any)
 		if test.public {
-			if !explicit || len(security) != 0 {
-				t.Errorf("%s %s must allow public access", test.method, test.path)
+			anonymous, bearer := false, false
+			for _, rawRequirement := range security {
+				requirement, ok := rawRequirement.(map[string]any)
+				if !ok {
+					t.Fatalf("invalid security requirement: %v", rawRequirement)
+				}
+				anonymous = anonymous || len(requirement) == 0
+				_, hasBearer := requirement["BearerAuth"]
+				bearer = bearer || hasBearer
+			}
+			if !explicit || !anonymous || !bearer {
+				t.Errorf("%s %s must support public access and BearerAuth for company view", test.method, test.path)
 			}
 		} else if explicit && len(security) == 0 {
 			t.Errorf("%s %s must require authentication", test.method, test.path)

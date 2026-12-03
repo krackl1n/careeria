@@ -38,7 +38,7 @@ func (a *App) Handlers() (Handlers, error) {
 		return Handlers{}, err
 	}
 
-	resumeHandler, err := resumehandler.NewHandler(resumes)
+	resumeHandler, err := resumehandler.NewHandler(resumes, queries)
 	if err != nil {
 		return Handlers{}, err
 	}

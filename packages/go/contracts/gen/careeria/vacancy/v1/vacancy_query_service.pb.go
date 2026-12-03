@@ -294,32 +294,38 @@ var File_careeria_vacancy_v1_vacancy_query_service_proto protoreflect.FileDescri
 
 const file_careeria_vacancy_v1_vacancy_query_service_proto_rawDesc = "" +
 	"\n" +
-	"/careeria/vacancy/v1/vacancy_query_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x1cgoogle/api/annotations.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x80\x01\n" +
-	"\x15GetVacancyByIDRequest\x12'\n" +
+	"/careeria/vacancy/v1/vacancy_query_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xad\x03\n" +
+	"\x15GetVacancyByIDRequest\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12>\n" +
-	"\x04view\x18\x02 \x01(\x0e2 .careeria.vacancy.v1.VacancyViewB\b\xfaB\x05\x82\x01\x02\x10\x01R\x04view\"Z\n" +
-	"\x16GetVacancyByIDResponse\x12@\n" +
-	"\avacancy\x18\x01 \x01(\v2\x1c.careeria.vacancy.v1.VacancyB\b\xfaB\x05\x8a\x01\x02\x10\x01R\avacancy\"\xcd\x01\n" +
-	"\x1bListCompanyVacanciesRequest\x12'\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12\xb6\x02\n" +
+	"\x04view\x18\x02 \x01(\x0e2 .careeria.vacancy.v1.VacancyViewB\xff\x01\x92A\xf3\x012\xf0\x01PUBLIC возвращает публичные данные; COMPANY требует аутентификации и права просмотра данных компании. Если view не задан, используется PUBLIC.\xfaB\x05\x82\x01\x02\x10\x01R\x04view\"]\n" +
+	"\x16GetVacancyByIDResponse\x12C\n" +
+	"\avacancy\x18\x01 \x01(\v2\x1c.careeria.vacancy.v1.VacancyB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\avacancy\"\x81\x06\n" +
+	"\x1bListCompanyVacanciesRequest\x12[\n" +
 	"\n" +
-	"company_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tcompanyId\x12>\n" +
-	"\x04view\x18\x02 \x01(\x0e2 .careeria.vacancy.v1.VacancyViewB\b\xfaB\x05\x82\x01\x02\x10\x01R\x04view\x12&\n" +
-	"\tpage_size\x18\x03 \x01(\x05B\t\xfaB\x06\x1a\x04\x18d(\x00R\bpageSize\x12\x1d\n" +
+	"company_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор компании.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tcompanyId\x12\xb6\x02\n" +
+	"\x04view\x18\x02 \x01(\x0e2 .careeria.vacancy.v1.VacancyViewB\xff\x01\x92A\xf3\x012\xf0\x01PUBLIC возвращает публичные данные; COMPANY требует аутентификации и права просмотра данных компании. Если view не задан, используется PUBLIC.\xfaB\x05\x82\x01\x02\x10\x01R\x04view\x12\x9b\x01\n" +
+	"\tpage_size\x18\x03 \x01(\x05B~\x92Ar2pРазмер страницы от 1 до 100; при 0 или отсутствии используется 20.\xfaB\x06\x1a\x04\x18d(\x00R\bpageSize\x12\xad\x01\n" +
 	"\n" +
-	"page_token\x18\x04 \x01(\tR\tpageToken\"\x82\x01\n" +
+	"page_token\x18\x04 \x01(\tB\x8d\x01\x92A\x89\x012\x86\x01Непрозрачный токен продолжения из предыдущего ответа для той же выборки.R\tpageToken\"\xe6\x02\n" +
 	"\x1cListCompanyVacanciesResponse\x12:\n" +
-	"\tvacancies\x18\x01 \x03(\v2\x1c.careeria.vacancy.v1.VacancyR\tvacancies\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*^\n" +
+	"\tvacancies\x18\x01 \x03(\v2\x1c.careeria.vacancy.v1.VacancyR\tvacancies\x12\x89\x02\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tB\xe0\x01\x92A\xdc\x012\xd9\x01Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице.R\rnextPageToken*^\n" +
 	"\vVacancyView\x12\x1c\n" +
 	"\x18VACANCY_VIEW_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13VACANCY_VIEW_PUBLIC\x10\x01\x12\x18\n" +
-	"\x14VACANCY_VIEW_COMPANY\x10\x022\xd6\x04\n" +
-	"\x13VacancyQueryService\x12\xfb\x01\n" +
-	"\x0eGetVacancyByID\x12*.careeria.vacancy.v1.GetVacancyByIDRequest\x1a+.careeria.vacancy.v1.GetVacancyByIDResponse\"\x8f\x01\x92Ab\n" +
-	"\tVacancies\x12!Получить вакансию\x1a\"Получить вакансию.*\x0eGetVacancyByID\x88\xb5\x18\x02\x82\xd3\xe4\x93\x02 \x12\x1e/api/v1/vacancies/{vacancy_id}\x12\xc0\x02\n" +
-	"\x14ListCompanyVacancies\x120.careeria.vacancy.v1.ListCompanyVacanciesRequest\x1a1.careeria.vacancy.v1.ListCompanyVacanciesResponse\"\xc2\x01\x92A\x8a\x01\n" +
-	"\tVacancies\x122Получить вакансии компании\x1a3Получить вакансии компании.*\x14ListCompanyVacancies\x88\xb5\x18\x02\x82\xd3\xe4\x93\x02*\x12(/api/v1/companies/{company_id}/vacanciesBJZHgithub.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1b\x06proto3"
+	"\x14VACANCY_VIEW_COMPANY\x10\x022\xee\b\n" +
+	"\x13VacancyQueryService\x12\xeb\x03\n" +
+	"\x0eGetVacancyByID\x12*.careeria.vacancy.v1.GetVacancyByIDRequest\x1a+.careeria.vacancy.v1.GetVacancyByIDResponse\"\xff\x02\x92A\xd1\x02\n" +
+	"\tVacancies\x12!Получить вакансию\x1a\xfc\x01Возвращает опубликованную карточку для PUBLIC либо представление компании для COMPANY. Для COMPANY требуется Bearer-токен и право просмотра вакансии.*\x0eGetVacancyByIDb\x00b\x10\n" +
+	"\x0e\n" +
+	"\n" +
+	"BearerAuth\x12\x00\x88\xb5\x18\x02\x82\xd3\xe4\x93\x02 \x12\x1e/api/v1/vacancies/{vacancy_id}\x12\xe8\x04\n" +
+	"\x14ListCompanyVacancies\x120.careeria.vacancy.v1.ListCompanyVacanciesRequest\x1a1.careeria.vacancy.v1.ListCompanyVacanciesResponse\"\xea\x03\x92A\xb2\x03\n" +
+	"\tVacancies\x122Получить вакансии компании\x1a\xc6\x02Возвращает страницу вакансий компании. PUBLIC показывает опубликованные вакансии по времени публикации; COMPANY требует Bearer-токен и право просмотра и сортируется по времени создания.*\x14ListCompanyVacanciesb\x00b\x10\n" +
+	"\x0e\n" +
+	"\n" +
+	"BearerAuth\x12\x00\x88\xb5\x18\x02\x82\xd3\xe4\x93\x02*\x12(/api/v1/companies/{company_id}/vacanciesBJZHgithub.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1b\x06proto3"
 
 var (
 	file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescOnce sync.Once

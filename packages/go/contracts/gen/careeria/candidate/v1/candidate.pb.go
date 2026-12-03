@@ -8,6 +8,8 @@ package candidatev1
 
 import (
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
+	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
+	_ "google.golang.org/genproto/googleapis/api/annotations"
 	date "google.golang.org/genproto/googleapis/type/date"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -2293,22 +2295,23 @@ var File_careeria_candidate_v1_candidate_proto protoreflect.FileDescriptor
 
 const file_careeria_candidate_v1_candidate_proto_rawDesc = "" +
 	"\n" +
-	"%careeria/candidate/v1/candidate.proto\x12\x15careeria.candidate.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\x1a\x17validate/validate.proto\"M\n" +
-	"\vProfileLink\x12\x1f\n" +
-	"\x05label\x18\x01 \x01(\tB\t\xfaB\x06r\x04\x10\x01\x18dR\x05label\x12\x1d\n" +
-	"\x03url\x18\x02 \x01(\tB\v\xfaB\br\x06\x18\x80\x10\x88\x01\x01R\x03url\"\x9c\x02\n" +
-	"\x0eProfileDetails\x12-\n" +
-	"\fdisplay_name\x18\x01 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xc8\x01R\vdisplayName\x12&\n" +
+	"%careeria/candidate/v1/candidate.proto\x12\x15careeria.candidate.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xe8\x01\n" +
+	"\vProfileLink\x12\"\n" +
+	"\x05label\x18\x01 \x01(\tB\f\xe0A\x02\xfaB\x06r\x04\x10\x01\x18dR\x05label\x12c\n" +
+	"\x03url\x18\x02 \x01(\tBQ\x92AC2AHTTP- или HTTPS-ссылка на внешний ресурс.\xfaB\br\x06\x18\x80\x10\x88\x01\x01R\x03url:P\x92AM\n" +
+	"K2IСсылка, добавленная владельцем профиля.\"\xd6\x03\n" +
+	"\x0eProfileDetails\x120\n" +
+	"\fdisplay_name\x18\x01 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xc8\x01R\vdisplayName\x12&\n" +
 	"\bheadline\x18\x02 \x01(\tB\n" +
 	"\xfaB\ar\x05\x10\x00\x18\xac\x02R\bheadline\x12 \n" +
 	"\x05about\x18\x03 \x01(\tB\n" +
 	"\xfaB\ar\x05\x10\x00\x18\x90NR\x05about\x12&\n" +
 	"\blocation\x18\x04 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x00\x18\xac\x02R\blocation\x12%\n" +
-	"\btimezone\x18\x05 \x01(\tB\t\xfaB\x06r\x04\x10\x00\x18dR\btimezone\x12B\n" +
+	"\xfaB\ar\x05\x10\x00\x18\xac\x02R\blocation\x12\x86\x01\n" +
+	"\btimezone\x18\x05 \x01(\tBj\x92A^2\\Идентификатор часового пояса IANA, например Europe/Moscow.\xfaB\x06r\x04\x10\x00\x18dR\btimezone\x12B\n" +
 	"\x05links\x18\x06 \x03(\v2\".careeria.candidate.v1.ProfileLinkB\b\xfaB\x05\x92\x01\x02\x10\n" +
-	"R\x05links\"\xfd\x02\n" +
+	"R\x05links:S\x92AP\n" +
+	"N2LОтображаемые сведения профиля кандидата.\"\xd3\x04\n" +
 	"\x14ProfileDetailsUpdate\x122\n" +
 	"\fdisplay_name\x18\x01 \x01(\tB\n" +
 	"\xfaB\ar\x05\x10\x01\x18\xc8\x01H\x00R\vdisplayName\x88\x01\x01\x12+\n" +
@@ -2317,18 +2320,19 @@ const file_careeria_candidate_v1_candidate_proto_rawDesc = "" +
 	"\x05about\x18\x03 \x01(\tB\n" +
 	"\xfaB\ar\x05\x10\x00\x18\x90NH\x02R\x05about\x88\x01\x01\x12+\n" +
 	"\blocation\x18\x04 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x00\x18\xac\x02H\x03R\blocation\x88\x01\x01\x12*\n" +
-	"\btimezone\x18\x05 \x01(\tB\t\xfaB\x06r\x04\x10\x00\x18dH\x04R\btimezone\x88\x01\x01\x12B\n" +
+	"\xfaB\ar\x05\x10\x00\x18\xac\x02H\x03R\blocation\x88\x01\x01\x12\x8b\x01\n" +
+	"\btimezone\x18\x05 \x01(\tBj\x92A^2\\Идентификатор часового пояса IANA, например Europe/Moscow.\xfaB\x06r\x04\x10\x00\x18dH\x04R\btimezone\x88\x01\x01\x12B\n" +
 	"\x05links\x18\x06 \x03(\v2\".careeria.candidate.v1.ProfileLinkB\b\xfaB\x05\x92\x01\x02\x10\n" +
-	"R\x05linksB\x0f\n" +
+	"R\x05links:r\x92Ao\n" +
+	"m2kЗначения полей профиля для частичного изменения по update_mask.B\x0f\n" +
 	"\r_display_nameB\v\n" +
 	"\t_headlineB\b\n" +
 	"\x06_aboutB\v\n" +
 	"\t_locationB\v\n" +
-	"\t_timezone\"\xfb\x04\n" +
-	"\x10CandidateProfile\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12)\n" +
-	"\videntity_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\n" +
+	"\t_timezone\"\x97\t\n" +
+	"\x10CandidateProfile\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\x9d\x01\n" +
+	"\videntity_id\x18\x02 \x01(\tB|\x92An2lИдентификатор пользователя, которому принадлежит профиль.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\n" +
 	"identityId\x12?\n" +
 	"\adetails\x18\x03 \x01(\v2%.careeria.candidate.v1.ProfileDetailsR\adetails\x12E\n" +
 	"\tlifecycle\x18\x04 \x01(\x0e2'.careeria.candidate.v1.ProfileLifecycleR\tlifecycle\x12K\n" +
@@ -2336,38 +2340,38 @@ const file_careeria_candidate_v1_candidate_proto_rawDesc = "" +
 	"\n" +
 	"visibility\x18\x06 \x01(\x0e2(.careeria.candidate.v1.ProfileVisibilityR\n" +
 	"visibility\x12W\n" +
-	"\x12contact_visibility\x18\a \x01(\x0e2(.careeria.candidate.v1.ContactVisibilityR\x11contactVisibility\x12!\n" +
-	"\aversion\x18\b \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"\x12contact_visibility\x18\a \x01(\x0e2(.careeria.candidate.v1.ContactVisibilityR\x11contactVisibility\x12\x85\x01\n" +
+	"\aversion\x18\b \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12k\n" +
 	"\n" +
-	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB0\x92A-2+Время создания объекта.R\tcreatedAt\x12\x82\x01\n" +
 	"\n" +
 	"updated_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xb9\x02\n" +
-	"\x11ExperienceDetails\x12-\n" +
-	"\fcompany_name\x18\x01 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xac\x02R\vcompanyName\x12,\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt:\x7f\x92A|\n" +
+	"z2xПрофиль кандидата с настройками видимости и собственной версией.\"\xc7\x04\n" +
+	"\x11ExperienceDetails\x120\n" +
+	"\fcompany_name\x18\x01 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xac\x02R\vcompanyName\x12\xc9\x01\n" +
 	"\n" +
-	"company_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01H\x00R\tcompanyId\x88\x01\x01\x12 \n" +
-	"\x05title\x18\x03 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xac\x02R\x05title\x12,\n" +
+	"company_id\x18\x02 \x01(\tB\xa4\x01\x92A\x98\x012\x95\x01Необязательный идентификатор компании, с которой связана запись об опыте работы.\xfaB\x05r\x03\xb0\x01\x01H\x00R\tcompanyId\x88\x01\x01\x12#\n" +
+	"\x05title\x18\x03 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xac\x02R\x05title\x12,\n" +
 	"\vdescription\x18\x04 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x00\x18\x90NR\vdescription\x12:\n" +
+	"\xfaB\ar\x05\x10\x00\x18\x90NR\vdescription\x12=\n" +
 	"\n" +
-	"started_on\x18\x05 \x01(\v2\x11.google.type.DateB\b\xfaB\x05\x8a\x01\x02\x10\x01R\tstartedOn\x12,\n" +
-	"\bended_on\x18\x06 \x01(\v2\x11.google.type.DateR\aendedOnB\r\n" +
-	"\v_company_id\"\xc9\x02\n" +
-	"\x0eWorkExperience\x12-\n" +
-	"\rexperience_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\fexperienceId\x12+\n" +
-	"\fcandidate_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12B\n" +
-	"\adetails\x18\x03 \x01(\v2(.careeria.candidate.v1.ExperienceDetailsR\adetails\x12!\n" +
-	"\aversion\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"started_on\x18\x05 \x01(\v2\x11.google.type.DateB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\tstartedOn\x12,\n" +
+	"\bended_on\x18\x06 \x01(\v2\x11.google.type.DateR\aendedOn:e\x92Ab\n" +
+	"`2^Сведения об одном месте работы и периоде занятости.B\r\n" +
+	"\v_company_id\"\xa1\x06\n" +
+	"\x0eWorkExperience\x12z\n" +
+	"\rexperience_id\x18\x01 \x01(\tBU\x92AG2EИдентификатор записи об опыте работы.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\fexperienceId\x12p\n" +
+	"\fcandidate_id\x18\x02 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12B\n" +
+	"\adetails\x18\x03 \x01(\v2(.careeria.candidate.v1.ExperienceDetailsR\adetails\x12\x85\x01\n" +
+	"\aversion\x18\x04 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12k\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB0\x92A-2+Время создания объекта.R\tcreatedAt\x12\x82\x01\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\x9c\x02\n" +
-	"\x10EducationDetails\x12,\n" +
-	"\vinstitution\x18\x01 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xac\x02R\vinstitution\x12$\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt:c\x92A`\n" +
+	"^2\\Отдельная запись об опыте работы со своей версией.\"\x95\x03\n" +
+	"\x10EducationDetails\x12/\n" +
+	"\vinstitution\x18\x01 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xac\x02R\vinstitution\x12$\n" +
 	"\aprogram\x18\x02 \x01(\tB\n" +
 	"\xfaB\ar\x05\x10\x00\x18\xac\x02R\aprogram\x12\"\n" +
 	"\x06degree\x18\x03 \x01(\tB\n" +
@@ -2376,38 +2380,42 @@ const file_careeria_candidate_v1_candidate_proto_rawDesc = "" +
 	"\xfaB\ar\x05\x10\x00\x18\xac\x02R\ffieldOfStudy\x120\n" +
 	"\n" +
 	"started_on\x18\x05 \x01(\v2\x11.google.type.DateR\tstartedOn\x12,\n" +
-	"\bended_on\x18\x06 \x01(\v2\x11.google.type.DateR\aendedOn\"\xc1\x02\n" +
-	"\tEducation\x12+\n" +
-	"\feducation_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\veducationId\x12+\n" +
-	"\fcandidate_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
-	"\adetails\x18\x03 \x01(\v2'.careeria.candidate.v1.EducationDetailsR\adetails\x12!\n" +
-	"\aversion\x18\x04 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"\bended_on\x18\x06 \x01(\v2\x11.google.type.DateR\aendedOn:t\x92Aq\n" +
+	"o2mСведения об образовании и необязательном периоде обучения.\"\x97\x06\n" +
+	"\tEducation\x12w\n" +
+	"\feducation_id\x18\x01 \x01(\tBT\x92AF2DИдентификатор записи об образовании.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\veducationId\x12p\n" +
+	"\fcandidate_id\x18\x02 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
+	"\adetails\x18\x03 \x01(\v2'.careeria.candidate.v1.EducationDetailsR\adetails\x12\x85\x01\n" +
+	"\aversion\x18\x04 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12k\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB0\x92A-2+Время создания объекта.R\tcreatedAt\x12\x82\x01\n" +
 	"\n" +
-	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xc4\x01\n" +
-	"\x0eCandidateSkill\x12&\n" +
-	"\tskill_key\x18\x01 \x01(\tB\t\xfaB\x06r\x04\x10\x01\x18dR\bskillKey\x12-\n" +
-	"\fdisplay_name\x18\x02 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xc8\x01R\vdisplayName\x12[\n" +
-	"\x13self_assessed_level\x18\x03 \x01(\x0e2!.careeria.candidate.v1.SkillLevelB\b\xfaB\x05\x82\x01\x02\x10\x01R\x11selfAssessedLevel\"\xe7\x01\n" +
-	"\x11CandidateSkillSet\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12G\n" +
-	"\x06skills\x18\x02 \x03(\v2%.careeria.candidate.v1.CandidateSkillB\b\xfaB\x05\x92\x01\x02\x10dR\x06skills\x12!\n" +
-	"\aversion\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt:b\x92A_\n" +
+	"]2[Отдельная запись об образовании со своей версией.\"\xb3\x02\n" +
+	"\x0eCandidateSkill\x12)\n" +
+	"\tskill_key\x18\x01 \x01(\tB\f\xe0A\x02\xfaB\x06r\x04\x10\x01\x18dR\bskillKey\x120\n" +
+	"\fdisplay_name\x18\x02 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xc8\x01R\vdisplayName\x12[\n" +
+	"\x13self_assessed_level\x18\x03 \x01(\x0e2!.careeria.candidate.v1.SkillLevelB\b\xfaB\x05\x82\x01\x02\x10\x01R\x11selfAssessedLevel:g\x92Ad\n" +
+	"b2`Навык кандидата и необязательная самооценка уровня.\"\xba\x04\n" +
+	"\x11CandidateSkillSet\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12G\n" +
+	"\x06skills\x18\x02 \x03(\v2%.careeria.candidate.v1.CandidateSkillB\b\xfaB\x05\x92\x01\x02\x10dR\x06skills\x12\x85\x01\n" +
+	"\aversion\x18\x03 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12\x82\x01\n" +
 	"\n" +
-	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xdb\x02\n" +
-	"\x17CompensationExpectation\x12L\n" +
-	"\aminimum\x18\x01 \x01(\tB-\xfaB*r(2&^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$H\x00R\aminimum\x88\x01\x01\x12L\n" +
-	"\amaximum\x18\x02 \x01(\tB-\xfaB*r(2&^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$H\x01R\amaximum\x88\x01\x01\x122\n" +
-	"\bcurrency\x18\x03 \x01(\tB\x11\xfaB\x0er\f2\n" +
+	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt:]\x92AZ\n" +
+	"X2VНабор навыков кандидата с собственной версией.\"\xcb\a\n" +
+	"\x17CompensationExpectation\x12\xf2\x01\n" +
+	"\aminimum\x18\x01 \x01(\tB\xd2\x01\x92A\xa1\x012\x9e\x01Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.\xfaB*r(2&^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$H\x00R\aminimum\x88\x01\x01\x12\xf4\x01\n" +
+	"\amaximum\x18\x02 \x01(\tB\xd4\x01\x92A\xa3\x012\xa0\x01Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.\xfaB*r(2&^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$H\x01R\amaximum\x88\x01\x01\x12\x9f\x01\n" +
+	"\bcurrency\x18\x03 \x01(\tB~\x92Aj2hТрёхбуквенный код валюты в верхнем регистре, например RUB.\xfaB\x0er\f2\n" +
 	"^[A-Z]{3}$H\x02R\bcurrency\x88\x01\x01\x12K\n" +
-	"\x06period\x18\x04 \x01(\x0e2).careeria.candidate.v1.CompensationPeriodB\b\xfaB\x05\x82\x01\x02\x10\x01R\x06periodB\n" +
+	"\x06period\x18\x04 \x01(\x0e2).careeria.candidate.v1.CompensationPeriodB\b\xfaB\x05\x82\x01\x02\x10\x01R\x06period:\xaf\x01\x92A\xab\x01\n" +
+	"\xa8\x012\xa5\x01Ожидаемая компенсация; суммы передаются десятичными строками в основных единицах валюты.B\n" +
 	"\n" +
 	"\b_minimumB\n" +
 	"\n" +
 	"\b_maximumB\v\n" +
-	"\t_currency\"\xdf\x04\n" +
+	"\t_currency\"\xc5\x05\n" +
 	"\x17CareerPreferenceDetails\x126\n" +
 	"\rdesired_roles\x18\x01 \x03(\tB\x11\xfaB\x0e\x92\x01\v\x10\x14\"\ar\x05\x10\x01\x18\xc8\x01R\fdesiredRoles\x12e\n" +
 	"\x10seniority_levels\x18\x02 \x03(\x0e2%.careeria.candidate.v1.SeniorityLevelB\x13\xfaB\x10\x92\x01\r\x10\x14\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\x0fseniorityLevels\x12e\n" +
@@ -2415,61 +2423,64 @@ const file_careeria_candidate_v1_candidate_proto_rawDesc = "" +
 	"\fwork_formats\x18\x04 \x03(\x0e2!.careeria.candidate.v1.WorkFormatB\x13\xfaB\x10\x92\x01\r\x10\x14\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\vworkFormats\x12B\n" +
 	"\x13preferred_locations\x18\x05 \x03(\tB\x11\xfaB\x0e\x92\x01\v\x10\x14\"\ar\x05\x10\x01\x18\xc8\x01R\x12preferredLocations\x123\n" +
 	"\x13willing_to_relocate\x18\x06 \x01(\bH\x00R\x11willingToRelocate\x88\x01\x01\x12R\n" +
-	"\fcompensation\x18\a \x01(\v2..careeria.candidate.v1.CompensationExpectationR\fcompensationB\x16\n" +
-	"\x14_willing_to_relocate\"\xe8\x01\n" +
-	"\x11CareerPreferences\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12H\n" +
-	"\adetails\x18\x02 \x01(\v2..careeria.candidate.v1.CareerPreferenceDetailsR\adetails\x12!\n" +
-	"\aversion\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"\fcompensation\x18\a \x01(\v2..careeria.candidate.v1.CompensationExpectationR\fcompensation:d\x92Aa\n" +
+	"_2]Желаемые роли, условия работы, места и компенсация.B\x16\n" +
+	"\x14_willing_to_relocate\"\xcd\x04\n" +
+	"\x11CareerPreferences\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12H\n" +
+	"\adetails\x18\x02 \x01(\v2..careeria.candidate.v1.CareerPreferenceDetailsR\adetails\x12\x85\x01\n" +
+	"\aversion\x18\x03 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12\x82\x01\n" +
 	"\n" +
-	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xd5\x03\n" +
-	"\x06Resume\x12%\n" +
-	"\tresume_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x12+\n" +
-	"\fcandidate_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12 \n" +
-	"\x05title\x18\x03 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xc8\x01R\x05title\x12%\n" +
+	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt:o\x92Al\n" +
+	"j2hКарьерные предпочтения кандидата с собственной версией.\"\x96\b\n" +
+	"\x06Resume\x12U\n" +
+	"\tresume_id\x18\x01 \x01(\tB8\x92A*2(Идентификатор резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x12p\n" +
+	"\fcandidate_id\x18\x02 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12#\n" +
+	"\x05title\x18\x03 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xc8\x01R\x05title\x12%\n" +
 	"\blanguage\x18\x04 \x01(\tB\t\xfaB\x06r\x04\x10\x00\x18#R\blanguage\x12D\n" +
-	"\tlifecycle\x18\x05 \x01(\x0e2&.careeria.candidate.v1.ResumeLifecycleR\tlifecycle\x129\n" +
-	"\x11active_version_id\x18\x06 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01H\x00R\x0factiveVersionId\x88\x01\x01\x12!\n" +
-	"\aversion\x18\a \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"\tlifecycle\x18\x05 \x01(\x0e2&.careeria.candidate.v1.ResumeLifecycleR\tlifecycle\x12\x93\x01\n" +
+	"\x11active_version_id\x18\x06 \x01(\tBb\x92AW2UИдентификатор текущей файловой версии резюме.\xfaB\x05r\x03\xb0\x01\x01H\x00R\x0factiveVersionId\x88\x01\x01\x12\x85\x01\n" +
+	"\aversion\x18\a \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12k\n" +
 	"\n" +
-	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB0\x92A-2+Время создания объекта.R\tcreatedAt\x12\x82\x01\n" +
 	"\n" +
-	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\x14\n" +
-	"\x12_active_version_id\"\x8f\x01\n" +
-	"\x14VerifiedFileMetadata\x12'\n" +
-	"\tmime_type\x18\x01 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xff\x01R\bmimeType\x12&\n" +
+	"updated_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt:\x8a\x01\x92A\x86\x01\n" +
+	"\x83\x012\x80\x01Резюме как документ с названием и выбранной текущей файловой версией.B\x14\n" +
+	"\x12_active_version_id\"\xb6\x03\n" +
+	"\x14VerifiedFileMetadata\x12]\n" +
+	"\tmime_type\x18\x01 \x01(\tB@\x92A02.Проверенный MIME-тип файла.\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xff\x01R\bmimeType\x12m\n" +
 	"\n" +
-	"size_bytes\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\tsizeBytes\x12&\n" +
-	"\bchecksum\x18\x03 \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\x80\x02R\bchecksum\"\x97\x05\n" +
-	"\rResumeVersion\x124\n" +
-	"\x11resume_version_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x0fresumeVersionId\x12%\n" +
-	"\tresume_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x12!\n" +
-	"\aordinal\x18\x03 \x01(\x05B\a\xfaB\x04\x1a\x02 \x00R\aordinal\x12+\n" +
-	"\foperation_id\x18\x04 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\voperationId\x12&\n" +
-	"\afile_id\x18\x05 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01H\x00R\x06fileId\x88\x01\x01\x12B\n" +
-	"\x06status\x18\x06 \x01(\x0e2*.careeria.candidate.v1.ResumeVersionStatusR\x06status\x127\n" +
-	"\x11original_filename\x18\a \x01(\tB\n" +
-	"\xfaB\ar\x05\x10\x01\x18\xff\x01R\x10originalFilename\x12X\n" +
-	"\x11verified_metadata\x18\b \x01(\v2+.careeria.candidate.v1.VerifiedFileMetadataR\x10verifiedMetadata\x12!\n" +
-	"\aversion\x18\t \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"size_bytes\x18\x02 \x01(\x03BN\x92AA2?Проверенный размер файла в байтах.\xe0A\x02\xfaB\x04\"\x02 \x00R\tsizeBytes\x12r\n" +
+	"\bchecksum\x18\x03 \x01(\tBV\x92AF2DПроверенная контрольная сумма файла.\xe0A\x02\xfaB\ar\x05\x10\x01\x18\x80\x02R\bchecksum:\\\x92AY\n" +
+	"W2UПроверенные метаданные готового файла резюме.\"\x8c\r\n" +
+	"\rResumeVersion\x12\x82\x01\n" +
+	"\x11resume_version_id\x18\x01 \x01(\tBV\x92AH2FИдентификатор файловой версии резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fresumeVersionId\x12U\n" +
+	"\tresume_id\x18\x02 \x01(\tB8\x92A*2(Идентификатор резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x12$\n" +
+	"\aordinal\x18\x03 \x01(\x05B\n" +
+	"\xe0A\x02\xfaB\x04\x1a\x02 \x00R\aordinal\x12\xdc\x01\n" +
+	"\foperation_id\x18\x04 \x01(\tB\xb8\x01\x92A\xa9\x012\xa6\x01UUID операции загрузки; повторное начало с тем же ключом и данными продолжает ту же загрузку.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\voperationId\x12}\n" +
+	"\afile_id\x18\x05 \x01(\tB_\x92AT2RИдентификатор файла, связанного с загрузкой.\xfaB\x05r\x03\xb0\x01\x01H\x00R\x06fileId\x88\x01\x01\x12B\n" +
+	"\x06status\x18\x06 \x01(\x0e2*.careeria.candidate.v1.ResumeVersionStatusR\x06status\x12{\n" +
+	"\x11original_filename\x18\a \x01(\tBN\x92A>2<Исходное имя загружаемого файла.\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xff\x01R\x10originalFilename\x12\xcf\x01\n" +
+	"\x11verified_metadata\x18\b \x01(\v2+.careeria.candidate.v1.VerifiedFileMetadataBu\x92Ar2pПроверенные метаданные; заполняются у версии со статусом READY.R\x10verifiedMetadata\x12\x85\x01\n" +
+	"\aversion\x18\t \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12k\n" +
 	"\n" +
 	"created_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB0\x92A-2+Время создания объекта.R\tcreatedAt\x12\x82\x01\n" +
 	"\n" +
-	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x125\n" +
-	"\bready_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\areadyAtB\n" +
+	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt\x12\x7f\n" +
+	"\bready_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampBH\x92AE2CВремя перехода файловой версии в READY.R\areadyAt:\x80\x01\x92A}\n" +
+	"{2yОтдельная попытка загрузки файла резюме и её состояние обработки.B\n" +
 	"\n" +
-	"\b_file_id\"\xf7\x01\n" +
-	"\x19CandidateResumePreference\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x129\n" +
-	"\x11primary_resume_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01H\x00R\x0fprimaryResumeId\x88\x01\x01\x12!\n" +
-	"\aversion\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"\b_file_id\"\x80\x06\n" +
+	"\x19CandidateResumePreference\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xdd\x01\n" +
+	"\x11primary_resume_id\x18\x02 \x01(\tB\xab\x01\x92A\x9f\x012\x9c\x01Идентификатор основного резюме; отсутствие означает, что основное резюме не выбрано.\xfaB\x05r\x03\xb0\x01\x01H\x00R\x0fprimaryResumeId\x88\x01\x01\x12\x85\x01\n" +
+	"\aversion\x18\x03 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12\x82\x01\n" +
 	"\n" +
-	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\x14\n" +
-	"\x12_primary_resume_id\"\xc6\x03\n" +
+	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt:n\x92Ak\n" +
+	"i2gВыбор основного резюме кандидата с собственной версией.B\x14\n" +
+	"\x12_primary_resume_id\"\xb2\x04\n" +
 	"\tMyProfile\x12A\n" +
 	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\x12G\n" +
 	"\vexperiences\x18\x02 \x03(\v2%.careeria.candidate.v1.WorkExperienceR\vexperiences\x12@\n" +
@@ -2478,28 +2489,32 @@ const file_careeria_candidate_v1_candidate_proto_rawDesc = "" +
 	"educations\x12@\n" +
 	"\x06skills\x18\x04 \x01(\v2(.careeria.candidate.v1.CandidateSkillSetR\x06skills\x12J\n" +
 	"\vpreferences\x18\x05 \x01(\v2(.careeria.candidate.v1.CareerPreferencesR\vpreferences\x12]\n" +
-	"\x11resume_preference\x18\x06 \x01(\v20.careeria.candidate.v1.CandidateResumePreferenceR\x10resumePreference\"\xdb\x02\n" +
-	"\rCandidateCard\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12?\n" +
+	"\x11resume_preference\x18\x06 \x01(\v20.careeria.candidate.v1.CandidateResumePreferenceR\x10resumePreference:j\x92Ag\n" +
+	"e2cПолное представление собственного профиля кандидата.\"\x8d\x04\n" +
+	"\rCandidateCard\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12?\n" +
 	"\adetails\x18\x02 \x01(\v2%.careeria.candidate.v1.ProfileDetailsR\adetails\x12K\n" +
 	"\rsearch_status\x18\x03 \x01(\x0e2&.careeria.candidate.v1.JobSearchStatusR\fsearchStatus\x12=\n" +
 	"\x06skills\x18\x04 \x03(\v2%.careeria.candidate.v1.CandidateSkillR\x06skills\x12P\n" +
-	"\vpreferences\x18\x05 \x01(\v2..careeria.candidate.v1.CareerPreferenceDetailsR\vpreferences\"\xd8\x01\n" +
+	"\vpreferences\x18\x05 \x01(\v2..careeria.candidate.v1.CareerPreferenceDetailsR\vpreferences:k\x92Ah\n" +
+	"f2dКарточка кандидата для разрешённой выдачи рекрутерам.\"\xe5\x02\n" +
 	"\x11CandidateDocument\x128\n" +
 	"\x04card\x18\x01 \x01(\v2$.careeria.candidate.v1.CandidateCardR\x04card\x12G\n" +
 	"\vexperiences\x18\x02 \x03(\v2%.careeria.candidate.v1.WorkExperienceR\vexperiences\x12@\n" +
 	"\n" +
 	"educations\x18\x03 \x03(\v2 .careeria.candidate.v1.EducationR\n" +
-	"educations\"\x91\x02\n" +
-	"\x12UploadInstructions\x12\x1a\n" +
-	"\x03url\x18\x01 \x01(\tB\b\xfaB\x05r\x03\x88\x01\x01R\x03url\x12\x16\n" +
-	"\x06method\x18\x02 \x01(\tR\x06method\x12P\n" +
-	"\aheaders\x18\x03 \x03(\v26.careeria.candidate.v1.UploadInstructions.HeadersEntryR\aheaders\x129\n" +
+	"educations:\x8a\x01\x92A\x86\x01\n" +
+	"\x83\x012\x80\x01Доступное рекрутеру представление кандидата с опытом и образованием.\"\xb7\x06\n" +
+	"\x12UploadInstructions\x12\x8f\x01\n" +
+	"\x03url\x18\x01 \x01(\tB}\x92Ao2mВременная ссылка для загрузки файла по указанным method и headers.\xe0A\x02\xfaB\x05r\x03\x88\x01\x01R\x03url\x12Y\n" +
+	"\x06method\x18\x02 \x01(\tBA\x92A>2<HTTP-метод для передачи файла по url.R\x06method\x12\xc2\x01\n" +
+	"\aheaders\x18\x03 \x03(\v26.careeria.candidate.v1.UploadInstructions.HeadersEntryBp\x92Am2kЗаголовки, которые нужно передать при загрузке файла по url.R\aheaders\x12\x91\x01\n" +
 	"\n" +
-	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x1a:\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampBV\x92AS2QМомент окончания действия временной ссылки.R\texpiresAt\x1a:\n" +
 	"\fHeadersEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01*s\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x9e\x01\x92A\x9a\x01\n" +
+	"\x97\x012\x94\x01Временные инструкции для передачи файла по указанному URL, HTTP-методу и заголовкам.*s\n" +
 	"\x10ProfileLifecycle\x12!\n" +
 	"\x1dPROFILE_LIFECYCLE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18PROFILE_LIFECYCLE_ACTIVE\x10\x01\x12\x1e\n" +

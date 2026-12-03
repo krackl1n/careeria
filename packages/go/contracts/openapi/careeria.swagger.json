@@ -6,6 +6,7 @@
     "CandidateProfileServiceAddEducationBody": {
       "properties": {
         "createRequestId": {
+          "description": "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.",
           "format": "uuid",
           "type": "string"
         },
@@ -13,17 +14,24 @@
           "$ref": "#/definitions/v1EducationDetails"
         },
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "createRequestId",
+        "details"
+      ],
       "type": "object"
     },
     "CandidateProfileServiceAddExperienceBody": {
       "properties": {
         "createRequestId": {
+          "description": "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.",
           "format": "uuid",
           "type": "string"
         },
@@ -31,28 +39,39 @@
           "$ref": "#/definitions/v1ExperienceDetails"
         },
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "createRequestId",
+        "details"
+      ],
       "type": "object"
     },
     "CandidateProfileServiceArchiveProfileBody": {
       "properties": {
         "expectedVersion": {
+          "description": "Ожидаемая версия профиля.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedVersion"
+      ],
       "type": "object"
     },
     "CandidateProfileServiceChangeJobSearchStatusBody": {
       "properties": {
         "expectedVersion": {
+          "description": "Ожидаемая версия профиля.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
@@ -67,6 +86,10 @@
           "type": "string"
         }
       },
+      "required": [
+        "expectedVersion",
+        "searchStatus"
+      ],
       "type": "object"
     },
     "CandidateProfileServiceChangeVisibilityBody": {
@@ -79,6 +102,7 @@
           "type": "string"
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия профиля.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
@@ -92,28 +116,39 @@
           "type": "string"
         }
       },
+      "required": [
+        "expectedVersion",
+        "visibility",
+        "contactVisibility"
+      ],
       "type": "object"
     },
     "CandidateProfileServiceRestoreProfileBody": {
       "properties": {
         "expectedVersion": {
+          "description": "Ожидаемая версия профиля.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedVersion"
+      ],
       "type": "object"
     },
     "CandidateProfileServiceSetSkillsBody": {
       "properties": {
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия набора навыков.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
@@ -128,6 +163,10 @@
           "type": "array"
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "expectedVersion"
+      ],
       "type": "object"
     },
     "CandidateProfileServiceUpdateEducationBody": {
@@ -136,18 +175,25 @@
           "$ref": "#/definitions/v1EducationDetails"
         },
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия записи об образовании.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "expectedVersion",
+        "details"
+      ],
       "type": "object"
     },
     "CandidateProfileServiceUpdateExperienceBody": {
@@ -156,18 +202,25 @@
           "$ref": "#/definitions/v1ExperienceDetails"
         },
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия записи об опыте работы.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "expectedVersion",
+        "details"
+      ],
       "type": "object"
     },
     "CandidateProfileServiceUpdatePreferencesBody": {
@@ -176,18 +229,25 @@
           "$ref": "#/definitions/v1CareerPreferenceDetails"
         },
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия карьерных предпочтений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "expectedVersion",
+        "details"
+      ],
       "type": "object"
     },
     "CandidateProfileServiceUpdateProfileBody": {
@@ -196,47 +256,65 @@
           "$ref": "#/definitions/v1ProfileDetailsUpdate"
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия профиля.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "updateMask": {
+          "description": "Целые поля для изменения через запятую, например headline,links.",
           "type": "string"
         }
       },
+      "required": [
+        "expectedVersion",
+        "updateMask",
+        "details"
+      ],
       "type": "object"
     },
     "ResumeServiceActivateResumeVersionBody": {
       "properties": {
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedResumeVersion": {
+          "description": "Ожидаемая версия выбранной файловой версии резюме.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия резюме.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "resumeVersionId": {
+          "description": "Идентификатор файловой версии резюме.",
           "format": "uuid",
           "type": "string"
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "expectedVersion",
+        "resumeVersionId",
+        "expectedResumeVersion"
+      ],
       "type": "object"
     },
     "ResumeServiceBeginResumeUploadBody": {
       "properties": {
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
@@ -248,10 +326,12 @@
           "type": "string"
         },
         "operationId": {
+          "description": "UUID операции загрузки; повторное начало с тем же ключом и данными продолжает ту же загрузку.",
           "format": "uuid",
           "type": "string"
         },
         "originalFilename": {
+          "description": "Исходное имя загружаемого файла.",
           "maxLength": 255,
           "minLength": 1,
           "type": "string"
@@ -262,71 +342,99 @@
           "type": "string"
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "operationId",
+        "title",
+        "originalFilename"
+      ],
       "type": "object"
     },
     "ResumeServiceBeginResumeVersionUploadBody": {
       "properties": {
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия резюме.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "operationId": {
+          "description": "UUID операции загрузки; повторное начало с тем же ключом и данными продолжает ту же загрузку.",
           "format": "uuid",
           "type": "string"
         },
         "originalFilename": {
+          "description": "Исходное имя загружаемого файла.",
           "maxLength": 255,
           "minLength": 1,
           "type": "string"
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "expectedVersion",
+        "operationId",
+        "originalFilename"
+      ],
       "type": "object"
     },
     "ResumeServiceCancelResumeUploadBody": {
       "properties": {
         "expectedVersion": {
+          "description": "Ожидаемая версия файловой версии резюме.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedVersion"
+      ],
       "type": "object"
     },
     "ResumeServiceCompleteResumeUploadBody": {
       "properties": {
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия файловой версии резюме.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "expectedVersion"
+      ],
       "type": "object"
     },
     "ResumeServiceRenameResumeBody": {
       "properties": {
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия резюме.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
@@ -338,66 +446,89 @@
           "type": "string"
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "expectedVersion",
+        "title"
+      ],
       "type": "object"
     },
     "ResumeServiceSetPrimaryResumeBody": {
       "properties": {
         "expectedDocumentVersion": {
+          "description": "Ожидаемая версия текущей файловой версии выбираемого резюме; обязательна при наличии resume_id.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedProfileVersion": {
+          "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedResumeVersion": {
+          "description": "Ожидаемая версия выбираемого резюме; обязательна при наличии resume_id.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия выбора основного резюме.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         },
         "resumeId": {
+          "description": "Выбираемое основное резюме; отсутствие сбрасывает выбор.",
           "format": "uuid",
           "type": "string"
         }
       },
+      "required": [
+        "expectedProfileVersion",
+        "expectedVersion"
+      ],
       "type": "object"
     },
     "VacancyServiceArchiveVacancyBody": {
       "properties": {
         "expectedVersion": {
+          "description": "Ожидаемая версия вакансии.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedVersion"
+      ],
       "type": "object"
     },
     "VacancyServiceCloseVacancyBody": {
       "properties": {
         "expectedVersion": {
+          "description": "Ожидаемая версия вакансии.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedVersion"
+      ],
       "type": "object"
     },
     "VacancyServiceCreateDraftVacancyBody": {
       "properties": {
         "createRequestId": {
+          "description": "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.",
           "format": "uuid",
           "type": "string"
         },
@@ -405,28 +536,40 @@
           "$ref": "#/definitions/v1VacancyDetails"
         }
       },
+      "required": [
+        "createRequestId",
+        "details"
+      ],
       "type": "object"
     },
     "VacancyServicePublishVacancyBody": {
       "properties": {
         "expectedVersion": {
+          "description": "Ожидаемая версия вакансии.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedVersion"
+      ],
       "type": "object"
     },
     "VacancyServiceRestoreVacancyBody": {
       "properties": {
         "expectedVersion": {
+          "description": "Ожидаемая версия вакансии.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "expectedVersion"
+      ],
       "type": "object"
     },
     "VacancyServiceUpdateVacancyDetailsBody": {
@@ -441,6 +584,7 @@
           "type": "string"
         },
         "expectedVersion": {
+          "description": "Ожидаемая версия вакансии.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
@@ -464,6 +608,7 @@
           "type": "string"
         },
         "updateMask": {
+          "description": "Целые поля для изменения через запятую, например title,skills.",
           "type": "string"
         },
         "workFormat": {
@@ -475,6 +620,10 @@
           "type": "string"
         }
       },
+      "required": [
+        "expectedVersion",
+        "updateMask"
+      ],
       "type": "object"
     },
     "careeriaCandidateV1WorkFormat": {
@@ -583,6 +732,7 @@
     "v1ActivateResumeVersionResponse": {
       "properties": {
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         },
@@ -598,6 +748,7 @@
           "$ref": "#/definitions/v1Education"
         },
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         }
@@ -610,6 +761,7 @@
           "$ref": "#/definitions/v1WorkExperience"
         },
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         }
@@ -630,20 +782,27 @@
           "$ref": "#/definitions/v1VacancyStatus"
         },
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "vacancyId": {
+          "description": "Идентификатор вакансии.",
           "format": "uuid",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "vacancyId",
+        "version"
+      ],
       "type": "object"
     },
     "v1AuthenticateWithPasswordRequest": {
@@ -844,6 +1003,7 @@
     "v1BeginResumeUploadResponse": {
       "properties": {
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         },
@@ -862,6 +1022,7 @@
     "v1BeginResumeVersionUploadResponse": {
       "properties": {
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         },
@@ -886,8 +1047,10 @@
       "type": "object"
     },
     "v1CandidateCard": {
+      "description": "Карточка кандидата для разрешённой выдачи рекрутерам.",
       "properties": {
         "candidateId": {
+          "description": "Идентификатор профиля кандидата.",
           "format": "uuid",
           "type": "string"
         },
@@ -908,9 +1071,13 @@
           "type": "array"
         }
       },
+      "required": [
+        "candidateId"
+      ],
       "type": "object"
     },
     "v1CandidateDocument": {
+      "description": "Доступное рекрутеру представление кандидата с опытом и образованием.",
       "properties": {
         "card": {
           "$ref": "#/definitions/v1CandidateCard"
@@ -933,8 +1100,10 @@
       "type": "object"
     },
     "v1CandidateProfile": {
+      "description": "Профиль кандидата с настройками видимости и собственной версией.",
       "properties": {
         "candidateId": {
+          "description": "Идентификатор профиля кандидата.",
           "format": "uuid",
           "type": "string"
         },
@@ -942,6 +1111,7 @@
           "$ref": "#/definitions/v1ContactVisibility"
         },
         "createdAt": {
+          "description": "Время создания объекта.",
           "format": "date-time",
           "type": "string"
         },
@@ -949,6 +1119,7 @@
           "$ref": "#/definitions/v1ProfileDetails"
         },
         "identityId": {
+          "description": "Идентификатор пользователя, которому принадлежит профиль.",
           "format": "uuid",
           "type": "string"
         },
@@ -959,10 +1130,12 @@
           "$ref": "#/definitions/v1JobSearchStatus"
         },
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
@@ -972,32 +1145,47 @@
           "$ref": "#/definitions/v1ProfileVisibility"
         }
       },
+      "required": [
+        "candidateId",
+        "identityId",
+        "version"
+      ],
       "type": "object"
     },
     "v1CandidateResumePreference": {
+      "description": "Выбор основного резюме кандидата с собственной версией.",
       "properties": {
         "candidateId": {
+          "description": "Идентификатор профиля кандидата.",
           "format": "uuid",
           "type": "string"
         },
         "primaryResumeId": {
+          "description": "Идентификатор основного резюме; отсутствие означает, что основное резюме не выбрано.",
           "format": "uuid",
           "type": "string"
         },
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "candidateId",
+        "version"
+      ],
       "type": "object"
     },
     "v1CandidateSkill": {
+      "description": "Навык кандидата и необязательная самооценка уровня.",
       "properties": {
         "displayName": {
           "maxLength": 200,
@@ -1020,11 +1208,17 @@
           "type": "string"
         }
       },
+      "required": [
+        "skillKey",
+        "displayName"
+      ],
       "type": "object"
     },
     "v1CandidateSkillSet": {
+      "description": "Набор навыков кандидата с собственной версией.",
       "properties": {
         "candidateId": {
+          "description": "Идентификатор профиля кандидата.",
           "format": "uuid",
           "type": "string"
         },
@@ -1037,19 +1231,26 @@
           "type": "array"
         },
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "candidateId",
+        "version"
+      ],
       "type": "object"
     },
     "v1CareerPreferenceDetails": {
+      "description": "Желаемые роли, условия работы, места и компенсация.",
       "properties": {
         "compensation": {
           "$ref": "#/definitions/v1CompensationExpectation"
@@ -1121,8 +1322,10 @@
       "type": "object"
     },
     "v1CareerPreferences": {
+      "description": "Карьерные предпочтения кандидата с собственной версией.",
       "properties": {
         "candidateId": {
+          "description": "Идентификатор профиля кандидата.",
           "format": "uuid",
           "type": "string"
         },
@@ -1130,16 +1333,22 @@
           "$ref": "#/definitions/v1CareerPreferenceDetails"
         },
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "candidateId",
+        "version"
+      ],
       "type": "object"
     },
     "v1ChangeJobSearchStatusResponse": {
@@ -1178,6 +1387,7 @@
     "v1CloseVacancyResponse": {
       "properties": {
         "closedAt": {
+          "description": "Время закрытия вакансии; отсутствует до закрытия.",
           "format": "date-time",
           "type": "string"
         },
@@ -1185,21 +1395,29 @@
           "$ref": "#/definitions/v1VacancyStatus"
         },
         "vacancyId": {
+          "description": "Идентификатор вакансии.",
           "format": "uuid",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "vacancyId",
+        "version"
+      ],
       "type": "object"
     },
     "v1CompanyVacancy": {
+      "description": "Представление вакансии для компании, включая статус, версию и историю публикации.",
       "properties": {
         "authorId": {
+          "description": "Идентификатор автора вакансии.",
           "format": "uuid",
           "type": "string"
         },
@@ -1207,14 +1425,17 @@
           "$ref": "#/definitions/v1VacancyCard"
         },
         "closedAt": {
+          "description": "Время закрытия вакансии; отсутствует до закрытия.",
           "format": "date-time",
           "type": "string"
         },
         "createdAt": {
+          "description": "Время создания объекта.",
           "format": "date-time",
           "type": "string"
         },
         "firstPublishedAt": {
+          "description": "Время первой публикации вакансии.",
           "format": "date-time",
           "type": "string"
         },
@@ -1228,32 +1449,44 @@
           "type": "string"
         },
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "card",
+        "authorId",
+        "status",
+        "version"
+      ],
       "type": "object"
     },
     "v1Compensation": {
+      "description": "Компенсация по вакансии; суммы передаются десятичными строками в основных единицах валюты.",
       "properties": {
         "bonus": {
           "type": "string"
         },
         "currency": {
+          "description": "Трёхбуквенный код валюты в верхнем регистре, например RUB.",
           "pattern": "^[A-Z]{3}$",
           "type": "string"
         },
         "maximum": {
+          "description": "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.",
           "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
           "type": "string"
         },
         "minimum": {
+          "description": "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.",
           "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
           "type": "string"
         },
@@ -1273,16 +1506,20 @@
       "type": "object"
     },
     "v1CompensationExpectation": {
+      "description": "Ожидаемая компенсация; суммы передаются десятичными строками в основных единицах валюты.",
       "properties": {
         "currency": {
+          "description": "Трёхбуквенный код валюты в верхнем регистре, например RUB.",
           "pattern": "^[A-Z]{3}$",
           "type": "string"
         },
         "maximum": {
+          "description": "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.",
           "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
           "type": "string"
         },
         "minimum": {
+          "description": "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.",
           "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
           "type": "string"
         },
@@ -1311,6 +1548,7 @@
     "v1CompleteResumeUploadResponse": {
       "properties": {
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         },
@@ -1379,6 +1617,7 @@
     "v1CreateDraftVacancyResponse": {
       "properties": {
         "createdAt": {
+          "description": "Время создания объекта.",
           "format": "date-time",
           "type": "string"
         },
@@ -1386,21 +1625,28 @@
           "$ref": "#/definitions/v1VacancyStatus"
         },
         "vacancyId": {
+          "description": "Идентификатор вакансии.",
           "format": "uuid",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "vacancyId",
+        "version"
+      ],
       "type": "object"
     },
     "v1CreateProfileRequest": {
       "properties": {
         "createRequestId": {
+          "description": "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.",
           "format": "uuid",
           "type": "string"
         },
@@ -1408,6 +1654,10 @@
           "$ref": "#/definitions/v1ProfileDetails"
         }
       },
+      "required": [
+        "createRequestId",
+        "details"
+      ],
       "type": "object"
     },
     "v1CreateProfileResponse": {
@@ -1424,6 +1674,7 @@
           "$ref": "#/definitions/v1CandidateResumePreference"
         },
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         },
@@ -1459,12 +1710,15 @@
       "type": "object"
     },
     "v1Education": {
+      "description": "Отдельная запись об образовании со своей версией.",
       "properties": {
         "candidateId": {
+          "description": "Идентификатор профиля кандидата.",
           "format": "uuid",
           "type": "string"
         },
         "createdAt": {
+          "description": "Время создания объекта.",
           "format": "date-time",
           "type": "string"
         },
@@ -1472,23 +1726,32 @@
           "$ref": "#/definitions/v1EducationDetails"
         },
         "educationId": {
+          "description": "Идентификатор записи об образовании.",
           "format": "uuid",
           "type": "string"
         },
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "educationId",
+        "candidateId",
+        "version"
+      ],
       "type": "object"
     },
     "v1EducationDetails": {
+      "description": "Сведения об образовании и необязательном периоде обучения.",
       "properties": {
         "degree": {
           "maxLength": 200,
@@ -1517,6 +1780,9 @@
           "$ref": "#/definitions/typeDate"
         }
       },
+      "required": [
+        "institution"
+      ],
       "type": "object"
     },
     "v1EmailVerificationStep": {
@@ -1685,8 +1951,10 @@
       "type": "object"
     },
     "v1ExperienceDetails": {
+      "description": "Сведения об одном месте работы и периоде занятости.",
       "properties": {
         "companyId": {
+          "description": "Необязательный идентификатор компании, с которой связана запись об опыте работы.",
           "format": "uuid",
           "type": "string"
         },
@@ -1712,6 +1980,11 @@
           "type": "string"
         }
       },
+      "required": [
+        "companyName",
+        "title",
+        "startedOn"
+      ],
       "type": "object"
     },
     "v1FieldViolation": {
@@ -1964,10 +2237,12 @@
     "v1GetResumeDownloadURLResponse": {
       "properties": {
         "expiresAt": {
+          "description": "Момент окончания действия временной ссылки.",
           "format": "date-time",
           "type": "string"
         },
         "url": {
+          "description": "Временная ссылка для скачивания файла.",
           "type": "string"
         }
       },
@@ -2043,6 +2318,9 @@
           "$ref": "#/definitions/v1Vacancy"
         }
       },
+      "required": [
+        "vacancy"
+      ],
       "type": "object"
     },
     "v1GrantAuthorizationConsentRequest": {
@@ -2290,6 +2568,7 @@
     "v1ListCompanyVacanciesResponse": {
       "properties": {
         "nextPageToken": {
+          "description": "Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице.",
           "type": "string"
         },
         "vacancies": {
@@ -2312,6 +2591,7 @@
           "type": "array"
         },
         "nextPageToken": {
+          "description": "Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице.",
           "type": "string"
         }
       },
@@ -2320,6 +2600,7 @@
     "v1ListResumeVersionsResponse": {
       "properties": {
         "nextPageToken": {
+          "description": "Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице.",
           "type": "string"
         },
         "resumeVersions": {
@@ -2335,6 +2616,7 @@
     "v1ListResumesResponse": {
       "properties": {
         "nextPageToken": {
+          "description": "Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице.",
           "type": "string"
         },
         "resumes": {
@@ -2393,6 +2675,7 @@
       "type": "object"
     },
     "v1MyProfile": {
+      "description": "Полное представление собственного профиля кандидата.",
       "properties": {
         "educations": {
           "items": {
@@ -2494,6 +2777,7 @@
       "type": "object"
     },
     "v1ProfileDetails": {
+      "description": "Отображаемые сведения профиля кандидата.",
       "properties": {
         "about": {
           "maxLength": 10000,
@@ -2524,14 +2808,19 @@
           "type": "string"
         },
         "timezone": {
+          "description": "Идентификатор часового пояса IANA, например Europe/Moscow.",
           "maxLength": 100,
           "minLength": 0,
           "type": "string"
         }
       },
+      "required": [
+        "displayName"
+      ],
       "type": "object"
     },
     "v1ProfileDetailsUpdate": {
+      "description": "Значения полей профиля для частичного изменения по update_mask.",
       "properties": {
         "about": {
           "maxLength": 10000,
@@ -2562,6 +2851,7 @@
           "type": "string"
         },
         "timezone": {
+          "description": "Идентификатор часового пояса IANA, например Europe/Moscow.",
           "maxLength": 100,
           "minLength": 0,
           "type": "string"
@@ -2579,6 +2869,7 @@
       "type": "string"
     },
     "v1ProfileLink": {
+      "description": "Ссылка, добавленная владельцем профиля.",
       "properties": {
         "label": {
           "maxLength": 100,
@@ -2586,11 +2877,15 @@
           "type": "string"
         },
         "url": {
+          "description": "HTTP- или HTTPS-ссылка на внешний ресурс.",
           "format": "uri",
           "maxLength": 2048,
           "type": "string"
         }
       },
+      "required": [
+        "label"
+      ],
       "type": "object"
     },
     "v1ProfileVisibility": {
@@ -2605,6 +2900,7 @@
     "v1PublishVacancyResponse": {
       "properties": {
         "publishedAt": {
+          "description": "Время последней публикации вакансии.",
           "format": "date-time",
           "type": "string"
         },
@@ -2612,16 +2908,22 @@
           "$ref": "#/definitions/v1VacancyStatus"
         },
         "vacancyId": {
+          "description": "Идентификатор вакансии.",
           "format": "uuid",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "vacancyId",
+        "version"
+      ],
       "type": "object"
     },
     "v1RegisterIdentityRequest": {
@@ -2703,6 +3005,7 @@
     "v1RemoveEducationResponse": {
       "properties": {
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         }
@@ -2712,6 +3015,7 @@
     "v1RemoveExperienceResponse": {
       "properties": {
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         }
@@ -2721,6 +3025,7 @@
     "v1RenameResumeResponse": {
       "properties": {
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         },
@@ -2741,6 +3046,7 @@
     "v1RestoreVacancyResponse": {
       "properties": {
         "publishedAt": {
+          "description": "Время последней публикации вакансии.",
           "format": "date-time",
           "type": "string"
         },
@@ -2748,29 +3054,39 @@
           "$ref": "#/definitions/v1VacancyStatus"
         },
         "vacancyId": {
+          "description": "Идентификатор вакансии.",
           "format": "uuid",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "vacancyId",
+        "version"
+      ],
       "type": "object"
     },
     "v1Resume": {
+      "description": "Резюме как документ с названием и выбранной текущей файловой версией.",
       "properties": {
         "activeVersionId": {
+          "description": "Идентификатор текущей файловой версии резюме.",
           "format": "uuid",
           "type": "string"
         },
         "candidateId": {
+          "description": "Идентификатор профиля кандидата.",
           "format": "uuid",
           "type": "string"
         },
         "createdAt": {
+          "description": "Время создания объекта.",
           "format": "date-time",
           "type": "string"
         },
@@ -2783,6 +3099,7 @@
           "$ref": "#/definitions/v1ResumeLifecycle"
         },
         "resumeId": {
+          "description": "Идентификатор резюме.",
           "format": "uuid",
           "type": "string"
         },
@@ -2792,16 +3109,24 @@
           "type": "string"
         },
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "resumeId",
+        "candidateId",
+        "title",
+        "version"
+      ],
       "type": "object"
     },
     "v1ResumeLifecycle": {
@@ -2814,16 +3139,20 @@
       "type": "string"
     },
     "v1ResumeVersion": {
+      "description": "Отдельная попытка загрузки файла резюме и её состояние обработки.",
       "properties": {
         "createdAt": {
+          "description": "Время создания объекта.",
           "format": "date-time",
           "type": "string"
         },
         "fileId": {
+          "description": "Идентификатор файла, связанного с загрузкой.",
           "format": "uuid",
           "type": "string"
         },
         "operationId": {
+          "description": "UUID операции загрузки; повторное начало с тем же ключом и данными продолжает ту же загрузку.",
           "format": "uuid",
           "type": "string"
         },
@@ -2834,19 +3163,23 @@
           "type": "integer"
         },
         "originalFilename": {
+          "description": "Исходное имя загружаемого файла.",
           "maxLength": 255,
           "minLength": 1,
           "type": "string"
         },
         "readyAt": {
+          "description": "Время перехода файловой версии в READY.",
           "format": "date-time",
           "type": "string"
         },
         "resumeId": {
+          "description": "Идентификатор резюме.",
           "format": "uuid",
           "type": "string"
         },
         "resumeVersionId": {
+          "description": "Идентификатор файловой версии резюме.",
           "format": "uuid",
           "type": "string"
         },
@@ -2854,19 +3187,30 @@
           "$ref": "#/definitions/v1ResumeVersionStatus"
         },
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "verifiedMetadata": {
-          "$ref": "#/definitions/v1VerifiedFileMetadata"
+          "$ref": "#/definitions/v1VerifiedFileMetadata",
+          "description": "Проверенные метаданные; заполняются у версии со статусом READY."
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "resumeVersionId",
+        "resumeId",
+        "ordinal",
+        "operationId",
+        "originalFilename",
+        "version"
+      ],
       "type": "object"
     },
     "v1ResumeVersionStatus": {
@@ -2930,6 +3274,7 @@
           "$ref": "#/definitions/v1CandidateResumePreference"
         },
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         }
@@ -2939,6 +3284,7 @@
     "v1SetSkillsResponse": {
       "properties": {
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         },
@@ -2997,6 +3343,7 @@
           "$ref": "#/definitions/v1Education"
         },
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         }
@@ -3009,6 +3356,7 @@
           "$ref": "#/definitions/v1WorkExperience"
         },
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         }
@@ -3021,6 +3369,7 @@
           "$ref": "#/definitions/v1CareerPreferences"
         },
         "profileVersion": {
+          "description": "Версия профиля после выполнения операции.",
           "format": "int64",
           "type": "string"
         }
@@ -3038,25 +3387,34 @@
     "v1UpdateVacancyDetailsResponse": {
       "properties": {
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "vacancyId": {
+          "description": "Идентификатор вакансии.",
           "format": "uuid",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "vacancyId",
+        "version"
+      ],
       "type": "object"
     },
     "v1UploadInstructions": {
+      "description": "Временные инструкции для передачи файла по указанному URL, HTTP-методу и заголовкам.",
       "properties": {
         "expiresAt": {
+          "description": "Момент окончания действия временной ссылки.",
           "format": "date-time",
           "type": "string"
         },
@@ -3064,19 +3422,26 @@
           "additionalProperties": {
             "type": "string"
           },
+          "description": "Заголовки, которые нужно передать при загрузке файла по url.",
           "type": "object"
         },
         "method": {
+          "description": "HTTP-метод для передачи файла по url.",
           "type": "string"
         },
         "url": {
+          "description": "Временная ссылка для загрузки файла по указанным method и headers.",
           "format": "uri",
           "type": "string"
         }
       },
+      "required": [
+        "url"
+      ],
       "type": "object"
     },
     "v1Vacancy": {
+      "description": "Одно из представлений вакансии: публичное либо доступное компании.",
       "properties": {
         "companyVacancy": {
           "$ref": "#/definitions/v1CompanyVacancy"
@@ -3097,8 +3462,10 @@
       ]
     },
     "v1VacancyCard": {
+      "description": "Публичная карточка опубликованной вакансии.",
       "properties": {
         "companyId": {
+          "description": "Идентификатор компании.",
           "format": "uuid",
           "type": "string"
         },
@@ -3106,17 +3473,25 @@
           "$ref": "#/definitions/v1VacancyDetails"
         },
         "publishedAt": {
+          "description": "Время последней публикации вакансии.",
           "format": "date-time",
           "type": "string"
         },
         "vacancyId": {
+          "description": "Идентификатор вакансии.",
           "format": "uuid",
           "type": "string"
         }
       },
+      "required": [
+        "vacancyId",
+        "companyId",
+        "details"
+      ],
       "type": "object"
     },
     "v1VacancyDetails": {
+      "description": "Содержание вакансии, условия работы, компенсация и требования к навыкам.",
       "properties": {
         "compensation": {
           "$ref": "#/definitions/v1Compensation"
@@ -3153,9 +3528,13 @@
           "type": "string"
         }
       },
+      "required": [
+        "workFormat"
+      ],
       "type": "object"
     },
     "v1VacancySkill": {
+      "description": "Требование к навыку в пределах одной вакансии.",
       "properties": {
         "displayName": {
           "pattern": "[^[:space:]]",
@@ -3189,24 +3568,33 @@
       "type": "string"
     },
     "v1VerifiedFileMetadata": {
+      "description": "Проверенные метаданные готового файла резюме.",
       "properties": {
         "checksum": {
+          "description": "Проверенная контрольная сумма файла.",
           "maxLength": 256,
           "minLength": 1,
           "type": "string"
         },
         "mimeType": {
+          "description": "Проверенный MIME-тип файла.",
           "maxLength": 255,
           "minLength": 1,
           "type": "string"
         },
         "sizeBytes": {
+          "description": "Проверенный размер файла в байтах.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "mimeType",
+        "sizeBytes",
+        "checksum"
+      ],
       "type": "object"
     },
     "v1VerifyEmailRequest": {
@@ -3266,12 +3654,15 @@
       "type": "object"
     },
     "v1WorkExperience": {
+      "description": "Отдельная запись об опыте работы со своей версией.",
       "properties": {
         "candidateId": {
+          "description": "Идентификатор профиля кандидата.",
           "format": "uuid",
           "type": "string"
         },
         "createdAt": {
+          "description": "Время создания объекта.",
           "format": "date-time",
           "type": "string"
         },
@@ -3279,20 +3670,28 @@
           "$ref": "#/definitions/v1ExperienceDetails"
         },
         "experienceId": {
+          "description": "Идентификатор записи об опыте работы.",
           "format": "uuid",
           "type": "string"
         },
         "updatedAt": {
+          "description": "Время последнего изменения объекта.",
           "format": "date-time",
           "type": "string"
         },
         "version": {
+          "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
           "type": "string",
           "x-exclusive-minimum": true,
           "x-minimum": 0
         }
       },
+      "required": [
+        "experienceId",
+        "candidateId",
+        "version"
+      ],
       "type": "object"
     }
   },
@@ -3587,10 +3986,11 @@
     },
     "/api/v1/candidates": {
       "get": {
-        "description": "Найти доступных кандидатов.",
+        "description": "Постранично возвращает карточки активных профилей, открытых рекрутерам и доступных вызывающему пользователю.",
         "operationId": "ListDiscoverableCandidates",
         "parameters": [
           {
+            "description": "Размер страницы от 1 до 100; при 0 или отсутствии используется 20.",
             "format": "int32",
             "in": "query",
             "maximum": 100,
@@ -3600,6 +4000,7 @@
             "type": "integer"
           },
           {
+            "description": "Непрозрачный токен продолжения из предыдущего ответа для той же выборки.",
             "in": "query",
             "maxLength": 4096,
             "name": "pageToken",
@@ -3624,7 +4025,7 @@
         ]
       },
       "post": {
-        "description": "Создать профиль кандидата.",
+        "description": "Создаёт профиль для текущего пользователя и начальные наборы навыков и предпочтений. Повторный create_request_id с теми же данными не создаёт второй профиль.",
         "operationId": "CreateProfile",
         "parameters": [
           {
@@ -3655,7 +4056,7 @@
     },
     "/api/v1/candidates/me/profile": {
       "get": {
-        "description": "Получить собственный профиль кандидата.",
+        "description": "Возвращает собственный профиль текущего пользователя, включая опыт, образование, навыки, предпочтения и выбор основного резюме.",
         "operationId": "GetMyProfile",
         "responses": {
           "200": {
@@ -3676,10 +4077,11 @@
     },
     "/api/v1/candidates/{candidateId}": {
       "get": {
-        "description": "Получить разрешённое представление кандидата.",
+        "description": "Возвращает доступный вызывающему пользователю активный профиль, открытый рекрутерам, с опытом работы и образованием.",
         "operationId": "GetCandidateProfile",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -3704,10 +4106,11 @@
         ]
       },
       "patch": {
-        "description": "Изменить профиль кандидата.",
+        "description": "Изменяет только целые поля профиля, перечисленные в update_mask. Остальные поля сохраняются; включённые в маску пустые значения очищают соответствующие поля.",
         "operationId": "UpdateProfile",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -3742,10 +4145,11 @@
     },
     "/api/v1/candidates/{candidateId}/archive": {
       "post": {
-        "description": "Архивировать профиль кандидата.",
+        "description": "Архивирует профиль, скрывает его и контакты и устанавливает статус NOT_LOOKING.",
         "operationId": "ArchiveProfile",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -3780,10 +4184,11 @@
     },
     "/api/v1/candidates/{candidateId}/educations": {
       "post": {
-        "description": "Добавить образование.",
+        "description": "Добавляет запись об образовании в активный профиль. Даты обучения можно не указывать.",
         "operationId": "AddEducation",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -3818,10 +4223,11 @@
     },
     "/api/v1/candidates/{candidateId}/educations/{educationId}": {
       "delete": {
-        "description": "Удалить запись образования.",
+        "description": "Удаляет запись об образовании из активного профиля и возвращает новую версию профиля.",
         "operationId": "RemoveEducation",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -3829,6 +4235,7 @@
             "type": "string"
           },
           {
+            "description": "Идентификатор записи об образовании.",
             "format": "uuid",
             "in": "path",
             "name": "educationId",
@@ -3836,19 +4243,21 @@
             "type": "string"
           },
           {
+            "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
             "format": "int64",
             "in": "query",
             "name": "expectedProfileVersion",
-            "required": false,
+            "required": true,
             "type": "string",
             "x-exclusive-minimum": true,
             "x-minimum": 0
           },
           {
+            "description": "Ожидаемая версия записи об образовании.",
             "format": "int64",
             "in": "query",
             "name": "expectedVersion",
-            "required": false,
+            "required": true,
             "type": "string",
             "x-exclusive-minimum": true,
             "x-minimum": 0
@@ -3871,10 +4280,11 @@
         ]
       },
       "put": {
-        "description": "Изменить запись образования.",
+        "description": "Полностью заменяет сведения выбранной записи об образовании. Отсутствующие необязательные значения очищаются.",
         "operationId": "UpdateEducation",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -3882,6 +4292,7 @@
             "type": "string"
           },
           {
+            "description": "Идентификатор записи об образовании.",
             "format": "uuid",
             "in": "path",
             "name": "educationId",
@@ -3916,10 +4327,11 @@
     },
     "/api/v1/candidates/{candidateId}/experiences": {
       "post": {
-        "description": "Добавить опыт работы.",
+        "description": "Добавляет запись об опыте работы в активный профиль. Возвращает запись и новую версию профиля.",
         "operationId": "AddExperience",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -3954,10 +4366,11 @@
     },
     "/api/v1/candidates/{candidateId}/experiences/{experienceId}": {
       "delete": {
-        "description": "Удалить запись опыта работы.",
+        "description": "Удаляет запись об опыте работы из активного профиля и возвращает новую версию профиля.",
         "operationId": "RemoveExperience",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -3965,6 +4378,7 @@
             "type": "string"
           },
           {
+            "description": "Идентификатор записи об опыте работы.",
             "format": "uuid",
             "in": "path",
             "name": "experienceId",
@@ -3972,19 +4386,21 @@
             "type": "string"
           },
           {
+            "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
             "format": "int64",
             "in": "query",
             "name": "expectedProfileVersion",
-            "required": false,
+            "required": true,
             "type": "string",
             "x-exclusive-minimum": true,
             "x-minimum": 0
           },
           {
+            "description": "Ожидаемая версия записи об опыте работы.",
             "format": "int64",
             "in": "query",
             "name": "expectedVersion",
-            "required": false,
+            "required": true,
             "type": "string",
             "x-exclusive-minimum": true,
             "x-minimum": 0
@@ -4007,10 +4423,11 @@
         ]
       },
       "put": {
-        "description": "Изменить запись опыта работы.",
+        "description": "Полностью заменяет сведения выбранной записи об опыте работы. Проверяются версии записи и профиля.",
         "operationId": "UpdateExperience",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4018,6 +4435,7 @@
             "type": "string"
           },
           {
+            "description": "Идентификатор записи об опыте работы.",
             "format": "uuid",
             "in": "path",
             "name": "experienceId",
@@ -4052,10 +4470,11 @@
     },
     "/api/v1/candidates/{candidateId}/preferences": {
       "put": {
-        "description": "Изменить карьерные предпочтения.",
+        "description": "Полностью заменяет карьерные предпочтения. Пустые списки и отсутствующие необязательные значения очищают соответствующие предпочтения.",
         "operationId": "UpdatePreferences",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4090,10 +4509,11 @@
     },
     "/api/v1/candidates/{candidateId}/primary-resume": {
       "put": {
-        "description": "Выбрать или сбросить основное резюме.",
+        "description": "Выбирает основное резюме кандидата. Если resume_id не указан, сбрасывает выбор; при выборе резюме нужны версии резюме и его текущей файловой версии.",
         "operationId": "SetPrimaryResume",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4128,10 +4548,11 @@
     },
     "/api/v1/candidates/{candidateId}/restore": {
       "post": {
-        "description": "Восстановить профиль кандидата.",
+        "description": "Возвращает архивный профиль в активное состояние с закрытой видимостью и статусом NOT_LOOKING.",
         "operationId": "RestoreProfile",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4166,10 +4587,11 @@
     },
     "/api/v1/candidates/{candidateId}/resume-versions/{resumeVersionId}/cancel": {
       "post": {
-        "description": "Отменить загрузку версии резюме.",
+        "description": "Отменяет незавершённую загрузку версии. Готовую версию отменить нельзя.",
         "operationId": "CancelResumeUpload",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4177,6 +4599,7 @@
             "type": "string"
           },
           {
+            "description": "Идентификатор файловой версии резюме.",
             "format": "uuid",
             "in": "path",
             "name": "resumeVersionId",
@@ -4211,10 +4634,11 @@
     },
     "/api/v1/candidates/{candidateId}/resume-versions/{resumeVersionId}/complete": {
       "post": {
-        "description": "Подтвердить загрузку версии резюме.",
+        "description": "Проверяет результат загрузки файла и возвращает текущее состояние обработки версии. Версия доступна для использования после перехода в READY.",
         "operationId": "CompleteResumeUpload",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4222,6 +4646,7 @@
             "type": "string"
           },
           {
+            "description": "Идентификатор файловой версии резюме.",
             "format": "uuid",
             "in": "path",
             "name": "resumeVersionId",
@@ -4256,10 +4681,11 @@
     },
     "/api/v1/candidates/{candidateId}/resumes": {
       "get": {
-        "description": "Получить список резюме кандидата.",
+        "description": "Возвращает страницу резюме кандидата с учётом видимости профиля и разрешений вызывающего пользователя.",
         "operationId": "ListResumes",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4267,6 +4693,7 @@
             "type": "string"
           },
           {
+            "description": "Размер страницы от 1 до 100; при 0 или отсутствии используется 20.",
             "format": "int32",
             "in": "query",
             "maximum": 100,
@@ -4276,6 +4703,7 @@
             "type": "integer"
           },
           {
+            "description": "Непрозрачный токен продолжения из предыдущего ответа для той же выборки.",
             "in": "query",
             "maxLength": 4096,
             "name": "pageToken",
@@ -4302,10 +4730,11 @@
     },
     "/api/v1/candidates/{candidateId}/resumes/uploads": {
       "post": {
-        "description": "Начать загрузку резюме.",
+        "description": "Создаёт резюме и первую версию либо продолжает операцию по operation_id. Для доступной загрузки возвращает временный URL, HTTP-метод и заголовки.",
         "operationId": "BeginResumeUpload",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4340,10 +4769,11 @@
     },
     "/api/v1/candidates/{candidateId}/resumes/{resumeId}": {
       "delete": {
-        "description": "Удалить резюме.",
+        "description": "Помечает резюме удалённым и снимает выбор основного резюме, если оно было основным.",
         "operationId": "DeleteResume",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4351,6 +4781,7 @@
             "type": "string"
           },
           {
+            "description": "Идентификатор резюме.",
             "format": "uuid",
             "in": "path",
             "name": "resumeId",
@@ -4358,28 +4789,31 @@
             "type": "string"
           },
           {
+            "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
             "format": "int64",
             "in": "query",
             "name": "expectedProfileVersion",
-            "required": false,
+            "required": true,
             "type": "string",
             "x-exclusive-minimum": true,
             "x-minimum": 0
           },
           {
+            "description": "Ожидаемая версия резюме.",
             "format": "int64",
             "in": "query",
             "name": "expectedVersion",
-            "required": false,
+            "required": true,
             "type": "string",
             "x-exclusive-minimum": true,
             "x-minimum": 0
           },
           {
+            "description": "Ожидаемая версия выбора основного резюме.",
             "format": "int64",
             "in": "query",
             "name": "expectedPreferenceVersion",
-            "required": false,
+            "required": true,
             "type": "string",
             "x-exclusive-minimum": true,
             "x-minimum": 0
@@ -4402,10 +4836,11 @@
         ]
       },
       "patch": {
-        "description": "Переименовать резюме.",
+        "description": "Меняет отображаемое название активного резюме и возвращает обновлённое резюме.",
         "operationId": "RenameResume",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4413,6 +4848,7 @@
             "type": "string"
           },
           {
+            "description": "Идентификатор резюме.",
             "format": "uuid",
             "in": "path",
             "name": "resumeId",
@@ -4447,10 +4883,11 @@
     },
     "/api/v1/candidates/{candidateId}/resumes/{resumeId}/active-version": {
       "put": {
-        "description": "Выбрать текущую версию резюме.",
+        "description": "Назначает существующую версию со статусом READY текущей для резюме.",
         "operationId": "ActivateResumeVersion",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4458,6 +4895,7 @@
             "type": "string"
           },
           {
+            "description": "Идентификатор резюме.",
             "format": "uuid",
             "in": "path",
             "name": "resumeId",
@@ -4492,10 +4930,11 @@
     },
     "/api/v1/candidates/{candidateId}/resumes/{resumeId}/versions/uploads": {
       "post": {
-        "description": "Начать загрузку новой версии резюме.",
+        "description": "Создаёт новую версию существующего резюме либо продолжает операцию по operation_id. Возвращает состояние версии и доступные инструкции загрузки.",
         "operationId": "BeginResumeVersionUpload",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4503,6 +4942,7 @@
             "type": "string"
           },
           {
+            "description": "Идентификатор резюме.",
             "format": "uuid",
             "in": "path",
             "name": "resumeId",
@@ -4537,10 +4977,11 @@
     },
     "/api/v1/candidates/{candidateId}/search-status": {
       "put": {
-        "description": "Изменить статус поиска работы.",
+        "description": "Устанавливает статус поиска работы у активного профиля и возвращает обновлённый профиль.",
         "operationId": "ChangeJobSearchStatus",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4575,10 +5016,11 @@
     },
     "/api/v1/candidates/{candidateId}/skills": {
       "put": {
-        "description": "Заменить навыки кандидата.",
+        "description": "Полностью заменяет набор навыков активного профиля. Пустой список очищает набор.",
         "operationId": "SetSkills",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4613,10 +5055,11 @@
     },
     "/api/v1/candidates/{candidateId}/visibility": {
       "put": {
-        "description": "Изменить видимость профиля и контактов.",
+        "description": "Устанавливает видимость активного профиля и выбранную владельцем видимость контактов.",
         "operationId": "ChangeVisibility",
         "parameters": [
           {
+            "description": "Идентификатор профиля кандидата.",
             "format": "uuid",
             "in": "path",
             "name": "candidateId",
@@ -4651,10 +5094,11 @@
     },
     "/api/v1/companies/{companyId}/vacancies": {
       "get": {
-        "description": "Получить вакансии компании.",
+        "description": "Возвращает страницу вакансий компании. PUBLIC показывает опубликованные вакансии по времени публикации; COMPANY требует Bearer-токен и право просмотра и сортируется по времени создания.",
         "operationId": "ListCompanyVacancies",
         "parameters": [
           {
+            "description": "Идентификатор компании.",
             "format": "uuid",
             "in": "path",
             "name": "companyId",
@@ -4663,6 +5107,7 @@
           },
           {
             "default": "VACANCY_VIEW_UNSPECIFIED",
+            "description": "PUBLIC возвращает публичные данные; COMPANY требует аутентификации и права просмотра данных компании. Если view не задан, используется PUBLIC.",
             "enum": [
               "VACANCY_VIEW_UNSPECIFIED",
               "VACANCY_VIEW_PUBLIC",
@@ -4674,6 +5119,7 @@
             "type": "string"
           },
           {
+            "description": "Размер страницы от 1 до 100; при 0 или отсутствии используется 20.",
             "format": "int32",
             "in": "query",
             "maximum": 100,
@@ -4683,6 +5129,7 @@
             "type": "integer"
           },
           {
+            "description": "Непрозрачный токен продолжения из предыдущего ответа для той же выборки.",
             "in": "query",
             "name": "pageToken",
             "required": false,
@@ -4700,17 +5147,23 @@
             "$ref": "#/responses/Error"
           }
         },
-        "security": [],
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Получить вакансии компании",
         "tags": [
           "Vacancies"
         ]
       },
       "post": {
-        "description": "Создать черновик вакансии.",
+        "description": "Создаёт черновик вакансии компании; текущий пользователь становится автором. Повторный create_request_id с теми же данными не создаёт вторую вакансию.",
         "operationId": "CreateDraftVacancy",
         "parameters": [
           {
+            "description": "Идентификатор компании.",
             "format": "uuid",
             "in": "path",
             "name": "companyId",
@@ -4778,10 +5231,11 @@
     },
     "/api/v1/resume-versions/{resumeVersionId}/download-url": {
       "get": {
-        "description": "Получить ссылку для скачивания резюме.",
+        "description": "Возвращает ограниченную по времени ссылку на готовый файл версии после проверки доступа.",
         "operationId": "GetResumeDownloadURL",
         "parameters": [
           {
+            "description": "Идентификатор файловой версии резюме.",
             "format": "uuid",
             "in": "path",
             "name": "resumeVersionId",
@@ -4808,10 +5262,11 @@
     },
     "/api/v1/resumes/{resumeId}": {
       "get": {
-        "description": "Получить резюме.",
+        "description": "Возвращает сведения о резюме и его текущей версии с учётом видимости профиля и разрешений вызывающего пользователя.",
         "operationId": "GetResume",
         "parameters": [
           {
+            "description": "Идентификатор резюме.",
             "format": "uuid",
             "in": "path",
             "name": "resumeId",
@@ -4838,10 +5293,11 @@
     },
     "/api/v1/resumes/{resumeId}/versions": {
       "get": {
-        "description": "Получить версии резюме.",
+        "description": "Возвращает владельцу историю версий выбранного резюме от новых к старым.",
         "operationId": "ListResumeVersions",
         "parameters": [
           {
+            "description": "Идентификатор резюме.",
             "format": "uuid",
             "in": "path",
             "name": "resumeId",
@@ -4849,6 +5305,7 @@
             "type": "string"
           },
           {
+            "description": "Размер страницы от 1 до 100; при 0 или отсутствии используется 20.",
             "format": "int32",
             "in": "query",
             "maximum": 100,
@@ -4858,6 +5315,7 @@
             "type": "integer"
           },
           {
+            "description": "Непрозрачный токен продолжения из предыдущего ответа для той же выборки.",
             "in": "query",
             "maxLength": 4096,
             "name": "pageToken",
@@ -4924,10 +5382,11 @@
     },
     "/api/v1/vacancies/{vacancyId}": {
       "get": {
-        "description": "Получить вакансию.",
+        "description": "Возвращает опубликованную карточку для PUBLIC либо представление компании для COMPANY. Для COMPANY требуется Bearer-токен и право просмотра вакансии.",
         "operationId": "GetVacancyByID",
         "parameters": [
           {
+            "description": "Идентификатор вакансии.",
             "format": "uuid",
             "in": "path",
             "name": "vacancyId",
@@ -4936,6 +5395,7 @@
           },
           {
             "default": "VACANCY_VIEW_UNSPECIFIED",
+            "description": "PUBLIC возвращает публичные данные; COMPANY требует аутентификации и права просмотра данных компании. Если view не задан, используется PUBLIC.",
             "enum": [
               "VACANCY_VIEW_UNSPECIFIED",
               "VACANCY_VIEW_PUBLIC",
@@ -4958,17 +5418,23 @@
             "$ref": "#/responses/Error"
           }
         },
-        "security": [],
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Получить вакансию",
         "tags": [
           "Vacancies"
         ]
       },
       "patch": {
-        "description": "Изменить содержание вакансии.",
+        "description": "Меняет только поля из update_mask, включая полную замену набора навыков. Для опубликованной вакансии повторно проверяется готовность к публикации.",
         "operationId": "UpdateVacancyDetails",
         "parameters": [
           {
+            "description": "Идентификатор вакансии.",
             "format": "uuid",
             "in": "path",
             "name": "vacancyId",
@@ -5003,10 +5469,11 @@
     },
     "/api/v1/vacancies/{vacancyId}/archive": {
       "post": {
-        "description": "Архивировать вакансию.",
+        "description": "Переводит опубликованную вакансию в архив и исключает её из публичного представления.",
         "operationId": "ArchiveVacancy",
         "parameters": [
           {
+            "description": "Идентификатор вакансии.",
             "format": "uuid",
             "in": "path",
             "name": "vacancyId",
@@ -5041,10 +5508,11 @@
     },
     "/api/v1/vacancies/{vacancyId}/close": {
       "post": {
-        "description": "Закрыть вакансию.",
+        "description": "Закрывает опубликованную вакансию. Закрытая вакансия исключается из публичного представления и больше не редактируется.",
         "operationId": "CloseVacancy",
         "parameters": [
           {
+            "description": "Идентификатор вакансии.",
             "format": "uuid",
             "in": "path",
             "name": "vacancyId",
@@ -5079,10 +5547,11 @@
     },
     "/api/v1/vacancies/{vacancyId}/publish": {
       "post": {
-        "description": "Опубликовать вакансию.",
+        "description": "Проверяет готовность черновика и публикует вакансию, фиксируя время публикации.",
         "operationId": "PublishVacancy",
         "parameters": [
           {
+            "description": "Идентификатор вакансии.",
             "format": "uuid",
             "in": "path",
             "name": "vacancyId",
@@ -5117,10 +5586,11 @@
     },
     "/api/v1/vacancies/{vacancyId}/restore": {
       "post": {
-        "description": "Восстановить публикацию вакансии.",
+        "description": "Повторно проверяет готовность архивной вакансии и публикует её с новым временем последней публикации.",
         "operationId": "RestoreVacancy",
         "parameters": [
           {
+            "description": "Идентификатор вакансии.",
             "format": "uuid",
             "in": "path",
             "name": "vacancyId",

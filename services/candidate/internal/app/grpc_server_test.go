@@ -24,6 +24,7 @@ import (
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
 	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	"github.com/krackl1n/careeria/services/candidate/internal/file"
 	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
 	profilehandler "github.com/krackl1n/careeria/services/candidate/internal/transport/grpc/candidateprofile"
 	queryhandler "github.com/krackl1n/careeria/services/candidate/internal/transport/grpc/candidatequery"
@@ -51,10 +52,20 @@ func (s *profileStub) UpdateProfile(ctx context.Context, in dto.UpdateProfile) (
 	return s.update(ctx, in)
 }
 
+type queryServices interface {
+	queryhandler.Service
+	resumehandler.DownloadService
+}
+
 type queryStub struct {
 	queryhandler.Service
-	own  func(context.Context, uuid.UUID) (view.OwnProfile, error)
-	list func(context.Context, uuid.UUID, uuid.UUID, int, *view.Cursor) (view.ResumePage, error)
+	download func(context.Context, uuid.UUID, uuid.UUID) (file.Download, error)
+	own      func(context.Context, uuid.UUID) (view.OwnProfile, error)
+	list     func(context.Context, uuid.UUID, uuid.UUID, int, *view.Cursor) (view.ResumePage, error)
+}
+
+func (s *queryStub) GetResumeDownloadURL(ctx context.Context, actor, id uuid.UUID) (file.Download, error) {
+	return s.download(ctx, actor, id)
 }
 
 func (s *queryStub) GetMyProfile(ctx context.Context, id uuid.UUID) (view.OwnProfile, error) {
@@ -81,7 +92,7 @@ type clients struct {
 	server   *grpcserver.Server
 }
 
-func server(t *testing.T, p profilehandler.Service, r resumehandler.Service, q queryhandler.Service, overrides ...config.Config) clients {
+func server(t *testing.T, p profilehandler.Service, r resumehandler.Service, q queryServices, overrides ...config.Config) clients {
 	t.Helper()
 	m, err := metrics.New(metrics.Config{Namespace: "careeria"})
 	if err != nil {
@@ -94,7 +105,7 @@ func server(t *testing.T, p profilehandler.Service, r resumehandler.Service, q q
 		t.Fatal(err)
 	}
 
-	rh, err := resumehandler.NewHandler(r)
+	rh, err := resumehandler.NewHandler(r, q)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -459,5 +470,23 @@ func TestConfiguredCollectionLimitStopsBeforeService(t *testing.T) {
 	}
 	if !called {
 		t.Fatal("valid request did not reach service")
+	}
+}
+
+func TestResumeDownloadURLRoutesToReadService(t *testing.T) {
+	actor, version := uuid.New(), uuid.New()
+	calls := make(chan bool, 1)
+	expires := time.Now().UTC().Truncate(time.Microsecond).Add(time.Minute)
+	query := &queryStub{download: func(_ context.Context, receivedActor, receivedVersion uuid.UUID) (file.Download, error) {
+		calls <- receivedActor == actor && receivedVersion == version
+		return file.Download{URL: "https://files.example/resume", ExpiresAt: expires}, nil
+	}}
+	clients := server(t, &profileStub{}, &resumeStub{}, query)
+	response, err := clients.resumes.GetResumeDownloadURL(actorContext(actor), &pb.GetResumeDownloadURLRequest{ResumeVersionId: version.String()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !<-calls || response.Url != "https://files.example/resume" || !response.ExpiresAt.AsTime().Equal(expires) {
+		t.Fatal("download URL RPC was not mapped to its read service")
 	}
 }

@@ -1,4 +1,4 @@
-package candidatequery
+package resume
 
 import (
 	"context"
@@ -19,7 +19,7 @@ func (h *Handler) GetResumeDownloadURL(ctx context.Context, req *pb.GetResumeDow
 		return nil, err
 	}
 
-	result, err := h.service.GetResumeDownloadURL(ctx, input.ActorID, input.ResourceID)
+	result, err := h.downloads.GetResumeDownloadURL(ctx, input.ActorID, input.ResourceID)
 	if err != nil {
 		return nil, err
 	}

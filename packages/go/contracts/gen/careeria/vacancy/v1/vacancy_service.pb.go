@@ -823,24 +823,24 @@ var File_careeria_vacancy_v1_vacancy_service_proto protoreflect.FileDescriptor
 
 const file_careeria_vacancy_v1_vacancy_service_proto_rawDesc = "" +
 	"\n" +
-	")careeria/vacancy/v1/vacancy_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xc3\x01\n" +
-	"\x19CreateDraftVacancyRequest\x124\n" +
-	"\x11create_request_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12'\n" +
+	")careeria/vacancy/v1/vacancy_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x8f\x03\n" +
+	"\x19CreateDraftVacancyRequest\x12\xc8\x01\n" +
+	"\x11create_request_id\x18\x01 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12[\n" +
 	"\n" +
-	"company_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tcompanyId\x12G\n" +
-	"\adetails\x18\x03 \x01(\v2#.careeria.vacancy.v1.VacancyDetailsB\b\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xdf\x01\n" +
-	"\x1aCreateDraftVacancyResponse\x12'\n" +
+	"company_id\x18\x02 \x01(\tB<\x92A.2,Идентификатор компании.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tcompanyId\x12J\n" +
+	"\adetails\x18\x03 \x01(\v2#.careeria.vacancy.v1.VacancyDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xaa\x03\n" +
+	"\x1aCreateDraftVacancyResponse\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
-	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12!\n" +
-	"\aversion\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
+	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12\x85\x01\n" +
+	"\aversion\x18\x03 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12k\n" +
 	"\n" +
-	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xd5\x05\n" +
-	"\x1bUpdateVacancyDetailsRequest\x12'\n" +
+	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB0\x92A-2+Время создания объекта.R\tcreatedAt\"\xb2\a\n" +
+	"\x1bUpdateVacancyDetailsRequest\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x122\n" +
-	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12E\n" +
-	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\b\xfaB\x05\x8a\x01\x02\x10\x01R\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12k\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B@\x92A321Ожидаемая версия вакансии.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12\xb4\x01\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskBw\x92Ai2gЦелые поля для изменения через запятую, например title,skills.\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\n" +
 	"updateMask\x12.\n" +
 	"\x05title\x18\x04 \x01(\tB\x13\xfaB\x10r\x0e2\f[^[:space:]]H\x00R\x05title\x88\x01\x01\x12%\n" +
 	"\vdescription\x18\x05 \x01(\tH\x01R\vdescription\x88\x01\x01\x12Q\n" +
@@ -858,67 +858,67 @@ const file_careeria_vacancy_v1_vacancy_service_proto_rawDesc = "" +
 	"\f_work_formatB\v\n" +
 	"\t_locationB\x16\n" +
 	"\x14_required_experienceB\x12\n" +
-	"\x10_employment_type\"\xa5\x01\n" +
-	"\x1cUpdateVacancyDetailsResponse\x12'\n" +
+	"\x10_employment_type\"\x88\x03\n" +
+	"\x1cUpdateVacancyDetailsResponse\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12!\n" +
-	"\aversion\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12\x85\x01\n" +
+	"\aversion\x18\x02 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12\x82\x01\n" +
 	"\n" +
-	"updated_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"t\n" +
-	"\x15PublishVacancyRequest\x12'\n" +
+	"updated_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt\"\xe1\x01\n" +
+	"\x15PublishVacancyRequest\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x122\n" +
-	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\xdf\x01\n" +
-	"\x16PublishVacancyResponse\x12'\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12k\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B@\x92A321Ожидаемая версия вакансии.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\xc4\x03\n" +
+	"\x16PublishVacancyResponse\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
-	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12!\n" +
-	"\aversion\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x12=\n" +
-	"\fpublished_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vpublishedAt\"t\n" +
-	"\x15ArchiveVacancyRequest\x12'\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
+	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12\x85\x01\n" +
+	"\aversion\x18\x03 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12\x88\x01\n" +
+	"\fpublished_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampBI\x92AF2DВремя последней публикации вакансии.R\vpublishedAt\"\xe1\x01\n" +
+	"\x15ArchiveVacancyRequest\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x122\n" +
-	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\xdb\x01\n" +
-	"\x16ArchiveVacancyResponse\x12'\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12k\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B@\x92A321Ожидаемая версия вакансии.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\xbe\x03\n" +
+	"\x16ArchiveVacancyResponse\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
-	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12!\n" +
-	"\aversion\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x129\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
+	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12\x85\x01\n" +
+	"\aversion\x18\x03 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12\x82\x01\n" +
 	"\n" +
-	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"t\n" +
-	"\x15RestoreVacancyRequest\x12'\n" +
+	"updated_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt\"\xe1\x01\n" +
+	"\x15RestoreVacancyRequest\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x122\n" +
-	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\xdf\x01\n" +
-	"\x16RestoreVacancyResponse\x12'\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12k\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B@\x92A321Ожидаемая версия вакансии.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\xc4\x03\n" +
+	"\x16RestoreVacancyResponse\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
-	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12!\n" +
-	"\aversion\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x12=\n" +
-	"\fpublished_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vpublishedAt\"r\n" +
-	"\x13CloseVacancyRequest\x12'\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
+	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12\x85\x01\n" +
+	"\aversion\x18\x03 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12\x88\x01\n" +
+	"\fpublished_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampBI\x92AF2DВремя последней публикации вакансии.R\vpublishedAt\"\xdf\x01\n" +
+	"\x13CloseVacancyRequest\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x122\n" +
-	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\xd7\x01\n" +
-	"\x14CloseVacancyResponse\x12'\n" +
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12k\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B@\x92A321Ожидаемая версия вакансии.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\xd3\x03\n" +
+	"\x14CloseVacancyResponse\x12[\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
-	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12!\n" +
-	"\aversion\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x127\n" +
-	"\tclosed_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bclosedAt2\xff\r\n" +
-	"\x0eVacancyService\x12\xb7\x02\n" +
-	"\x12CreateDraftVacancy\x12..careeria.vacancy.v1.CreateDraftVacancyRequest\x1a/.careeria.vacancy.v1.CreateDraftVacancyResponse\"\xbf\x01\x92A\x84\x01\n" +
-	"\tVacancies\x120Создать черновик вакансии\x1a1Создать черновик вакансии.*\x12CreateDraftVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02-:\x01*\"(/api/v1/companies/{company_id}/vacancies\x12\xc1\x02\n" +
-	"\x14UpdateVacancyDetails\x120.careeria.vacancy.v1.UpdateVacancyDetailsRequest\x1a1.careeria.vacancy.v1.UpdateVacancyDetailsResponse\"\xc3\x01\x92A\x92\x01\n" +
-	"\tVacancies\x126Изменить содержание вакансии\x1a7Изменить содержание вакансии.*\x14UpdateVacancyDetails\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02#:\x01*2\x1e/api/v1/vacancies/{vacancy_id}\x12\x96\x02\n" +
-	"\x0ePublishVacancy\x12*.careeria.vacancy.v1.PublishVacancyRequest\x1a+.careeria.vacancy.v1.PublishVacancyResponse\"\xaa\x01\x92Ar\n" +
-	"\tVacancies\x12)Опубликовать вакансию\x1a*Опубликовать вакансию.*\x0ePublishVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+:\x01*\"&/api/v1/vacancies/{vacancy_id}/publish\x12\x96\x02\n" +
-	"\x0eArchiveVacancy\x12*.careeria.vacancy.v1.ArchiveVacancyRequest\x1a+.careeria.vacancy.v1.ArchiveVacancyResponse\"\xaa\x01\x92Ar\n" +
-	"\tVacancies\x12)Архивировать вакансию\x1a*Архивировать вакансию.*\x0eArchiveVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+:\x01*\"&/api/v1/vacancies/{vacancy_id}/archive\x12\xc1\x02\n" +
-	"\x0eRestoreVacancy\x12*.careeria.vacancy.v1.RestoreVacancyRequest\x1a+.careeria.vacancy.v1.RestoreVacancyResponse\"\xd5\x01\x92A\x9c\x01\n" +
-	"\tVacancies\x12>Восстановить публикацию вакансии\x1a?Восстановить публикацию вакансии.*\x0eRestoreVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+:\x01*\"&/api/v1/vacancies/{vacancy_id}/restore\x12\xf8\x01\n" +
-	"\fCloseVacancy\x12(.careeria.vacancy.v1.CloseVacancyRequest\x1a).careeria.vacancy.v1.CloseVacancyResponse\"\x92\x01\x92A\\\n" +
-	"\tVacancies\x12\x1fЗакрыть вакансию\x1a Закрыть вакансию.*\fCloseVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02):\x01*\"$/api/v1/vacancies/{vacancy_id}/closeBJZHgithub.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1b\x06proto3"
+	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
+	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12\x85\x01\n" +
+	"\aversion\x18\x03 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12\x99\x01\n" +
+	"\tclosed_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB`\x92A]2[Время закрытия вакансии; отсутствует до закрытия.R\bclosedAt2\xc9\x15\n" +
+	"\x0eVacancyService\x12\x8e\x04\n" +
+	"\x12CreateDraftVacancy\x12..careeria.vacancy.v1.CreateDraftVacancyRequest\x1a/.careeria.vacancy.v1.CreateDraftVacancyResponse\"\x96\x03\x92A\xdb\x02\n" +
+	"\tVacancies\x120Создать черновик вакансии\x1a\x87\x02Создаёт черновик вакансии компании; текущий пользователь становится автором. Повторный create_request_id с теми же данными не создаёт вторую вакансию.*\x12CreateDraftVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02-:\x01*\"(/api/v1/companies/{company_id}/vacancies\x12\x90\x04\n" +
+	"\x14UpdateVacancyDetails\x120.careeria.vacancy.v1.UpdateVacancyDetailsRequest\x1a1.careeria.vacancy.v1.UpdateVacancyDetailsResponse\"\x92\x03\x92A\xe1\x02\n" +
+	"\tVacancies\x126Изменить содержание вакансии\x1a\x85\x02Меняет только поля из update_mask, включая полную замену набора навыков. Для опубликованной вакансии повторно проверяется готовность к публикации.*\x14UpdateVacancyDetails\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02#:\x01*2\x1e/api/v1/vacancies/{vacancy_id}\x12\x82\x03\n" +
+	"\x0ePublishVacancy\x12*.careeria.vacancy.v1.PublishVacancyRequest\x1a+.careeria.vacancy.v1.PublishVacancyResponse\"\x96\x02\x92A\xdd\x01\n" +
+	"\tVacancies\x12)Опубликовать вакансию\x1a\x94\x01Проверяет готовность черновика и публикует вакансию, фиксируя время публикации.*\x0ePublishVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+:\x01*\"&/api/v1/vacancies/{vacancy_id}/publish\x12\x8d\x03\n" +
+	"\x0eArchiveVacancy\x12*.careeria.vacancy.v1.ArchiveVacancyRequest\x1a+.careeria.vacancy.v1.ArchiveVacancyResponse\"\xa1\x02\x92A\xe8\x01\n" +
+	"\tVacancies\x12)Архивировать вакансию\x1a\x9f\x01Переводит опубликованную вакансию в архив и исключает её из публичного представления.*\x0eArchiveVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+:\x01*\"&/api/v1/vacancies/{vacancy_id}/archive\x12\xc0\x03\n" +
+	"\x0eRestoreVacancy\x12*.careeria.vacancy.v1.RestoreVacancyRequest\x1a+.careeria.vacancy.v1.RestoreVacancyResponse\"\xd4\x02\x92A\x9b\x02\n" +
+	"\tVacancies\x12>Восстановить публикацию вакансии\x1a\xbd\x01Повторно проверяет готовность архивной вакансии и публикует её с новым временем последней публикации.*\x0eRestoreVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+:\x01*\"&/api/v1/vacancies/{vacancy_id}/restore\x12\xba\x03\n" +
+	"\fCloseVacancy\x12(.careeria.vacancy.v1.CloseVacancyRequest\x1a).careeria.vacancy.v1.CloseVacancyResponse\"\xd4\x02\x92A\x9d\x02\n" +
+	"\tVacancies\x12\x1fЗакрыть вакансию\x1a\xe0\x01Закрывает опубликованную вакансию. Закрытая вакансия исключается из публичного представления и больше не редактируется.*\fCloseVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02):\x01*\"$/api/v1/vacancies/{vacancy_id}/closeBJZHgithub.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1b\x06proto3"
 
 var (
 	file_careeria_vacancy_v1_vacancy_service_proto_rawDescOnce sync.Once

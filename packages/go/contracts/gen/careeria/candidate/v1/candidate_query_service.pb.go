@@ -621,57 +621,57 @@ var File_careeria_candidate_v1_candidate_query_service_proto protoreflect.FileDe
 
 const file_careeria_candidate_v1_candidate_query_service_proto_rawDesc = "" +
 	"\n" +
-	"3careeria/candidate/v1/candidate_query_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x15\n" +
+	"3careeria/candidate/v1/candidate_query_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x15\n" +
 	"\x13GetMyProfileRequest\"R\n" +
 	"\x14GetMyProfileResponse\x12:\n" +
-	"\aprofile\x18\x01 \x01(\v2 .careeria.candidate.v1.MyProfileR\aprofile\"I\n" +
-	"\x1aGetCandidateProfileRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\"a\n" +
+	"\aprofile\x18\x01 \x01(\v2 .careeria.candidate.v1.MyProfileR\aprofile\"\x8e\x01\n" +
+	"\x1aGetCandidateProfileRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\"a\n" +
 	"\x1bGetCandidateProfileResponse\x12B\n" +
-	"\aprofile\x18\x01 \x01(\v2(.careeria.candidate.v1.CandidateDocumentR\aprofile\"t\n" +
-	"!ListDiscoverableCandidatesRequest\x12&\n" +
-	"\tpage_size\x18\x01 \x01(\x05B\t\xfaB\x06\x1a\x04\x18d(\x00R\bpageSize\x12'\n" +
+	"\aprofile\x18\x01 \x01(\v2(.careeria.candidate.v1.CandidateDocumentR\aprofile\"\xf9\x02\n" +
+	"!ListDiscoverableCandidatesRequest\x12\x9b\x01\n" +
+	"\tpage_size\x18\x01 \x01(\x05B~\x92Ar2pРазмер страницы от 1 до 100; при 0 или отсутствии используется 20.\xfaB\x06\x1a\x04\x18d(\x00R\bpageSize\x12\xb5\x01\n" +
 	"\n" +
-	"page_token\x18\x02 \x01(\tB\b\xfaB\x05r\x03\x18\x80 R\tpageToken\"\x92\x01\n" +
+	"page_token\x18\x02 \x01(\tB\x95\x01\x92A\x89\x012\x86\x01Непрозрачный токен продолжения из предыдущего ответа для той же выборки.\xfaB\x05r\x03\x18\x80 R\tpageToken\"\xf6\x02\n" +
 	"\"ListDiscoverableCandidatesResponse\x12D\n" +
 	"\n" +
 	"candidates\x18\x01 \x03(\v2$.careeria.candidate.v1.CandidateCardR\n" +
-	"candidates\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"9\n" +
-	"\x10GetResumeRequest\x12%\n" +
-	"\tresume_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\"\x97\x01\n" +
+	"candidates\x12\x89\x02\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tB\xe0\x01\x92A\xdc\x012\xd9\x01Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице.R\rnextPageToken\"i\n" +
+	"\x10GetResumeRequest\x12U\n" +
+	"\tresume_id\x18\x01 \x01(\tB8\x92A*2(Идентификатор резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\"\x97\x01\n" +
 	"\x11GetResumeResponse\x125\n" +
 	"\x06resume\x18\x01 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12K\n" +
-	"\x0eactive_version\x18\x02 \x01(\v2$.careeria.candidate.v1.ResumeVersionR\ractiveVersion\"\x92\x01\n" +
-	"\x12ListResumesRequest\x12+\n" +
-	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12&\n" +
-	"\tpage_size\x18\x02 \x01(\x05B\t\xfaB\x06\x1a\x04\x18d(\x00R\bpageSize\x12'\n" +
+	"\x0eactive_version\x18\x02 \x01(\v2$.careeria.candidate.v1.ResumeVersionR\ractiveVersion\"\xdc\x03\n" +
+	"\x12ListResumesRequest\x12p\n" +
+	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\x9b\x01\n" +
+	"\tpage_size\x18\x02 \x01(\x05B~\x92Ar2pРазмер страницы от 1 до 100; при 0 или отсутствии используется 20.\xfaB\x06\x1a\x04\x18d(\x00R\bpageSize\x12\xb5\x01\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\b\xfaB\x05r\x03\x18\x80 R\tpageToken\"v\n" +
+	"page_token\x18\x03 \x01(\tB\x95\x01\x92A\x89\x012\x86\x01Непрозрачный токен продолжения из предыдущего ответа для той же выборки.\xfaB\x05r\x03\x18\x80 R\tpageToken\"\xda\x02\n" +
 	"\x13ListResumesResponse\x127\n" +
-	"\aresumes\x18\x01 \x03(\v2\x1d.careeria.candidate.v1.ResumeR\aresumes\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x93\x01\n" +
-	"\x19ListResumeVersionsRequest\x12%\n" +
-	"\tresume_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x12&\n" +
-	"\tpage_size\x18\x02 \x01(\x05B\t\xfaB\x06\x1a\x04\x18d(\x00R\bpageSize\x12'\n" +
+	"\aresumes\x18\x01 \x03(\v2\x1d.careeria.candidate.v1.ResumeR\aresumes\x12\x89\x02\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tB\xe0\x01\x92A\xdc\x012\xd9\x01Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице.R\rnextPageToken\"\xc8\x03\n" +
+	"\x19ListResumeVersionsRequest\x12U\n" +
+	"\tresume_id\x18\x01 \x01(\tB8\x92A*2(Идентификатор резюме.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\bresumeId\x12\x9b\x01\n" +
+	"\tpage_size\x18\x02 \x01(\x05B~\x92Ar2pРазмер страницы от 1 до 100; при 0 или отсутствии используется 20.\xfaB\x06\x1a\x04\x18d(\x00R\bpageSize\x12\xb5\x01\n" +
 	"\n" +
-	"page_token\x18\x03 \x01(\tB\b\xfaB\x05r\x03\x18\x80 R\tpageToken\"\x93\x01\n" +
+	"page_token\x18\x03 \x01(\tB\x95\x01\x92A\x89\x012\x86\x01Непрозрачный токен продолжения из предыдущего ответа для той же выборки.\xfaB\x05r\x03\x18\x80 R\tpageToken\"\xf7\x02\n" +
 	"\x1aListResumeVersionsResponse\x12M\n" +
-	"\x0fresume_versions\x18\x01 \x03(\v2$.careeria.candidate.v1.ResumeVersionR\x0eresumeVersions\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xa7\x0f\n" +
-	"\x15CandidateQueryService\x12\xd0\x02\n" +
-	"\fGetMyProfile\x12*.careeria.candidate.v1.GetMyProfileRequest\x1a+.careeria.candidate.v1.GetMyProfileResponse\"\xe6\x01\x92A\xb9\x01\n" +
-	"\x12Candidate Profiles\x12IПолучить собственный профиль кандидата\x1aJПолучить собственный профиль кандидата.*\fGetMyProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1f\x12\x1d/api/v1/candidates/me/profile\x12\x88\x03\n" +
-	"\x13GetCandidateProfile\x121.careeria.candidate.v1.GetCandidateProfileRequest\x1a2.careeria.candidate.v1.GetCandidateProfileResponse\"\x89\x02\x92A\xd8\x01\n" +
-	"\x12Candidate Profiles\x12UПолучить разрешённое представление кандидата\x1aVПолучить разрешённое представление кандидата.*\x13GetCandidateProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02#\x12!/api/v1/candidates/{candidate_id}\x12\xcf\x02\n" +
-	"\x1aListDiscoverableCandidates\x128.careeria.candidate.v1.ListDiscoverableCandidatesRequest\x1a9.careeria.candidate.v1.ListDiscoverableCandidatesResponse\"\xbb\x01\x92A\x99\x01\n" +
-	"\x12Candidate Profiles\x122Найти доступных кандидатов\x1a3Найти доступных кандидатов.*\x1aListDiscoverableCandidates\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x14\x12\x12/api/v1/candidates\x12\xe8\x01\n" +
-	"\tGetResume\x12'.careeria.candidate.v1.GetResumeRequest\x1a(.careeria.candidate.v1.GetResumeResponse\"\x87\x01\x92A]\n" +
-	"\x11Candidate Resumes\x12\x1dПолучить резюме\x1a\x1eПолучить резюме.*\tGetResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/v1/resumes/{resume_id}\x12\xbf\x02\n" +
-	"\vListResumes\x12).careeria.candidate.v1.ListResumesRequest\x1a*.careeria.candidate.v1.ListResumesResponse\"\xd8\x01\x92A\x9f\x01\n" +
-	"\x11Candidate Resumes\x12=Получить список резюме кандидата\x1a>Получить список резюме кандидата.*\vListResumes\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+\x12)/api/v1/candidates/{candidate_id}/resumes\x12\xb0\x02\n" +
-	"\x12ListResumeVersions\x120.careeria.candidate.v1.ListResumeVersionsRequest\x1a1.careeria.candidate.v1.ListResumeVersionsResponse\"\xb4\x01\x92A\x80\x01\n" +
-	"\x11Candidate Resumes\x12*Получить версии резюме\x1a+Получить версии резюме.*\x12ListResumeVersions\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02&\x12$/api/v1/resumes/{resume_id}/versionsBNZLgithub.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1b\x06proto3"
+	"\x0fresume_versions\x18\x01 \x03(\v2$.careeria.candidate.v1.ResumeVersionR\x0eresumeVersions\x12\x89\x02\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tB\xe0\x01\x92A\xdc\x012\xd9\x01Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице.R\rnextPageToken2\x81\x16\n" +
+	"\x15CandidateQueryService\x12\xf3\x03\n" +
+	"\fGetMyProfile\x12*.careeria.candidate.v1.GetMyProfileRequest\x1a+.careeria.candidate.v1.GetMyProfileResponse\"\x89\x03\x92A\xdc\x02\n" +
+	"\x12Candidate Profiles\x12IПолучить собственный профиль кандидата\x1a\xec\x01Возвращает собственный профиль текущего пользователя, включая опыт, образование, навыки, предпочтения и выбор основного резюме.*\fGetMyProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1f\x12\x1d/api/v1/candidates/me/profile\x12\x8c\x04\n" +
+	"\x13GetCandidateProfile\x121.careeria.candidate.v1.GetCandidateProfileRequest\x1a2.careeria.candidate.v1.GetCandidateProfileResponse\"\x8d\x03\x92A\xdc\x02\n" +
+	"\x12Candidate Profiles\x12UПолучить разрешённое представление кандидата\x1a\xd9\x01Возвращает доступный вызывающему пользователю активный профиль, открытый рекрутерам, с опытом работы и образованием.*\x13GetCandidateProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02#\x12!/api/v1/candidates/{candidate_id}\x12\xe9\x03\n" +
+	"\x1aListDiscoverableCandidates\x128.careeria.candidate.v1.ListDiscoverableCandidatesRequest\x1a9.careeria.candidate.v1.ListDiscoverableCandidatesResponse\"\xd5\x02\x92A\xb3\x02\n" +
+	"\x12Candidate Profiles\x122Найти доступных кандидатов\x1a\xcc\x01Постранично возвращает карточки активных профилей, открытых рекрутерам и доступных вызывающему пользователю.*\x1aListDiscoverableCandidates\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x14\x12\x12/api/v1/candidates\x12\xa2\x03\n" +
+	"\tGetResume\x12'.careeria.candidate.v1.GetResumeRequest\x1a(.careeria.candidate.v1.GetResumeResponse\"\xc1\x02\x92A\x96\x02\n" +
+	"\x11Candidate Resumes\x12\x1dПолучить резюме\x1a\xd6\x01Возвращает сведения о резюме и его текущей версии с учётом видимости профиля и разрешений вызывающего пользователя.*\tGetResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/v1/resumes/{resume_id}\x12\xc2\x03\n" +
+	"\vListResumes\x12).careeria.candidate.v1.ListResumesRequest\x1a*.careeria.candidate.v1.ListResumesResponse\"\xdb\x02\x92A\xa2\x02\n" +
+	"\x11Candidate Resumes\x12=Получить список резюме кандидата\x1a\xc0\x01Возвращает страницу резюме кандидата с учётом видимости профиля и разрешений вызывающего пользователя.*\vListResumes\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+\x12)/api/v1/candidates/{candidate_id}/resumes\x12\x8c\x03\n" +
+	"\x12ListResumeVersions\x120.careeria.candidate.v1.ListResumeVersionsRequest\x1a1.careeria.candidate.v1.ListResumeVersionsResponse\"\x90\x02\x92A\xdc\x01\n" +
+	"\x11Candidate Resumes\x12*Получить версии резюме\x1a\x86\x01Возвращает владельцу историю версий выбранного резюме от новых к старым.*\x12ListResumeVersions\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02&\x12$/api/v1/resumes/{resume_id}/versionsBNZLgithub.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1b\x06proto3"
 
 var (
 	file_careeria_candidate_v1_candidate_query_service_proto_rawDescOnce sync.Once
