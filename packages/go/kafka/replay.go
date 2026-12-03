@@ -7,9 +7,6 @@ import (
 	"github.com/IBM/sarama"
 )
 
-// ResetConsumerGroupOffsets removes committed offsets so the next consumer
-// session starts according to ConsumerConfig.InitialOffset. The group must be
-// stopped while this operation runs.
 func ResetConsumerGroupOffsets(ctx context.Context, cfg ConsumerConfig) error {
 	if ctx == nil {
 		return ErrNilContext

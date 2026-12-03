@@ -35,7 +35,6 @@ type ComponentConfig struct {
 	Kind        ComponentKind `yaml:"kind"`
 	OutputDir   string        `yaml:"output_dir"`
 
-	// Domain / Application Core fields
 	UsecasePkg     string   `yaml:"usecase_pkg"`
 	DomainPkg      string   `yaml:"domain_pkg"`
 	PolicyPkg      string   `yaml:"policy_pkg"`
@@ -44,16 +43,13 @@ type ComponentConfig struct {
 	ServiceName    string   `yaml:"service_name"`
 	Aggregate      string   `yaml:"aggregate"`
 
-	// Transport layer fields (gRPC/HTTP handlers, servers, interceptors)
 	TransportPkg   string `yaml:"transport_pkg"`
 	InterceptorPkg string `yaml:"interceptor_pkg"`
 	PortPkg        string `yaml:"port_pkg"`
 
-	// Adapter / Infrastructure fields (repositories, clients, DB pools)
 	AdapterPkg string `yaml:"adapter_pkg"`
 	InfraPkg   string `yaml:"infra_pkg"`
 
-	// Generic layer definitions for custom components
 	Layers []LayerConfig `yaml:"layers"`
 }
 
@@ -70,4 +66,3 @@ func LoadConfig(path string) (*Config, error) {
 
 	return &cfg, nil
 }
-

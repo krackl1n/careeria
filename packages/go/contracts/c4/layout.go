@@ -53,7 +53,6 @@ func (b *LayoutBuilder) BuildLayout() string {
 	buf.WriteString("' РАСПОЛОЖЕНИЕ И ВЫРАВНИВАНИЕ\n")
 	buf.WriteString("' ========================================================\n\n")
 
-	// 1. Внутри прикладного слоя
 	if m.Registry != nil {
 		buf.WriteString(fmt.Sprintf("%s -[hidden]down-> %s\n", m.Service.Name, m.Registry.Name))
 		if m.StrategyIface != nil {
@@ -68,14 +67,12 @@ func (b *LayoutBuilder) BuildLayout() string {
 		buf.WriteString("\n")
 	}
 
-	// 2. Слой приложения над доменным слоем
 	if len(m.StrategyImpls) > 0 && m.Aggregate.Name != "" {
 		buf.WriteString(fmt.Sprintf("%s -[hidden]down-> %s\n\n", m.StrategyImpls[0].Name, m.Aggregate.Name))
 	} else if m.Aggregate.Name != "" {
 		buf.WriteString(fmt.Sprintf("%s -[hidden]down-> %s\n\n", m.Service.Name, m.Aggregate.Name))
 	}
 
-	// 3. Выравнивание элементов доменного слоя по колонкам (слева направо)
 	rightmostDomainElement := m.Aggregate.Name
 	if len(m.ExternalAggregates) > 0 {
 		rightmostDomainElement = m.ExternalAggregates[len(m.ExternalAggregates)-1].Name
@@ -94,7 +91,6 @@ func (b *LayoutBuilder) BuildLayout() string {
 		}
 	}
 
-	// 4. Внутри основного агрегата: вертикальная группировка сущностей и объектов-значений
 	if m.Aggregate.Name != "" {
 		if len(m.Entities) > 0 {
 			buf.WriteString(fmt.Sprintf("%s -[hidden]down-> %s\n", m.Aggregate.Name, m.Entities[0].Name))
@@ -145,7 +141,6 @@ func (b *LayoutBuilder) BuildLayout() string {
 		buf.WriteString("\n")
 	}
 
-	// 5. Внешние контракты выстраиваются вертикальным столбиком справа
 	if len(m.Ports) > 0 {
 		buf.WriteString(fmt.Sprintf("%s -[hidden]right-> %s\n", m.Service.Name, m.Ports[0].Name))
 		for i := 0; i < len(m.Ports)-1; i++ {
@@ -169,4 +164,3 @@ func (b *LayoutBuilder) BuildLayout() string {
 
 	return buf.String()
 }
-

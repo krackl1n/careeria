@@ -55,7 +55,7 @@ func TestCleanRecvType(t *testing.T) {
 }
 
 func TestAnalyzeAndGenerate(t *testing.T) {
-	// Find root of repo
+
 	wd, err := os.Getwd()
 	if err != nil {
 		t.Fatalf("getwd: %v", err)

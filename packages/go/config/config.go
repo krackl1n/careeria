@@ -30,7 +30,6 @@ func Load(options Options, target Validatable) error {
 	return load(options, target)
 }
 
-// LoadEnv decodes and validates configuration from the process environment.
 func LoadEnv(prefix string, target Validatable) error {
 	return load(Options{EnvPrefix: prefix}, target)
 }

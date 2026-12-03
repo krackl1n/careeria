@@ -18,15 +18,11 @@ type allErrors interface {
 	AllErrors() []error
 }
 
-// fieldError is implemented by generated protoc-gen-validate errors.
-// It stays structural so the interceptor package does not depend on a code generator.
 type fieldError interface {
 	Field() string
 	Reason() string
 }
 
-// StatusError converts a generated request validation error to an InvalidArgument
-// status. Recognized field errors are attached as google.rpc.BadRequest details.
 func StatusError(err error) error {
 	violations := fieldViolations(err)
 	if len(violations) == 0 {

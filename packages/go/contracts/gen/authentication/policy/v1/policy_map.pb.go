@@ -2,7 +2,6 @@
 
 package policyv1
 
-// MethodAuthenticationPolicies maps canonical gRPC full method names to their authentication policy.
 var MethodAuthenticationPolicies = map[string]AuthenticationPolicy{
 	"/careeria.candidate.v1.CandidateProfileService/AddEducation":             AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
 	"/careeria.candidate.v1.CandidateProfileService/AddExperience":            AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
