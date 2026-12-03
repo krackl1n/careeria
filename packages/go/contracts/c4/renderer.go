@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 )
 
-// RenderSVG generates an SVG file from a PlantUML (.puml) file using the cached JAR or Docker fallback.
 func RenderSVG(pumlPath string) error {
 	jarPath := "docs/architecture/c4/.cache/plantuml-1.2026.8.jar"
 	if customJar := os.Getenv("PLANTUML_JAR"); customJar != "" {
@@ -32,8 +31,6 @@ func RenderSVG(pumlPath string) error {
 	return nil
 }
 
-// GenerateComponent processes a single component configuration, parses the Go code,
-// and outputs .puml, .svg, and .md files.
 func GenerateComponent(comp ComponentConfig) error {
 	fmt.Printf("Processing L4 component: %s (%s)...\n", comp.Name, comp.Slug)
 
@@ -70,8 +67,6 @@ func GenerateComponent(comp ComponentConfig) error {
 	return nil
 }
 
-// GenerateFromConfig reads the YAML configuration file and generates C4 L4 artifacts
-// for all defined components.
 func GenerateFromConfig(configPath string) error {
 	cfg, err := LoadConfig(configPath)
 	if err != nil {

@@ -1,0 +1,402 @@
+syntax = "proto3";
+
+package careeria.candidate.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/candidate/v1/candidate.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1";
+
+service ResumeService {
+  rpc BeginResumeUpload(BeginResumeUploadRequest) returns (BeginResumeUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/resumes/uploads"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Начать загрузку резюме"
+      description: "Создаёт резюме и первую версию либо продолжает операцию по operation_id. Для доступной загрузки возвращает временный URL, HTTP-метод и заголовки."
+      operation_id: "BeginResumeUpload"
+    };
+  }
+  rpc BeginResumeVersionUpload(BeginResumeVersionUploadRequest) returns (BeginResumeVersionUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/resumes/{resume_id}/versions/uploads"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Начать загрузку новой версии резюме"
+      description: "Создаёт новую версию существующего резюме либо продолжает операцию по operation_id. Возвращает состояние версии и доступные инструкции загрузки."
+      operation_id: "BeginResumeVersionUpload"
+    };
+  }
+  rpc CompleteResumeUpload(CompleteResumeUploadRequest) returns (CompleteResumeUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/resume-versions/{resume_version_id}/complete"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Подтвердить загрузку версии резюме"
+      description: "Проверяет результат загрузки файла и возвращает текущее состояние обработки версии. Версия доступна для использования после перехода в READY."
+      operation_id: "CompleteResumeUpload"
+    };
+  }
+  rpc CancelResumeUpload(CancelResumeUploadRequest) returns (CancelResumeUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/resume-versions/{resume_version_id}/cancel"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Отменить загрузку версии резюме"
+      description: "Отменяет незавершённую загрузку версии. Готовую версию отменить нельзя."
+      operation_id: "CancelResumeUpload"
+    };
+  }
+  rpc RenameResume(RenameResumeRequest) returns (RenameResumeResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      patch: "/api/v1/candidates/{candidate_id}/resumes/{resume_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Переименовать резюме"
+      description: "Меняет отображаемое название активного резюме и возвращает обновлённое резюме."
+      operation_id: "RenameResume"
+    };
+  }
+  rpc ActivateResumeVersion(ActivateResumeVersionRequest) returns (ActivateResumeVersionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/resumes/{resume_id}/active-version"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Выбрать текущую версию резюме"
+      description: "Назначает существующую версию со статусом READY текущей для резюме."
+      operation_id: "ActivateResumeVersion"
+    };
+  }
+  rpc SetPrimaryResume(SetPrimaryResumeRequest) returns (SetPrimaryResumeResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/primary-resume"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Выбрать или сбросить основное резюме"
+      description: "Выбирает основное резюме кандидата. Если resume_id не указан, сбрасывает выбор; при выборе резюме нужны версии резюме и его текущей файловой версии."
+      operation_id: "SetPrimaryResume"
+    };
+  }
+  rpc DeleteResume(DeleteResumeRequest) returns (DeleteResumeResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {delete: "/api/v1/candidates/{candidate_id}/resumes/{resume_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Удалить резюме"
+      description: "Помечает резюме удалённым и снимает выбор основного резюме, если оно было основным."
+      operation_id: "DeleteResume"
+    };
+  }
+  rpc GetResumeDownloadURL(GetResumeDownloadURLRequest) returns (GetResumeDownloadURLResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/resume-versions/{resume_version_id}/download-url"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Получить ссылку для скачивания резюме"
+      description: "Возвращает ограниченную по времени ссылку на готовый файл версии после проверки доступа."
+      operation_id: "GetResumeDownloadURL"
+    };
+  }
+}
+message BeginResumeUploadRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string operation_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "UUID операции загрузки; повторное начало с тем же ключом и данными продолжает ту же загрузку."}
+  ];
+  string title = 4 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string language = 5 [(validate.rules).string = {
+    min_len: 0
+    max_len: 35
+  }];
+  string original_filename = 6 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 255
+    },
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Исходное имя загружаемого файла."}
+  ];
+}
+message BeginResumeUploadResponse {
+  Resume resume = 1;
+  ResumeVersion resume_version = 2;
+  UploadInstructions upload = 3;
+  int64 profile_version = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message BeginResumeVersionUploadRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string resume_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор резюме."}
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия резюме."}
+  ];
+  string operation_id = 5 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "UUID операции загрузки; повторное начало с тем же ключом и данными продолжает ту же загрузку."}
+  ];
+  string original_filename = 6 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 255
+    },
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Исходное имя загружаемого файла."}
+  ];
+}
+message BeginResumeVersionUploadResponse {
+  Resume resume = 1;
+  ResumeVersion resume_version = 2;
+  UploadInstructions upload = 3;
+  int64 profile_version = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message CompleteResumeUploadRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string resume_version_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор файловой версии резюме."}
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия файловой версии резюме."}
+  ];
+}
+message CompleteResumeUploadResponse {
+  ResumeVersion resume_version = 1;
+  Resume resume = 2;
+  int64 profile_version = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message CancelResumeUploadRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  string resume_version_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор файловой версии резюме."}
+  ];
+  int64 expected_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия файловой версии резюме."}
+  ];
+}
+message CancelResumeUploadResponse {
+  ResumeVersion resume_version = 1;
+}
+message RenameResumeRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string resume_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор резюме."}
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия резюме."}
+  ];
+  string title = 5 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message RenameResumeResponse {
+  Resume resume = 1;
+  int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message ActivateResumeVersionRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string resume_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор резюме."}
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия резюме."}
+  ];
+  string resume_version_id = 5 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор файловой версии резюме."}
+  ];
+  int64 expected_resume_version = 6 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия выбранной файловой версии резюме."}
+  ];
+}
+message ActivateResumeVersionResponse {
+  Resume resume = 1;
+  int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message SetPrimaryResumeRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  int64 expected_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия выбора основного резюме."}
+  ];
+  optional string resume_id = 4 [
+    (validate.rules).string.uuid = true,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Выбираемое основное резюме; отсутствие сбрасывает выбор."}
+  ];
+  optional int64 expected_resume_version = 5 [
+    (validate.rules).int64.gt = 0,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия выбираемого резюме; обязательна при наличии resume_id."}
+  ];
+  optional int64 expected_document_version = 6 [
+    (validate.rules).int64.gt = 0,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия текущей файловой версии выбираемого резюме; обязательна при наличии resume_id."}
+  ];
+}
+message SetPrimaryResumeResponse {
+  CandidateResumePreference preference = 1;
+  int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message DeleteResumeRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string resume_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор резюме."}
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия резюме."}
+  ];
+  int64 expected_preference_version = 5 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия выбора основного резюме."}
+  ];
+}
+message DeleteResumeResponse {
+  Resume resume = 1;
+  CandidateResumePreference preference = 2;
+  int64 profile_version = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message GetResumeDownloadURLRequest {
+  string resume_version_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор файловой версии резюме."}
+  ];
+}
+message GetResumeDownloadURLResponse {
+  string url = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Временная ссылка для скачивания файла."}];
+  google.protobuf.Timestamp expires_at = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Момент окончания действия временной ссылки."}];
+}

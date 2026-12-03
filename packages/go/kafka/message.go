@@ -37,7 +37,6 @@ type Publisher interface {
 	Publish(ctx context.Context, message Message) error
 }
 
-// Handler may be called concurrently for different Kafka partitions.
 type Handler interface {
 	Handle(ctx context.Context, message ConsumedMessage) error
 }
@@ -86,7 +85,6 @@ func SetHeader(headers []Header, key string, value []byte) []Header {
 	})
 }
 
-// CloneMessage returns a deep copy of a producer message.
 func CloneMessage(message Message) Message {
 	result := Message{
 		Topic: message.Topic,

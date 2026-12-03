@@ -33,7 +33,6 @@ func generateDomainPlantUML(m *ComponentModel) string {
 
 	buf.WriteString(fmt.Sprintf("package \"Component: %s\" {\n\n", m.Config.Title))
 
-	// 1. Application Layer
 	buf.WriteString("    ' ===================================================\n")
 	buf.WriteString("    ' 1. ПРИКЛАДНОЙ СЛОЙ (ОРКЕСТРАЦИЯ I/O И ЮЗКЕЙСЫ)\n")
 	buf.WriteString("    ' ===================================================\n")
@@ -84,13 +83,11 @@ func generateDomainPlantUML(m *ComponentModel) string {
 	}
 	buf.WriteString("    }\n\n")
 
-	// 2. Domain Layer
 	buf.WriteString("    ' ===================================================\n")
 	buf.WriteString("    ' 2. ДОМЕННЫЙ СЛОЙ (ЧИСТАЯ ЛОГИКА БЕЗ I/O)\n")
 	buf.WriteString("    ' ===================================================\n")
 	buf.WriteString("    package \"Domain Layer\" {\n\n")
 
-	// Aggregate Root
 	if m.Aggregate.Name != "" {
 		buf.WriteString(fmt.Sprintf("        class %s <<Aggregate Root>> {\n", m.Aggregate.Name))
 		for _, f := range m.Aggregate.Fields {
@@ -110,7 +107,6 @@ func generateDomainPlantUML(m *ComponentModel) string {
 		buf.WriteString("        }\n\n")
 	}
 
-	// Entities
 	for _, entity := range m.Entities {
 		buf.WriteString(fmt.Sprintf("        class %s <<Entity>> {\n", entity.Name))
 		for _, f := range entity.Fields {
@@ -130,7 +126,6 @@ func generateDomainPlantUML(m *ComponentModel) string {
 		buf.WriteString("        }\n\n")
 	}
 
-	// Domain Policies
 	for _, policy := range m.Policies {
 		buf.WriteString(fmt.Sprintf("        class %s <<Domain Policy>> {\n", policy.Name))
 		for _, method := range policy.Methods {
@@ -139,7 +134,6 @@ func generateDomainPlantUML(m *ComponentModel) string {
 		buf.WriteString("        }\n\n")
 	}
 
-	// Enums
 	for _, enum := range m.Enums {
 		buf.WriteString(fmt.Sprintf("        enum %s <<enumeration>> {\n", enum.Name))
 		for _, val := range enum.Values {
@@ -148,7 +142,6 @@ func generateDomainPlantUML(m *ComponentModel) string {
 		buf.WriteString("        }\n\n")
 	}
 
-	// Value Objects
 	for _, vo := range m.ValueObjs {
 		buf.WriteString(fmt.Sprintf("        class %s <<Value Object>> {\n", vo.Name))
 		for _, f := range vo.Fields {
@@ -160,7 +153,6 @@ func generateDomainPlantUML(m *ComponentModel) string {
 		buf.WriteString("        }\n\n")
 	}
 
-	// Read Projections
 	for _, proj := range m.Projections {
 		buf.WriteString(fmt.Sprintf("        class %s <<%s>> {\n", proj.Name, proj.Role))
 		for _, f := range proj.Fields {
@@ -180,7 +172,6 @@ func generateDomainPlantUML(m *ComponentModel) string {
 		buf.WriteString("        }\n\n")
 	}
 
-	// External Aggregates (cross-domain)
 	for _, ext := range m.ExternalAggregates {
 		buf.WriteString(fmt.Sprintf("        class %s <<%s>> {\n", ext.Name, ext.Role))
 		for _, f := range ext.Fields {
@@ -202,7 +193,6 @@ func generateDomainPlantUML(m *ComponentModel) string {
 
 	buf.WriteString("    }\n\n")
 
-	// 3. External Contracts (Ports)
 	buf.WriteString("    ' ===================================================\n")
 	buf.WriteString("    ' 3. ВНЕШНИЕ КОНТРАКТЫ (ПОРТЫ И РЕПОЗИТОРИИ)\n")
 	buf.WriteString("    ' ===================================================\n")
@@ -217,10 +207,8 @@ func generateDomainPlantUML(m *ComponentModel) string {
 	buf.WriteString("    }\n")
 	buf.WriteString("}\n\n")
 
-	// 4. Layout
 	buf.WriteString(layout.BuildLayout())
 
-	// 5. Relationships
 	buf.WriteString("' ========================================================\n")
 	buf.WriteString("' СВЯЗИ\n")
 	buf.WriteString("' ========================================================\n\n")
@@ -450,4 +438,3 @@ func generateLayeredPlantUML(m *ComponentModel) string {
 	buf.WriteString("@enduml\n")
 	return buf.String()
 }
-

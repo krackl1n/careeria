@@ -1,0 +1,518 @@
+syntax = "proto3";
+
+package careeria.candidate.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/candidate/v1/candidate.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/field_mask.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1";
+
+service CandidateProfileService {
+  rpc CreateProfile(CreateProfileRequest) returns (CreateProfileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Создать профиль кандидата"
+      description: "Создаёт профиль для текущего пользователя и начальные наборы навыков и предпочтений. Повторный create_request_id с теми же данными не создаёт второй профиль."
+      operation_id: "CreateProfile"
+    };
+  }
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      patch: "/api/v1/candidates/{candidate_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить профиль кандидата"
+      description: "Изменяет только целые поля профиля, перечисленные в update_mask. Остальные поля сохраняются; включённые в маску пустые значения очищают соответствующие поля."
+      operation_id: "UpdateProfile"
+    };
+  }
+  rpc ChangeJobSearchStatus(ChangeJobSearchStatusRequest) returns (ChangeJobSearchStatusResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/search-status"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить статус поиска работы"
+      description: "Устанавливает статус поиска работы у активного профиля и возвращает обновлённый профиль."
+      operation_id: "ChangeJobSearchStatus"
+    };
+  }
+  rpc ChangeVisibility(ChangeVisibilityRequest) returns (ChangeVisibilityResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/visibility"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить видимость профиля и контактов"
+      description: "Устанавливает видимость активного профиля и выбранную владельцем видимость контактов."
+      operation_id: "ChangeVisibility"
+    };
+  }
+  rpc ArchiveProfile(ArchiveProfileRequest) returns (ArchiveProfileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/archive"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Архивировать профиль кандидата"
+      description: "Архивирует профиль, скрывает его и контакты и устанавливает статус NOT_LOOKING."
+      operation_id: "ArchiveProfile"
+    };
+  }
+  rpc RestoreProfile(RestoreProfileRequest) returns (RestoreProfileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/restore"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Восстановить профиль кандидата"
+      description: "Возвращает архивный профиль в активное состояние с закрытой видимостью и статусом NOT_LOOKING."
+      operation_id: "RestoreProfile"
+    };
+  }
+  rpc AddExperience(AddExperienceRequest) returns (AddExperienceResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/experiences"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Добавить опыт работы"
+      description: "Добавляет запись об опыте работы в активный профиль. Возвращает запись и новую версию профиля."
+      operation_id: "AddExperience"
+    };
+  }
+  rpc UpdateExperience(UpdateExperienceRequest) returns (UpdateExperienceResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/experiences/{experience_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить запись опыта работы"
+      description: "Полностью заменяет сведения выбранной записи об опыте работы. Проверяются версии записи и профиля."
+      operation_id: "UpdateExperience"
+    };
+  }
+  rpc RemoveExperience(RemoveExperienceRequest) returns (RemoveExperienceResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {delete: "/api/v1/candidates/{candidate_id}/experiences/{experience_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Удалить запись опыта работы"
+      description: "Удаляет запись об опыте работы из активного профиля и возвращает новую версию профиля."
+      operation_id: "RemoveExperience"
+    };
+  }
+  rpc AddEducation(AddEducationRequest) returns (AddEducationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/educations"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Добавить образование"
+      description: "Добавляет запись об образовании в активный профиль. Даты обучения можно не указывать."
+      operation_id: "AddEducation"
+    };
+  }
+  rpc UpdateEducation(UpdateEducationRequest) returns (UpdateEducationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/educations/{education_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить запись образования"
+      description: "Полностью заменяет сведения выбранной записи об образовании. Отсутствующие необязательные значения очищаются."
+      operation_id: "UpdateEducation"
+    };
+  }
+  rpc RemoveEducation(RemoveEducationRequest) returns (RemoveEducationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {delete: "/api/v1/candidates/{candidate_id}/educations/{education_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Удалить запись образования"
+      description: "Удаляет запись об образовании из активного профиля и возвращает новую версию профиля."
+      operation_id: "RemoveEducation"
+    };
+  }
+  rpc SetSkills(SetSkillsRequest) returns (SetSkillsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/skills"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Заменить навыки кандидата"
+      description: "Полностью заменяет набор навыков активного профиля. Пустой список очищает набор."
+      operation_id: "SetSkills"
+    };
+  }
+  rpc UpdatePreferences(UpdatePreferencesRequest) returns (UpdatePreferencesResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/preferences"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить карьерные предпочтения"
+      description: "Полностью заменяет карьерные предпочтения. Пустые списки и отсутствующие необязательные значения очищают соответствующие предпочтения."
+      operation_id: "UpdatePreferences"
+    };
+  }
+}
+message CreateProfileRequest {
+  string create_request_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект."}
+  ];
+  ProfileDetails details = 2 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message CreateProfileResponse {
+  CandidateProfile profile = 1;
+}
+message UpdateProfileRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля."}
+  ];
+  google.protobuf.FieldMask update_mask = 3 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Целые поля для изменения через запятую, например headline,links."}
+  ];
+  ProfileDetailsUpdate details = 4 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message UpdateProfileResponse {
+  CandidateProfile profile = 1;
+}
+message ChangeJobSearchStatusRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля."}
+  ];
+  JobSearchStatus search_status = 3 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message ChangeJobSearchStatusResponse {
+  CandidateProfile profile = 1;
+}
+message ChangeVisibilityRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля."}
+  ];
+  ProfileVisibility visibility = 3 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  ContactVisibility contact_visibility = 4 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message ChangeVisibilityResponse {
+  CandidateProfile profile = 1;
+}
+message ArchiveProfileRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля."}
+  ];
+}
+message ArchiveProfileResponse {
+  CandidateProfile profile = 1;
+}
+message RestoreProfileRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля."}
+  ];
+}
+message RestoreProfileResponse {
+  CandidateProfile profile = 1;
+}
+message AddExperienceRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string create_request_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект."}
+  ];
+  ExperienceDetails details = 4 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message AddExperienceResponse {
+  WorkExperience experience = 1;
+  int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message UpdateExperienceRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string experience_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор записи об опыте работы."}
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия записи об опыте работы."}
+  ];
+  ExperienceDetails details = 5 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message UpdateExperienceResponse {
+  WorkExperience experience = 1;
+  int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message RemoveExperienceRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string experience_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор записи об опыте работы."}
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия записи об опыте работы."}
+  ];
+}
+message RemoveExperienceResponse {
+  int64 profile_version = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message AddEducationRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string create_request_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект."}
+  ];
+  EducationDetails details = 4 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message AddEducationResponse {
+  Education education = 1;
+  int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message UpdateEducationRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string education_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор записи об образовании."}
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия записи об образовании."}
+  ];
+  EducationDetails details = 5 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message UpdateEducationResponse {
+  Education education = 1;
+  int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message RemoveEducationRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  string education_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор записи об образовании."}
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия записи об образовании."}
+  ];
+}
+message RemoveEducationResponse {
+  int64 profile_version = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message SetSkillsRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  int64 expected_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия набора навыков."}
+  ];
+  repeated CandidateSkill skills = 4 [(validate.rules).repeated.max_items = 100];
+}
+message SetSkillsResponse {
+  CandidateSkillSet skills = 1;
+  int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+message UpdatePreferencesRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int64 expected_profile_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия профиля перед изменением дочернего объекта."}
+  ];
+  int64 expected_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия карьерных предпочтений."}
+  ];
+  CareerPreferenceDetails details = 4 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message UpdatePreferencesResponse {
+  CareerPreferences preferences = 1;
+  int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
