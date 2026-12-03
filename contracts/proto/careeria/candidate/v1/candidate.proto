@@ -1,0 +1,359 @@
+syntax = "proto3";
+package careeria.candidate.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1";
+enum ProfileLifecycle {
+  PROFILE_LIFECYCLE_UNSPECIFIED = 0;
+  PROFILE_LIFECYCLE_ACTIVE = 1;
+  PROFILE_LIFECYCLE_ARCHIVED = 2;
+}
+enum JobSearchStatus {
+  JOB_SEARCH_STATUS_UNSPECIFIED = 0;
+  JOB_SEARCH_STATUS_NOT_LOOKING = 1;
+  JOB_SEARCH_STATUS_OPEN_TO_WORK = 2;
+  JOB_SEARCH_STATUS_OPEN_TO_OFFERS = 3;
+}
+enum ProfileVisibility {
+  PROFILE_VISIBILITY_UNSPECIFIED = 0;
+  PROFILE_VISIBILITY_PRIVATE = 1;
+  PROFILE_VISIBILITY_RECRUITERS = 2;
+}
+enum ContactVisibility {
+  CONTACT_VISIBILITY_UNSPECIFIED = 0;
+  CONTACT_VISIBILITY_HIDDEN = 1;
+  CONTACT_VISIBILITY_AUTHORIZED_RECRUITERS = 2;
+}
+enum ResumeLifecycle {
+  RESUME_LIFECYCLE_UNSPECIFIED = 0;
+  RESUME_LIFECYCLE_ACTIVE = 1;
+  RESUME_LIFECYCLE_DELETED = 2;
+}
+enum ResumeVersionStatus {
+  RESUME_VERSION_STATUS_UNSPECIFIED = 0;
+  RESUME_VERSION_STATUS_UPLOADING = 1;
+  RESUME_VERSION_STATUS_CHECKING = 2;
+  RESUME_VERSION_STATUS_READY = 3;
+  RESUME_VERSION_STATUS_REJECTED = 4;
+  RESUME_VERSION_STATUS_EXPIRED = 5;
+  RESUME_VERSION_STATUS_CANCELLED = 6;
+}
+enum SkillLevel {
+  SKILL_LEVEL_UNSPECIFIED = 0;
+  SKILL_LEVEL_BEGINNER = 1;
+  SKILL_LEVEL_INTERMEDIATE = 2;
+  SKILL_LEVEL_ADVANCED = 3;
+  SKILL_LEVEL_EXPERT = 4;
+}
+enum SeniorityLevel {
+  SENIORITY_LEVEL_UNSPECIFIED = 0;
+  SENIORITY_LEVEL_INTERN = 1;
+  SENIORITY_LEVEL_JUNIOR = 2;
+  SENIORITY_LEVEL_MIDDLE = 3;
+  SENIORITY_LEVEL_SENIOR = 4;
+  SENIORITY_LEVEL_LEAD = 5;
+}
+enum EmploymentType {
+  EMPLOYMENT_TYPE_UNSPECIFIED = 0;
+  EMPLOYMENT_TYPE_FULL_TIME = 1;
+  EMPLOYMENT_TYPE_PART_TIME = 2;
+  EMPLOYMENT_TYPE_CONTRACT = 3;
+  EMPLOYMENT_TYPE_INTERNSHIP = 4;
+}
+enum WorkFormat {
+  WORK_FORMAT_UNSPECIFIED = 0;
+  WORK_FORMAT_OFFICE = 1;
+  WORK_FORMAT_REMOTE = 2;
+  WORK_FORMAT_HYBRID = 3;
+}
+enum CompensationPeriod {
+  COMPENSATION_PERIOD_UNSPECIFIED = 0;
+  COMPENSATION_PERIOD_HOUR = 1;
+  COMPENSATION_PERIOD_MONTH = 2;
+  COMPENSATION_PERIOD_YEAR = 3;
+}
+message ProfileLink {
+  string label = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string url = 2 [(validate.rules).string = {
+    uri: true
+    max_len: 2048
+  }];
+}
+message ProfileDetails {
+  string display_name = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string headline = 2 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  string about = 3 [(validate.rules).string = {
+    min_len: 0
+    max_len: 10000
+  }];
+  string location = 4 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  string timezone = 5 [(validate.rules).string = {
+    min_len: 0
+    max_len: 100
+  }];
+  repeated ProfileLink links = 6 [(validate.rules).repeated.max_items = 10];
+}
+
+// Values outside update_mask are preserved; included empty optional fields clear data.
+message ProfileDetailsUpdate {
+  optional string display_name = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string headline = 2 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  optional string about = 3 [(validate.rules).string = {
+    min_len: 0
+    max_len: 10000
+  }];
+  optional string location = 4 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  optional string timezone = 5 [(validate.rules).string = {
+    min_len: 0
+    max_len: 100
+  }];
+  repeated ProfileLink links = 6 [(validate.rules).repeated.max_items = 10];
+}
+
+message CandidateProfile {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  string identity_id = 2 [(validate.rules).string.uuid = true];
+  ProfileDetails details = 3;
+  ProfileLifecycle lifecycle = 4;
+  JobSearchStatus search_status = 5;
+  ProfileVisibility visibility = 6;
+  ContactVisibility contact_visibility = 7;
+  int64 version = 8 [(validate.rules).int64.gt = 0];
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+message ExperienceDetails {
+  string company_name = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  optional string company_id = 2 [(validate.rules).string.uuid = true];
+  string title = 3 [(validate.rules).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  string description = 4 [(validate.rules).string = {
+    min_len: 0
+    max_len: 10000
+  }];
+  google.type.Date started_on = 5 [(validate.rules).message.required = true];
+  google.type.Date ended_on = 6;
+}
+message WorkExperience {
+  string experience_id = 1 [(validate.rules).string.uuid = true];
+  string candidate_id = 2 [(validate.rules).string.uuid = true];
+  ExperienceDetails details = 3;
+  int64 version = 4 [(validate.rules).int64.gt = 0];
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+message EducationDetails {
+  string institution = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 300
+  }];
+  string program = 2 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  string degree = 3 [(validate.rules).string = {
+    min_len: 0
+    max_len: 200
+  }];
+  string field_of_study = 4 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  google.type.Date started_on = 5;
+  google.type.Date ended_on = 6;
+}
+message Education {
+  string education_id = 1 [(validate.rules).string.uuid = true];
+  string candidate_id = 2 [(validate.rules).string.uuid = true];
+  EducationDetails details = 3;
+  int64 version = 4 [(validate.rules).int64.gt = 0];
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+message CandidateSkill {
+  string skill_key = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 100
+  }];
+  string display_name = 2 [(validate.rules).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  SkillLevel self_assessed_level = 3 [(validate.rules).enum.defined_only = true];
+}
+message CandidateSkillSet {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  repeated CandidateSkill skills = 2 [(validate.rules).repeated.max_items = 100];
+  int64 version = 3 [(validate.rules).int64.gt = 0];
+  google.protobuf.Timestamp updated_at = 4;
+}
+message CompensationExpectation {
+  optional string minimum = 1 [(validate.rules).string.pattern = "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$"];
+  optional string maximum = 2 [(validate.rules).string.pattern = "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$"];
+  optional string currency = 3 [(validate.rules).string.pattern = "^[A-Z]{3}$"];
+  CompensationPeriod period = 4 [(validate.rules).enum.defined_only = true];
+}
+message CareerPreferenceDetails {
+  repeated string desired_roles = 1 [(validate.rules).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 200
+      }
+    }
+  }];
+  repeated SeniorityLevel seniority_levels = 2 [(validate.rules).repeated = {
+    max_items: 20
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  repeated EmploymentType employment_types = 3 [(validate.rules).repeated = {
+    max_items: 20
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  repeated WorkFormat work_formats = 4 [(validate.rules).repeated = {
+    max_items: 20
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  repeated string preferred_locations = 5 [(validate.rules).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 200
+      }
+    }
+  }];
+  optional bool willing_to_relocate = 6;
+  CompensationExpectation compensation = 7;
+}
+message CareerPreferences {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  CareerPreferenceDetails details = 2;
+  int64 version = 3 [(validate.rules).int64.gt = 0];
+  google.protobuf.Timestamp updated_at = 4;
+}
+message Resume {
+  string resume_id = 1 [(validate.rules).string.uuid = true];
+  string candidate_id = 2 [(validate.rules).string.uuid = true];
+  string title = 3 [(validate.rules).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string language = 4 [(validate.rules).string = {
+    min_len: 0
+    max_len: 35
+  }];
+  ResumeLifecycle lifecycle = 5;
+  optional string active_version_id = 6 [(validate.rules).string.uuid = true];
+  int64 version = 7 [(validate.rules).int64.gt = 0];
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+message VerifiedFileMetadata {
+  string mime_type = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+  int64 size_bytes = 2 [(validate.rules).int64.gt = 0];
+  string checksum = 3 [(validate.rules).string = {
+    min_len: 1
+    max_len: 256
+  }];
+}
+message ResumeVersion {
+  string resume_version_id = 1 [(validate.rules).string.uuid = true];
+  string resume_id = 2 [(validate.rules).string.uuid = true];
+  int32 ordinal = 3 [(validate.rules).int32.gt = 0];
+  string operation_id = 4 [(validate.rules).string.uuid = true];
+  optional string file_id = 5 [(validate.rules).string.uuid = true];
+  ResumeVersionStatus status = 6;
+  string original_filename = 7 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+  VerifiedFileMetadata verified_metadata = 8;
+  int64 version = 9 [(validate.rules).int64.gt = 0];
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  google.protobuf.Timestamp ready_at = 12;
+}
+message CandidateResumePreference {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  optional string primary_resume_id = 2 [(validate.rules).string.uuid = true];
+  int64 version = 3 [(validate.rules).int64.gt = 0];
+  google.protobuf.Timestamp updated_at = 4;
+}
+message MyProfile {
+  CandidateProfile profile = 1;
+  repeated WorkExperience experiences = 2;
+  repeated Education educations = 3;
+  CandidateSkillSet skills = 4;
+  CareerPreferences preferences = 5;
+  CandidateResumePreference resume_preference = 6;
+}
+message CandidateCard {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  ProfileDetails details = 2;
+  JobSearchStatus search_status = 3;
+  repeated CandidateSkill skills = 4;
+  CareerPreferenceDetails preferences = 5;
+}
+message CandidateDocument {
+  CandidateCard card = 1;
+  repeated WorkExperience experiences = 2;
+  repeated Education educations = 3;
+}
+message UploadInstructions {
+  string url = 1 [(validate.rules).string.uri = true];
+  string method = 2;
+  map<string, string> headers = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}

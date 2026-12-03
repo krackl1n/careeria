@@ -1,0 +1,197 @@
+syntax = "proto3";
+package careeria.candidate.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/candidate/v1/candidate.proto";
+import "google/protobuf/field_mask.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1";
+
+// Identity is taken from trusted context. Access is checked for each request and page.
+// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
+// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
+// ALREADY_EXISTS. Network failures never grant access.
+// UpdateProfile masks only whole fields of ProfileDetails; included empty fields clear
+// their value, omitted fields are preserved. Other updates replace details entirely.
+// Child commands use their own expected_version and an ACTIVE profile CAS guard.
+service CandidateProfileService {
+  rpc CreateProfile(CreateProfileRequest) returns (CreateProfileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc ChangeJobSearchStatus(ChangeJobSearchStatusRequest) returns (ChangeJobSearchStatusResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc ChangeVisibility(ChangeVisibilityRequest) returns (ChangeVisibilityResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc ArchiveProfile(ArchiveProfileRequest) returns (ArchiveProfileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc RestoreProfile(RestoreProfileRequest) returns (RestoreProfileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc AddExperience(AddExperienceRequest) returns (AddExperienceResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc UpdateExperience(UpdateExperienceRequest) returns (UpdateExperienceResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc RemoveExperience(RemoveExperienceRequest) returns (RemoveExperienceResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc AddEducation(AddEducationRequest) returns (AddEducationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc UpdateEducation(UpdateEducationRequest) returns (UpdateEducationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc RemoveEducation(RemoveEducationRequest) returns (RemoveEducationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc SetSkills(SetSkillsRequest) returns (SetSkillsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc UpdatePreferences(UpdatePreferencesRequest) returns (UpdatePreferencesResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+}
+message CreateProfileRequest {
+  string create_request_id = 1 [(validate.rules).string.uuid = true];
+  ProfileDetails details = 2 [(validate.rules).message.required = true];
+}
+message CreateProfileResponse {
+  CandidateProfile profile = 1;
+}
+message UpdateProfileRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
+  google.protobuf.FieldMask update_mask = 3 [(validate.rules).message.required = true];
+  ProfileDetailsUpdate details = 4 [(validate.rules).message.required = true];
+}
+message UpdateProfileResponse {
+  CandidateProfile profile = 1;
+}
+message ChangeJobSearchStatusRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
+  JobSearchStatus search_status = 3 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+message ChangeJobSearchStatusResponse {
+  CandidateProfile profile = 1;
+}
+message ChangeVisibilityRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
+  ProfileVisibility visibility = 3 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  ContactVisibility contact_visibility = 4 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+}
+message ChangeVisibilityResponse {
+  CandidateProfile profile = 1;
+}
+message ArchiveProfileRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
+}
+message ArchiveProfileResponse {
+  CandidateProfile profile = 1;
+}
+message RestoreProfileRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
+}
+message RestoreProfileResponse {
+  CandidateProfile profile = 1;
+}
+message AddExperienceRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string create_request_id = 3 [(validate.rules).string.uuid = true];
+  ExperienceDetails details = 4 [(validate.rules).message.required = true];
+}
+message AddExperienceResponse {
+  WorkExperience experience = 1;
+  int64 profile_version = 2;
+}
+message UpdateExperienceRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string experience_id = 3 [(validate.rules).string.uuid = true];
+  int64 expected_version = 4 [(validate.rules).int64.gt = 0];
+  ExperienceDetails details = 5 [(validate.rules).message.required = true];
+}
+message UpdateExperienceResponse {
+  WorkExperience experience = 1;
+  int64 profile_version = 2;
+}
+message RemoveExperienceRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string experience_id = 3 [(validate.rules).string.uuid = true];
+  int64 expected_version = 4 [(validate.rules).int64.gt = 0];
+}
+message RemoveExperienceResponse {
+  int64 profile_version = 1;
+}
+message AddEducationRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string create_request_id = 3 [(validate.rules).string.uuid = true];
+  EducationDetails details = 4 [(validate.rules).message.required = true];
+}
+message AddEducationResponse {
+  Education education = 1;
+  int64 profile_version = 2;
+}
+message UpdateEducationRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string education_id = 3 [(validate.rules).string.uuid = true];
+  int64 expected_version = 4 [(validate.rules).int64.gt = 0];
+  EducationDetails details = 5 [(validate.rules).message.required = true];
+}
+message UpdateEducationResponse {
+  Education education = 1;
+  int64 profile_version = 2;
+}
+message RemoveEducationRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string education_id = 3 [(validate.rules).string.uuid = true];
+  int64 expected_version = 4 [(validate.rules).int64.gt = 0];
+}
+message RemoveEducationResponse {
+  int64 profile_version = 1;
+}
+message SetSkillsRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  int64 expected_version = 3 [(validate.rules).int64.gt = 0];
+  repeated CandidateSkill skills = 4 [(validate.rules).repeated.max_items = 100];
+}
+message SetSkillsResponse {
+  CandidateSkillSet skills = 1;
+  int64 profile_version = 2;
+}
+message UpdatePreferencesRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  int64 expected_version = 3 [(validate.rules).int64.gt = 0];
+  CareerPreferenceDetails details = 4 [(validate.rules).message.required = true];
+}
+message UpdatePreferencesResponse {
+  CareerPreferences preferences = 1;
+  int64 profile_version = 2;
+}

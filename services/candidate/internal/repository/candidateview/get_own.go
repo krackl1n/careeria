@@ -1,0 +1,21 @@
+package candidateview
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/google/uuid"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/candidateview"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+)
+
+func (r *PostgresReader) GetOwn(ctx context.Context, identityID uuid.UUID) (view.OwnProfile, error) {
+	var raw []byte
+	err := r.client.Executor(ctx).QueryRow(ctx, `SELECT jsonb_build_object('Profile',jsonb_build_object('ID',p.id,'IdentityID',p.identity_id,'Details',jsonb_build_object('DisplayName',p.display_name,'Headline',p.headline,'About',p.about,'Location',p.location,'Timezone',p.timezone,'Links',COALESCE((SELECT jsonb_agg(jsonb_build_object('Label',label,'URL',url) ORDER BY position) FROM public.candidate_profile_links WHERE candidate_id=p.id),'[]'::jsonb)),'Lifecycle',p.lifecycle,'SearchStatus',p.search_status,'Visibility',p.visibility,'ContactVisibility',p.contact_visibility,'Version',p.version,'CreatedAt',p.created_at,'UpdatedAt',p.updated_at),'Experiences',COALESCE((SELECT jsonb_agg(jsonb_build_object('ID',t.id,'CandidateID',t.candidate_id,'Details',jsonb_build_object('CompanyName',t.company_name,'CompanyID',t.company_id,'Title',t.title,'Description',t.description,'StartedOn',CASE WHEN t.started_on IS NULL THEN NULL ELSE jsonb_build_object('Year',extract(year FROM t.started_on),'Month',extract(month FROM t.started_on),'Day',extract(day FROM t.started_on)) END,'EndedOn',CASE WHEN t.ended_on IS NULL THEN NULL ELSE jsonb_build_object('Year',extract(year FROM t.ended_on),'Month',extract(month FROM t.ended_on),'Day',extract(day FROM t.ended_on)) END),'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at) ORDER BY t.started_on DESC NULLS LAST,t.id) FROM public.work_experiences t WHERE t.candidate_id=p.id),'[]'::jsonb),'Educations',COALESCE((SELECT jsonb_agg(jsonb_build_object('ID',t.id,'CandidateID',t.candidate_id,'Details',jsonb_build_object('Institution',t.institution,'Program',t.program,'Degree',t.degree,'FieldOfStudy',t.field_of_study,'StartedOn',CASE WHEN t.started_on IS NULL THEN NULL ELSE jsonb_build_object('Year',extract(year FROM t.started_on),'Month',extract(month FROM t.started_on),'Day',extract(day FROM t.started_on)) END,'EndedOn',CASE WHEN t.ended_on IS NULL THEN NULL ELSE jsonb_build_object('Year',extract(year FROM t.ended_on),'Month',extract(month FROM t.ended_on),'Day',extract(day FROM t.ended_on)) END),'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at) ORDER BY t.started_on DESC NULLS LAST,t.id) FROM public.educations t WHERE t.candidate_id=p.id),'[]'::jsonb),'Skills',(SELECT jsonb_build_object('CandidateID',t.candidate_id,'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at,'Skills',COALESCE((SELECT jsonb_agg(jsonb_build_object('Key',skill_key,'DisplayName',display_name,'SelfAssessedLevel',self_assessed_level) ORDER BY skill_key) FROM public.candidate_skills WHERE candidate_id=t.candidate_id),'[]'::jsonb)) FROM public.candidate_skill_sets t WHERE t.candidate_id=p.id),'Preferences',(SELECT jsonb_build_object('CandidateID',t.candidate_id,'Details',jsonb_build_object('DesiredRoles',t.desired_roles,'SeniorityLevels',t.seniority_levels,'EmploymentTypes',t.employment_types,'WorkFormats',t.work_formats,'PreferredLocations',t.preferred_locations,'WillingToRelocate',t.willing_to_relocate,'Compensation',jsonb_build_object('Minimum',(t.compensation_min*100)::bigint,'Maximum',(t.compensation_max*100)::bigint,'Currency',t.compensation_currency,'Period',t.compensation_period)),'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at) FROM public.career_preferences t WHERE t.candidate_id=p.id),'ResumePreference',(SELECT jsonb_build_object('CandidateID',t.candidate_id,'PrimaryResumeID',t.primary_resume_id,'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at) FROM public.candidate_resume_preferences t WHERE t.candidate_id=p.id)) FROM public.candidate_profiles p WHERE identity_id=$1`, identityID).Scan(&raw)
+	if err != nil {
+		return view.OwnProfile{}, pgutil.Error("read own candidate profile", err)
+	}
+	var result view.OwnProfile
+	err = json.Unmarshal(raw, &result)
+	return result, pgutil.Error("decode own candidate profile", err)
+}

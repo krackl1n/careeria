@@ -1,0 +1,113 @@
+package converter
+
+import (
+	"encoding/base64"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/candidateview"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/education"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/experience"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/value"
+	datepb "google.golang.org/genproto/googleapis/type/date"
+)
+
+func TestPreferencesPreservePresenceAndExactAmount(t *testing.T) {
+	zero, max, currency := "0", "123.45", "USD"
+	relocate := false
+	req := &pb.UpdatePreferencesRequest{CandidateId: uuid.NewString(), ExpectedProfileVersion: 11, ExpectedVersion: 3, Details: &pb.CareerPreferenceDetails{WillingToRelocate: &relocate, SeniorityLevels: []pb.SeniorityLevel{pb.SeniorityLevel_SENIORITY_LEVEL_SENIOR}, EmploymentTypes: []pb.EmploymentType{pb.EmploymentType_EMPLOYMENT_TYPE_FULL_TIME}, WorkFormats: []pb.WorkFormat{pb.WorkFormat_WORK_FORMAT_REMOTE}, Compensation: &pb.CompensationExpectation{Minimum: &zero, Maximum: &max, Currency: &currency, Period: pb.CompensationPeriod_COMPENSATION_PERIOD_MONTH}}}
+	input, err := ToUpdatePreferencesInput(uuid.New(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := input.Details
+	if input.ExpectedProfileVersion != 11 || input.ExpectedVersion != 3 || d.Compensation.Minimum == nil || *d.Compensation.Minimum != 0 || *d.Compensation.Maximum != 12345 || d.Compensation.Period != "MONTH" || d.WillingToRelocate == nil || *d.WillingToRelocate {
+		t.Fatal("optional values or amounts changed")
+	}
+	req.Details.WillingToRelocate = nil
+	relocate = true
+	if *input.Details.WillingToRelocate {
+		t.Fatal("input alias retained")
+	}
+	output := preferenceDetails(d)
+	if output.Compensation.GetMinimum() != "0.00" || output.Compensation.GetMaximum() != "123.45" || output.WillingToRelocate == nil || output.GetWillingToRelocate() {
+		t.Fatal("response presence changed")
+	}
+	if d.SeniorityLevels[0] != "SENIOR" || d.EmploymentTypes[0] != "FULL_TIME" || d.WorkFormats[0] != "REMOTE" {
+		t.Fatal("enum conversion changed semantics")
+	}
+	for _, raw := range []string{"-1", "1.234", "01", "10000000000000000", "1e3"} {
+		if _, err := amount(&raw); !errors.Is(err, domain.ErrInvalid) {
+			t.Fatalf("accepted amount %q", raw)
+		}
+	}
+	noAmount := preferenceDetails(preferences.Details{})
+	if noAmount.Compensation != nil || noAmount.WillingToRelocate != nil {
+		t.Fatal("absence became a zero value")
+	}
+}
+
+func TestCalendarDatesAndIndependentVersions(t *testing.T) {
+	actor, candidate, request := uuid.New(), uuid.New(), uuid.New()
+	req := &pb.AddExperienceRequest{CandidateId: candidate.String(), CreateRequestId: request.String(), ExpectedProfileVersion: 5, Details: &pb.ExperienceDetails{CompanyName: "Company", Title: "Engineer", StartedOn: &datepb.Date{Year: 2024, Month: 2, Day: 29}}}
+	in, err := ToAddExperienceInput(actor, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in.ActorID != actor || in.CandidateID != candidate || in.RequestID != request || in.ExpectedProfileVersion != 5 || in.Details.EndedOn != nil || in.Details.StartedOn.Day != 29 {
+		t.Fatal("date or request mapping failed")
+	}
+	req.Details.StartedOn.Year = 2025
+	if _, err := ToAddExperienceInput(actor, req); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatal("invalid leap date accepted")
+	}
+	req.Details.StartedOn = &datepb.Date{Year: 2024}
+	if _, err := ToAddExperienceInput(actor, req); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatal("unsupported partial date accepted")
+	}
+}
+
+func TestDocumentProjectionProducesValidContract(t *testing.T) {
+	now := time.Now()
+	cid := uuid.New()
+	rev := value.NewRevision(now)
+	rev.Version = 7
+	d := view.Document{Card: view.Card{CandidateID: cid, Details: profile.Details{DisplayName: "Candidate"}, SearchStatus: profile.OpenToWork}, Experiences: []view.Experience{{ID: uuid.New(), CandidateID: cid, Revision: rev, Details: experience.Details{CompanyName: "Company", Title: "Engineer", StartedOn: value.Date{Year: 2024, Month: time.January, Day: 1}}}}, Educations: []view.Education{{ID: uuid.New(), CandidateID: cid, Revision: rev, Details: education.Details{Institution: "University"}}}}
+	out := ToGetCandidateProfileResponse(d)
+	if err := out.ValidateAll(); err != nil {
+		t.Fatal(err)
+	}
+	if out.Profile.Experiences[0].Version != 7 || out.Profile.Experiences[0].CandidateId != cid.String() {
+		t.Fatal("projection metadata lost")
+	}
+}
+
+func TestPageTokenRejectsMalformedAndForeignScopes(t *testing.T) {
+	scope := PageScope{ActorID: uuid.New(), ResourceID: uuid.New(), Kind: "versions"}
+	ordinal := int32(12)
+	token, err := encodePageToken(nil, &ordinal, scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cursor, before, err := decodePageToken(token, scope)
+	if err != nil || cursor != nil || before == nil || *before != 12 {
+		t.Fatalf("version cursor: %v", err)
+	}
+	foreign := scope
+	foreign.Kind = "resumes"
+	if _, _, err := decodePageToken(token, foreign); !errors.Is(err, domain.ErrInvalid) {
+		t.Fatal("foreign query token accepted")
+	}
+	raw, _ := base64.RawURLEncoding.DecodeString(token)
+	for _, bad := range []string{"!", base64.RawURLEncoding.EncodeToString(append(raw, []byte(`{}`)...)), base64.RawURLEncoding.EncodeToString([]byte(`{"unexpected":true}`))} {
+		if _, _, err := decodePageToken(bad, scope); !errors.Is(err, domain.ErrInvalid) {
+			t.Fatal("malformed token accepted")
+		}
+	}
+}

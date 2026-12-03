@@ -25,6 +25,7 @@ use (
 	./packages/go/shutdown
 	./packages/go/tracing
 	./packages/go/txmanager
+	./services/candidate
 	./services/api-gateway
 	./services/hiring
 	./services/identity

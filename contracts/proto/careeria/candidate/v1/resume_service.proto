@@ -1,0 +1,165 @@
+syntax = "proto3";
+package careeria.candidate.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/candidate/v1/candidate.proto";
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1";
+
+// Identity is taken from trusted context. Access is checked for each request and page.
+// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
+// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
+// ALREADY_EXISTS. Network failures never grant access.
+// Upload bytes go directly to File Service storage. URLs are ephemeral and never persisted.
+// Begin uses a stable operation_id; retries reissue current upload instructions.
+// Complete only trusts File Service verification and binding, never client metadata.
+// Cancel works for archived owners too. SetPrimary with absent resume_id clears the choice;
+// when present both referenced versions are required. Delete clears primary atomically.
+// Async checking does not replace the current READY version. Cleanup is an internal worker.
+service ResumeService {
+  rpc BeginResumeUpload(BeginResumeUploadRequest) returns (BeginResumeUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc BeginResumeVersionUpload(BeginResumeVersionUploadRequest) returns (BeginResumeVersionUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc CompleteResumeUpload(CompleteResumeUploadRequest) returns (CompleteResumeUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc CancelResumeUpload(CancelResumeUploadRequest) returns (CancelResumeUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc RenameResume(RenameResumeRequest) returns (RenameResumeResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc ActivateResumeVersion(ActivateResumeVersionRequest) returns (ActivateResumeVersionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc SetPrimaryResume(SetPrimaryResumeRequest) returns (SetPrimaryResumeResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc DeleteResume(DeleteResumeRequest) returns (DeleteResumeResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc GetResumeDownloadURL(GetResumeDownloadURLRequest) returns (GetResumeDownloadURLResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+}
+message BeginResumeUploadRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string operation_id = 3 [(validate.rules).string.uuid = true];
+  string title = 4 [(validate.rules).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  string language = 5 [(validate.rules).string = {
+    min_len: 0
+    max_len: 35
+  }];
+  string original_filename = 6 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+}
+message BeginResumeUploadResponse {
+  Resume resume = 1;
+  ResumeVersion resume_version = 2;
+  UploadInstructions upload = 3;
+  int64 profile_version = 4;
+}
+message BeginResumeVersionUploadRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string resume_id = 3 [(validate.rules).string.uuid = true];
+  int64 expected_version = 4 [(validate.rules).int64.gt = 0];
+  string operation_id = 5 [(validate.rules).string.uuid = true];
+  string original_filename = 6 [(validate.rules).string = {
+    min_len: 1
+    max_len: 255
+  }];
+}
+message BeginResumeVersionUploadResponse {
+  Resume resume = 1;
+  ResumeVersion resume_version = 2;
+  UploadInstructions upload = 3;
+  int64 profile_version = 4;
+}
+message CompleteResumeUploadRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string resume_version_id = 3 [(validate.rules).string.uuid = true];
+  int64 expected_version = 4 [(validate.rules).int64.gt = 0];
+}
+message CompleteResumeUploadResponse {
+  ResumeVersion resume_version = 1;
+  Resume resume = 2;
+  int64 profile_version = 3;
+}
+message CancelResumeUploadRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  string resume_version_id = 2 [(validate.rules).string.uuid = true];
+  int64 expected_version = 3 [(validate.rules).int64.gt = 0];
+}
+message CancelResumeUploadResponse {
+  ResumeVersion resume_version = 1;
+}
+message RenameResumeRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string resume_id = 3 [(validate.rules).string.uuid = true];
+  int64 expected_version = 4 [(validate.rules).int64.gt = 0];
+  string title = 5 [(validate.rules).string = {
+    min_len: 1
+    max_len: 200
+  }];
+}
+message RenameResumeResponse {
+  Resume resume = 1;
+  int64 profile_version = 2;
+}
+message ActivateResumeVersionRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string resume_id = 3 [(validate.rules).string.uuid = true];
+  int64 expected_version = 4 [(validate.rules).int64.gt = 0];
+  string resume_version_id = 5 [(validate.rules).string.uuid = true];
+  int64 expected_resume_version = 6 [(validate.rules).int64.gt = 0];
+}
+message ActivateResumeVersionResponse {
+  Resume resume = 1;
+  int64 profile_version = 2;
+}
+message SetPrimaryResumeRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  int64 expected_version = 3 [(validate.rules).int64.gt = 0];
+  optional string resume_id = 4 [(validate.rules).string.uuid = true];
+  optional int64 expected_resume_version = 5 [(validate.rules).int64.gt = 0];
+  optional int64 expected_document_version = 6 [(validate.rules).int64.gt = 0];
+}
+message SetPrimaryResumeResponse {
+  CandidateResumePreference preference = 1;
+  int64 profile_version = 2;
+}
+message DeleteResumeRequest {
+  string candidate_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_profile_version = 2 [(validate.rules).int64.gt = 0];
+  string resume_id = 3 [(validate.rules).string.uuid = true];
+  int64 expected_version = 4 [(validate.rules).int64.gt = 0];
+  int64 expected_preference_version = 5 [(validate.rules).int64.gt = 0];
+}
+message DeleteResumeResponse {
+  Resume resume = 1;
+  CandidateResumePreference preference = 2;
+  int64 profile_version = 3;
+}
+message GetResumeDownloadURLRequest {
+  string resume_version_id = 1 [(validate.rules).string.uuid = true];
+}
+message GetResumeDownloadURLResponse {
+  string url = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
