@@ -5,73 +5,98 @@ import (
 	"errors"
 
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/command"
+	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	events "github.com/krackl1n/careeria/services/candidate/internal/event"
 )
 
-func (s *Service) DeleteResume(ctx context.Context, in command.DeleteResume) (command.DeleteResult, error) {
-	var result command.DeleteResult
-	err := s.deps.Core.Transactions.Do(ctx, func(tx context.Context) error {
-		pv, err := s.deps.Core.Guard(tx, in.Target)
+func (s *Service) DeleteResume(ctx context.Context, in dto.DeleteResume) (dto.DeleteResult, error) {
+	var result dto.DeleteResult
+	err := s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
+		pv, err := s.guardProfile(txCtx, in.Target)
 		if err != nil {
 			return err
 		}
-		r, err := s.ownedResume(tx, in.Target, in.ResumeID)
+
+		r, err := s.ownedResume(txCtx, in.Target, in.ResumeID)
 		if err != nil {
 			return err
 		}
-		pref, err := s.deps.Preferences.Get(tx, in.CandidateID)
+
+		pref, err := s.deps.Preferences.Get(txCtx, in.CandidateID)
 		if err != nil {
 			return err
 		}
-		if pref.Snapshot().Version != in.ExpectedPreferenceVersion {
+
+		if pref.Version != in.ExpectedPreferenceVersion {
 			return domain.ErrConflict
 		}
-		before := r.Snapshot().Version
-		if err := r.Delete(in.ExpectedVersion, s.deps.Core.Now()); err != nil {
+
+		before := r.Version
+		if before != in.ExpectedVersion {
+			return domain.ErrConflict
+		}
+
+		if err := r.Delete(s.now()); err != nil {
 			return err
 		}
-		result = command.DeleteResult{Resume: r, Preference: pref, ProfileVersion: pv}
-		if before == r.Snapshot().Version {
+
+		result = dto.DeleteResult{
+			Resume:         r,
+			Preference:     pref,
+			ProfileVersion: pv,
+		}
+		if before == r.Version {
 			result.ProfileVersion = in.ExpectedProfileVersion
 			return errNoChange
 		}
-		if pref.Snapshot().PrimaryResumeID != nil && *pref.Snapshot().PrimaryResumeID == in.ResumeID {
-			if err := pref.Clear(in.ExpectedPreferenceVersion, s.deps.Core.Now()); err != nil {
+
+		if pref.PrimaryResumeID != nil && *pref.PrimaryResumeID == in.ResumeID {
+			if err := pref.Clear(s.now()); err != nil {
 				return err
 			}
-			if err := s.deps.Preferences.Update(tx, pref, in.ExpectedPreferenceVersion); err != nil {
+
+			if err := s.deps.Preferences.Update(txCtx, pref, in.ExpectedPreferenceVersion); err != nil {
 				return err
 			}
-			if err := s.deps.Core.Event(tx, "PrimaryResumeChanged", "CandidateResumePreference", in.CandidateID, pref.Snapshot().Version); err != nil {
+
+			if err := s.recordEvent(txCtx, events.NewPrimaryResumeChanged, in.CandidateID, pref.Version); err != nil {
 				return err
 			}
 		}
-		if err := s.deps.Resumes.Update(tx, r, in.ExpectedVersion); err != nil {
+
+		if err := s.deps.Resumes.Update(txCtx, r, in.ExpectedVersion); err != nil {
 			return err
 		}
+
 		var cursor *int32
 		for {
-			page, err := s.deps.Reader.ListVersions(tx, in.ResumeID, 100, cursor)
+			page, err := s.deps.Reader.ListVersions(txCtx, in.ResumeID, 100, cursor)
 			if err != nil {
 				return err
 			}
+
 			for _, v := range page.Versions {
-				if err := s.scheduleCleanup(tx, in.CandidateID, v, nil, "DELETED"); err != nil {
+				if err := s.scheduleCleanup(txCtx, in.CandidateID, v, nil, "DELETED"); err != nil {
 					return err
 				}
 			}
+
 			if page.NextOrdinal == nil {
 				break
 			}
+
 			cursor = page.NextOrdinal
 		}
-		return s.deps.Core.Event(tx, "ResumeDeleted", "Resume", in.ResumeID, r.Snapshot().Version)
+
+		return s.recordEvent(txCtx, events.NewResumeDeleted, in.ResumeID, r.Version)
 	})
 	if errors.Is(err, errNoChange) {
 		return result, nil
 	}
+
 	if err != nil {
-		return command.DeleteResult{}, err
+		return dto.DeleteResult{}, err
 	}
+
 	return result, nil
 }

@@ -31,11 +31,14 @@ func TestSpecification(t *testing.T) {
 		t.Fatal("tags are missing")
 	}
 	expectedTags := map[string]bool{
-		"OAuth2 / OIDC":     false,
-		"Authentication UI": false,
-		"Identity session":  false,
-		"Identity metadata": false,
-		"Registration":      false,
+		"OAuth2 / OIDC":      false,
+		"Authentication UI":  false,
+		"Identity session":   false,
+		"Identity metadata":  false,
+		"Registration":       false,
+		"Candidate Profiles": false,
+		"Candidate Resumes":  false,
+		"Vacancies":          false,
 	}
 	for _, rawTag := range tags {
 		tag, ok := rawTag.(map[string]any)
@@ -64,24 +67,54 @@ func TestSpecification(t *testing.T) {
 	}
 
 	expectedOperations := map[string][]string{
-		"/.well-known/jwks.json":                     {"get"},
-		"/.well-known/openid-configuration":          {"get"},
-		"/api/v1/authentication/consent:deny":        {"post"},
-		"/api/v1/authentication/consent:grant":       {"post"},
-		"/api/v1/authentication/context":             {"get"},
-		"/api/v1/authentication/methods":             {"get"},
-		"/api/v1/authentication/mfa/enrollment:skip": {"post"},
-		"/api/v1/authentication/password":            {"post"},
-		"/api/v1/authentication/verification/email":  {"post"},
-		"/api/v1/authentication/verification/phone":  {"post"},
-		"/api/v1/registration":                       {"post"},
-		"/api/v1/session":                            {"get"},
-		"/api/v1/session/logout":                     {"post"},
-		"/oauth2/authorize":                          {"get"},
-		"/oauth2/authorize/continue":                 {"post"},
-		"/oauth2/revoke":                             {"post"},
-		"/oauth2/token":                              {"post"},
-		"/oauth2/userinfo":                           {"get"},
+		"/.well-known/jwks.json":                                                      {"get"},
+		"/.well-known/openid-configuration":                                           {"get"},
+		"/api/v1/authentication/consent:deny":                                         {"post"},
+		"/api/v1/authentication/consent:grant":                                        {"post"},
+		"/api/v1/authentication/context":                                              {"get"},
+		"/api/v1/authentication/methods":                                              {"get"},
+		"/api/v1/authentication/mfa/enrollment:skip":                                  {"post"},
+		"/api/v1/authentication/password":                                             {"post"},
+		"/api/v1/authentication/verification/email":                                   {"post"},
+		"/api/v1/authentication/verification/phone":                                   {"post"},
+		"/api/v1/registration":                                                        {"post"},
+		"/api/v1/session":                                                             {"get"},
+		"/api/v1/session/logout":                                                      {"post"},
+		"/oauth2/authorize":                                                           {"get"},
+		"/oauth2/authorize/continue":                                                  {"post"},
+		"/oauth2/revoke":                                                              {"post"},
+		"/oauth2/token":                                                               {"post"},
+		"/oauth2/userinfo":                                                            {"get"},
+		"/api/v1/candidates":                                                          {"get", "post"},
+		"/api/v1/candidates/me/profile":                                               {"get"},
+		"/api/v1/candidates/{candidateId}":                                            {"get", "patch"},
+		"/api/v1/candidates/{candidateId}/archive":                                    {"post"},
+		"/api/v1/candidates/{candidateId}/educations":                                 {"post"},
+		"/api/v1/candidates/{candidateId}/educations/{educationId}":                   {"delete", "put"},
+		"/api/v1/candidates/{candidateId}/experiences":                                {"post"},
+		"/api/v1/candidates/{candidateId}/experiences/{experienceId}":                 {"delete", "put"},
+		"/api/v1/candidates/{candidateId}/preferences":                                {"put"},
+		"/api/v1/candidates/{candidateId}/primary-resume":                             {"put"},
+		"/api/v1/candidates/{candidateId}/restore":                                    {"post"},
+		"/api/v1/candidates/{candidateId}/resume-versions/{resumeVersionId}/cancel":   {"post"},
+		"/api/v1/candidates/{candidateId}/resume-versions/{resumeVersionId}/complete": {"post"},
+		"/api/v1/candidates/{candidateId}/resumes":                                    {"get"},
+		"/api/v1/candidates/{candidateId}/resumes/uploads":                            {"post"},
+		"/api/v1/candidates/{candidateId}/resumes/{resumeId}":                         {"delete", "patch"},
+		"/api/v1/candidates/{candidateId}/resumes/{resumeId}/active-version":          {"put"},
+		"/api/v1/candidates/{candidateId}/resumes/{resumeId}/versions/uploads":        {"post"},
+		"/api/v1/candidates/{candidateId}/search-status":                              {"put"},
+		"/api/v1/candidates/{candidateId}/skills":                                     {"put"},
+		"/api/v1/candidates/{candidateId}/visibility":                                 {"put"},
+		"/api/v1/companies/{companyId}/vacancies":                                     {"get", "post"},
+		"/api/v1/resume-versions/{resumeVersionId}/download-url":                      {"get"},
+		"/api/v1/resumes/{resumeId}":                                                  {"get"},
+		"/api/v1/resumes/{resumeId}/versions":                                         {"get"},
+		"/api/v1/vacancies/{vacancyId}":                                               {"get", "patch"},
+		"/api/v1/vacancies/{vacancyId}/archive":                                       {"post"},
+		"/api/v1/vacancies/{vacancyId}/close":                                         {"post"},
+		"/api/v1/vacancies/{vacancyId}/publish":                                       {"post"},
+		"/api/v1/vacancies/{vacancyId}/restore":                                       {"post"},
 	}
 
 	if len(paths) != len(expectedOperations) {
@@ -654,4 +687,36 @@ func stringSet(value any) map[string]bool {
 		}
 	}
 	return result
+}
+
+func TestBusinessServiceAuthentication(t *testing.T) {
+	t.Parallel()
+	var specification map[string]any
+	if err := json.Unmarshal(Specification(), &specification); err != nil {
+		t.Fatal(err)
+	}
+	paths := mustObject(t, specification, "paths")
+	for _, test := range []struct {
+		path, method string
+		public       bool
+	}{
+		{"/api/v1/candidates", "post", false},
+		{"/api/v1/candidates", "get", false},
+		{"/api/v1/candidates/me/profile", "get", false},
+		{"/api/v1/resume-versions/{resumeVersionId}/download-url", "get", false},
+		{"/api/v1/vacancies/{vacancyId}", "get", true},
+		{"/api/v1/companies/{companyId}/vacancies", "get", true},
+		{"/api/v1/companies/{companyId}/vacancies", "post", false},
+		{"/api/v1/vacancies/{vacancyId}/publish", "post", false},
+	} {
+		operation := mustObject(t, mustObject(t, paths, test.path), test.method)
+		security, explicit := operation["security"].([]any)
+		if test.public {
+			if !explicit || len(security) != 0 {
+				t.Errorf("%s %s must allow public access", test.method, test.path)
+			}
+		} else if explicit && len(security) == 0 {
+			t.Errorf("%s %s must require authentication", test.method, test.path)
+		}
+	}
 }

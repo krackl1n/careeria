@@ -4,24 +4,35 @@ package careeria.vacancy.v1;
 
 import "authentication/policy/v1/policy.proto";
 import "careeria/vacancy/v1/vacancy.proto";
+import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
 import "validate/validate.proto";
 
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1";
-
-// Публичное чтение охватывает только PUBLISHED. Корпоративное представление требует
-// аутентификации и проверки прав в сервисе при каждом запросе, включая следующие страницы.
 service VacancyQueryService {
-  // Для публичного запроса скрытая карточка и неизвестный ID возвращают NOT_FOUND.
   rpc GetVacancyByID(GetVacancyByIDRequest) returns (GetVacancyByIDResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_PUBLIC;
+    option (google.api.http) = {get: "/api/v1/vacancies/{vacancy_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Vacancies"
+      summary: "Получить вакансию"
+      description: "Получить вакансию."
+      operation_id: "GetVacancyByID"
+    };
   }
   rpc ListCompanyVacancies(ListCompanyVacanciesRequest) returns (ListCompanyVacanciesResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_PUBLIC;
+    option (google.api.http) = {get: "/api/v1/companies/{company_id}/vacancies"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Vacancies"
+      summary: "Получить вакансии компании"
+      description: "Получить вакансии компании."
+      operation_id: "ListCompanyVacancies"
+    };
   }
 }
 
 enum VacancyView {
-  // Используется публичное представление.
   VACANCY_VIEW_UNSPECIFIED = 0;
   VACANCY_VIEW_PUBLIC = 1;
   VACANCY_VIEW_COMPANY = 2;
@@ -39,20 +50,14 @@ message GetVacancyByIDResponse {
 message ListCompanyVacanciesRequest {
   string company_id = 1 [(validate.rules).string.uuid = true];
   VacancyView view = 2 [(validate.rules).enum.defined_only = true];
-  // 0 выбирает размер по умолчанию (20).
   int32 page_size = 3 [(validate.rules).int32 = {
     gte: 0
     lte: 100
   }];
-  // Непрозрачный курсор предыдущей страницы для тех же company_id и view.
-  // Некорректный или неподходящий курсор возвращает INVALID_ARGUMENT.
   string page_token = 4;
 }
 
 message ListCompanyVacanciesResponse {
-  // Публичные карточки упорядочены по (published_at, vacancy_id) DESC,
-  // корпоративные — по (created_at, vacancy_id) DESC.
   repeated Vacancy vacancies = 1;
-  // Пустая строка означает последнюю страницу.
   string next_page_token = 2;
 }

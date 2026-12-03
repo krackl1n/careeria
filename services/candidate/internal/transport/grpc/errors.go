@@ -45,5 +45,9 @@ func (ErrorResolver) Resolve(err error) (interceptor.ResolvedError, bool) {
 	default:
 		return interceptor.ResolvedError{}, false
 	}
-	return interceptor.ResolvedError{Code: code, Message: message}, true
+
+	return interceptor.ResolvedError{
+		Code:    code,
+		Message: message,
+	}, true
 }

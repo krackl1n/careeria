@@ -23,6 +23,7 @@ func TestAuthorizationErrorMapping(t *testing.T) {
 		if !ok || result.Code != test.code {
 			t.Fatalf("resolve %v: %+v, %t", test.err, result, ok)
 		}
+
 		if test.code == codes.Unavailable && result.Message != "authorization service unavailable" {
 			t.Fatalf("authorization error leaked: %s", result.Message)
 		}

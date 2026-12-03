@@ -24,17 +24,26 @@ func (c Config) Validate() error {
 	if err := c.Logger.Validate(); err != nil {
 		return fmt.Errorf("validate logger config: %w", err)
 	}
+
 	if err := c.GRPCServer.Validate(); err != nil {
 		return fmt.Errorf("validate gRPC server config: %w", err)
 	}
+
 	if err := c.Shutdown.Validate(); err != nil {
 		return fmt.Errorf("validate shutdown config: %w", err)
 	}
+
 	if err := c.Postgres.Validate(); err != nil {
 		return fmt.Errorf("validate postgres config: %w", err)
 	}
-	if c.Postgres.Connection.Password == "" {
-		return fmt.Errorf("VACANCY_POSTGRES_CONNECTION_PASSWORD is required")
+
+	if err := c.Authorization.Validate(); err != nil {
+		return fmt.Errorf("validate authorization config: %w", err)
 	}
+
+	if err := c.AuthorizationClient.Validate(); err != nil {
+		return fmt.Errorf("validate authorization client config: %w", err)
+	}
+
 	return nil
 }

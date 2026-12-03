@@ -3,60 +3,188 @@ package careeria.candidate.v1;
 
 import "authentication/policy/v1/policy.proto";
 import "careeria/candidate/v1/candidate.proto";
+import "google/api/annotations.proto";
 import "google/protobuf/field_mask.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
 import "validate/validate.proto";
 
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1";
-
-// Identity is taken from trusted context. Access is checked for each request and page.
-// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
-// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
-// ALREADY_EXISTS. Network failures never grant access.
-// UpdateProfile masks only whole fields of ProfileDetails; included empty fields clear
-// their value, omitted fields are preserved. Other updates replace details entirely.
-// Child commands use their own expected_version and an ACTIVE profile CAS guard.
 service CandidateProfileService {
   rpc CreateProfile(CreateProfileRequest) returns (CreateProfileResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Создать профиль кандидата"
+      description: "Создать профиль кандидата."
+      operation_id: "CreateProfile"
+    };
   }
   rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      patch: "/api/v1/candidates/{candidate_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить профиль кандидата"
+      description: "Изменить профиль кандидата."
+      operation_id: "UpdateProfile"
+    };
   }
   rpc ChangeJobSearchStatus(ChangeJobSearchStatusRequest) returns (ChangeJobSearchStatusResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/search-status"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить статус поиска работы"
+      description: "Изменить статус поиска работы."
+      operation_id: "ChangeJobSearchStatus"
+    };
   }
   rpc ChangeVisibility(ChangeVisibilityRequest) returns (ChangeVisibilityResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/visibility"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить видимость профиля и контактов"
+      description: "Изменить видимость профиля и контактов."
+      operation_id: "ChangeVisibility"
+    };
   }
   rpc ArchiveProfile(ArchiveProfileRequest) returns (ArchiveProfileResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/archive"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Архивировать профиль кандидата"
+      description: "Архивировать профиль кандидата."
+      operation_id: "ArchiveProfile"
+    };
   }
   rpc RestoreProfile(RestoreProfileRequest) returns (RestoreProfileResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/restore"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Восстановить профиль кандидата"
+      description: "Восстановить профиль кандидата."
+      operation_id: "RestoreProfile"
+    };
   }
   rpc AddExperience(AddExperienceRequest) returns (AddExperienceResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/experiences"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Добавить опыт работы"
+      description: "Добавить опыт работы."
+      operation_id: "AddExperience"
+    };
   }
   rpc UpdateExperience(UpdateExperienceRequest) returns (UpdateExperienceResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/experiences/{experience_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить запись опыта работы"
+      description: "Изменить запись опыта работы."
+      operation_id: "UpdateExperience"
+    };
   }
   rpc RemoveExperience(RemoveExperienceRequest) returns (RemoveExperienceResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {delete: "/api/v1/candidates/{candidate_id}/experiences/{experience_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Удалить запись опыта работы"
+      description: "Удалить запись опыта работы."
+      operation_id: "RemoveExperience"
+    };
   }
   rpc AddEducation(AddEducationRequest) returns (AddEducationResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/educations"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Добавить образование"
+      description: "Добавить образование."
+      operation_id: "AddEducation"
+    };
   }
   rpc UpdateEducation(UpdateEducationRequest) returns (UpdateEducationResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/educations/{education_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить запись образования"
+      description: "Изменить запись образования."
+      operation_id: "UpdateEducation"
+    };
   }
   rpc RemoveEducation(RemoveEducationRequest) returns (RemoveEducationResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {delete: "/api/v1/candidates/{candidate_id}/educations/{education_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Удалить запись образования"
+      description: "Удалить запись образования."
+      operation_id: "RemoveEducation"
+    };
   }
   rpc SetSkills(SetSkillsRequest) returns (SetSkillsResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/skills"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Заменить навыки кандидата"
+      description: "Заменить навыки кандидата."
+      operation_id: "SetSkills"
+    };
   }
   rpc UpdatePreferences(UpdatePreferencesRequest) returns (UpdatePreferencesResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/preferences"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Изменить карьерные предпочтения"
+      description: "Изменить карьерные предпочтения."
+      operation_id: "UpdatePreferences"
+    };
   }
 }
 message CreateProfileRequest {

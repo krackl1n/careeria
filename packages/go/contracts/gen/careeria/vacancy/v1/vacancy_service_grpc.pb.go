@@ -30,9 +30,6 @@ const (
 // VacancyServiceClient is the client API for VacancyService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-//
-// Команды требуют аутентификации и права на операцию в соответствующей компании или вакансии.
-// Конфликт expected_version возвращает ABORTED, недопустимый переход — FAILED_PRECONDITION.
 type VacancyServiceClient interface {
 	CreateDraftVacancy(ctx context.Context, in *CreateDraftVacancyRequest, opts ...grpc.CallOption) (*CreateDraftVacancyResponse, error)
 	UpdateVacancyDetails(ctx context.Context, in *UpdateVacancyDetailsRequest, opts ...grpc.CallOption) (*UpdateVacancyDetailsResponse, error)
@@ -113,9 +110,6 @@ func (c *vacancyServiceClient) CloseVacancy(ctx context.Context, in *CloseVacanc
 // VacancyServiceServer is the server API for VacancyService service.
 // All implementations must embed UnimplementedVacancyServiceServer
 // for forward compatibility.
-//
-// Команды требуют аутентификации и права на операцию в соответствующей компании или вакансии.
-// Конфликт expected_version возвращает ABORTED, недопустимый переход — FAILED_PRECONDITION.
 type VacancyServiceServer interface {
 	CreateDraftVacancy(context.Context, *CreateDraftVacancyRequest) (*CreateDraftVacancyResponse, error)
 	UpdateVacancyDetails(context.Context, *UpdateVacancyDetailsRequest) (*UpdateVacancyDetailsResponse, error)

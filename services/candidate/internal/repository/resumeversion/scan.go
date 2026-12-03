@@ -7,6 +7,22 @@ import (
 
 func scan(source pgx.Row) (row, error) {
 	var m row
-	err := source.Scan(&m.State.ID, &m.State.ResumeID, &m.State.Ordinal, &m.State.OperationID, &m.State.RequestHash, &m.State.FileID, &m.State.Status, &m.State.OriginalFilename, &m.MIME, &m.Size, &m.Checksum, &m.State.ReadyAt, &m.State.Version, &m.State.CreatedAt, &m.State.UpdatedAt)
+	err := source.Scan(
+		&m.ID,
+		&m.ResumeID,
+		&m.Ordinal,
+		&m.OperationID,
+		&m.RequestHash,
+		&m.FileID,
+		&m.Status,
+		&m.OriginalFilename,
+		&m.MIME,
+		&m.Size,
+		&m.Checksum,
+		&m.ReadyAt,
+		&m.Version,
+		&m.CreatedAt,
+		&m.UpdatedAt,
+	)
 	return m, pgutil.Error("scan resumeversion", err)
 }

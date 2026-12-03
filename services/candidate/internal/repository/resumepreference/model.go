@@ -1,9 +1,16 @@
 package resumepreference
 
 import (
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resumepreference"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type row struct{ State domain.State }
-
-const columns = `t.candidate_id,t.primary_resume_id,t.version,t.created_at,t.updated_at`
+type row struct {
+	CandidateID     uuid.UUID
+	Version         int64
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	PrimaryResumeID pgtype.UUID
+}

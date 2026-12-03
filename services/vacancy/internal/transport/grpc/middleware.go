@@ -12,7 +12,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// UnaryPrincipal reads the authenticated user supplied by the gateway.
 func UnaryPrincipal(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 	required := true
 	switch request := req.(type) {
@@ -21,17 +20,21 @@ func UnaryPrincipal(ctx context.Context, req any, info *grpc.UnaryServerInfo, ha
 	case *pb.ListCompanyVacanciesRequest:
 		required = request.View == pb.VacancyView_VACANCY_VIEW_COMPANY
 	}
+
 	md, _ := metadata.FromIncomingContext(ctx)
 	values := md.Get("x-principal-sub")
 	if len(values) == 0 && !required {
 		return handler(ctx, req)
 	}
+
 	if len(values) != 1 {
 		return nil, status.Error(codes.Unauthenticated, "authenticated principal is required")
 	}
+
 	id, err := uuid.Parse(values[0])
 	if err != nil || id == uuid.Nil {
 		return nil, status.Error(codes.Unauthenticated, "authenticated principal is invalid")
 	}
+
 	return handler(ctxmeta.WithPrincipal(ctx, ctxmeta.Principal{SubjectID: id.String()}), req)
 }

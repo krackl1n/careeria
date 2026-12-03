@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	openfga "github.com/krackl1n/careeria/authz/openfga/grpc"
-	"github.com/krackl1n/careeria/ctxmeta"
 	adapter "github.com/krackl1n/careeria/services/vacancy/internal/integrations/openfga"
+	vacancyhandler "github.com/krackl1n/careeria/services/vacancy/internal/transport/grpc/vacancy"
 	fgapb "github.com/openfga/api/proto/openfga/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -40,22 +40,34 @@ func TestOpenFGACheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	defer conn.Close()
 
-	client, err := openfga.New(openfga.Config{StoreID: "store", AuthorizationModelID: "model", Timeout: time.Second}, conn)
+	client, err := openfga.New(openfga.Config{
+		StoreID:              "store",
+		AuthorizationModelID: "model",
+		Timeout:              time.Second,
+	}, conn)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	authorization, err := adapter.NewAuthorizer(client)
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := &authorizedVacancyService{authorizer: authorization}
+
 	user, company, vacancy := uuid.New(), uuid.New(), uuid.New()
-	ctx := ctxmeta.WithPrincipal(context.Background(), ctxmeta.Principal{SubjectID: user.String()})
-	if err := service.require(ctx, company, "vacancy", vacancy, "can_publish"); err != nil {
+	if err := authorization.Require(context.Background(), vacancyhandler.Access{
+		UserID:     user,
+		CompanyID:  company,
+		ResourceID: vacancy,
+		Resource:   "vacancy",
+		Permission: "can_publish",
+	}); err != nil {
 		t.Fatal(err)
 	}
+
 	req := <-stub.calls
 	if req.StoreId != "store" || req.AuthorizationModelId != "model" || req.TupleKey.User != "user:"+user.String() ||
 		req.TupleKey.Relation != "can_publish" || req.TupleKey.Object != "vacancy:"+vacancy.String() ||

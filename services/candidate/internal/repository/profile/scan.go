@@ -7,6 +7,23 @@ import (
 
 func scan(source pgx.Row) (row, error) {
 	var m row
-	err := source.Scan(&m.State.ID, &m.State.IdentityID, &m.State.Details.DisplayName, &m.State.Details.Headline, &m.State.Details.About, &m.State.Details.Location, &m.State.Details.Timezone, &m.State.Lifecycle, &m.State.SearchStatus, &m.State.Visibility, &m.State.ContactVisibility, &m.State.Version, &m.State.CreatedAt, &m.State.UpdatedAt, &m.Collection)
+	err := source.Scan(
+		&m.ID,
+		&m.IdentityID,
+		&m.DisplayName,
+		&m.Headline,
+		&m.About,
+		&m.Location,
+		&m.Timezone,
+		&m.Lifecycle,
+		&m.SearchStatus,
+		&m.Visibility,
+		&m.ContactVisibility,
+		&m.Version,
+		&m.CreatedAt,
+		&m.UpdatedAt,
+		&m.LinkLabels,
+		&m.LinkURLs,
+	)
 	return m, pgutil.Error("scan profile", err)
 }

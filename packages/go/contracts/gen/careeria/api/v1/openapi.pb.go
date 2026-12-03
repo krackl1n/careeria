@@ -25,7 +25,7 @@ var File_careeria_api_v1_openapi_proto protoreflect.FileDescriptor
 
 const file_careeria_api_v1_openapi_proto_rawDesc = "" +
 	"\n" +
-	"\x1dcareeria/api/v1/openapi.proto\x12\x0fcareeria.api.v1\x1a\x1bcareeria/api/v1/error.proto\x1a.protoc-gen-openapiv2/options/annotations.protoB\xe4\b\x92A\x9e\b\x12\x8e\x02\n" +
+	"\x1dcareeria/api/v1/openapi.proto\x12\x0fcareeria.api.v1\x1a\x1bcareeria/api/v1/error.proto\x1a.protoc-gen-openapiv2/options/annotations.protoB\x83\f\x92A\xbd\v\x12\x8e\x02\n" +
 	"\fCareeria API\x12\xf6\x01Общий HTTP API платформы Careeria. Контракт объединяет методы сервисов, через которые платформа и внешние системы получают и изменяют данные.2\x051.0.0*\x02\x01\x022\x10application/json:\x10application/jsonRH\n" +
 	"\x05Error\x12?\n" +
 	"\x19Ошибка API Gateway.\x12\"\n" +
@@ -40,7 +40,10 @@ const file_careeria_api_v1_openapi_proto_rawDesc = "" +
 	"\x11Authentication UI\x12YBackend API экранов входа, работающих с authorization transaction.jb\n" +
 	"\x10Identity session\x12NПросмотр и завершение текущей identity-сессии.jZ\n" +
 	"\x11Identity metadata\x12EOpenID Provider Configuration и публичный JSON Web Key Set.j\x8b\x01\n" +
-	"\fRegistration\x12{Самостоятельная регистрация identity и запуск подтверждения контакта.Z@github.com/krackl1n/careeria/contracts/gen/careeria/api/v1;apiv1b\x06proto3"
+	"\fRegistration\x12{Самостоятельная регистрация identity и запуск подтверждения контакта.j\x93\x01\n" +
+	"\x12Candidate Profiles\x12}Профили кандидатов, опыт работы, образование, навыки и предпочтения.j\x98\x01\n" +
+	"\x11Candidate Resumes\x12\x82\x01Загрузка резюме, управление версиями и получение ссылок на скачивание.jl\n" +
+	"\tVacancies\x12_Вакансии компаний и управление их жизненным циклом.Z@github.com/krackl1n/careeria/contracts/gen/careeria/api/v1;apiv1b\x06proto3"
 
 var file_careeria_api_v1_openapi_proto_goTypes = []any{}
 var file_careeria_api_v1_openapi_proto_depIdxs = []int32{

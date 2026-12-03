@@ -7,7 +7,7 @@ import (
 	"github.com/krackl1n/careeria/services/vacancy/internal/transport/grpc/vacancy/converter"
 )
 
-func (h *Handler) GetVacancyByID(ctx context.Context, req *pb.GetVacancyByIDRequest) (*pb.GetVacancyByIDResponse, error) {
+func (h *QueryHandler) GetVacancyByID(ctx context.Context, req *pb.GetVacancyByIDRequest) (*pb.GetVacancyByIDResponse, error) {
 	id, mode, err := converter.ToGetVacancyInput(req)
 	if err != nil {
 		return nil, err

@@ -10,7 +10,9 @@ import (
 	validate "github.com/envoyproxy/protoc-gen-validate/validate"
 	openapiv2 "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/api/v1"
+	_ "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/identity/v1"
+	_ "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
@@ -22,8 +24,10 @@ const (
 )
 
 var schemaPackages = map[protoreflect.FullName]struct{}{
-	"careeria.api.v1":      {},
-	"careeria.identity.v1": {},
+	"careeria.api.v1":       {},
+	"careeria.identity.v1":  {},
+	"careeria.candidate.v1": {},
+	"careeria.vacancy.v1":   {},
 }
 
 var publicOperationIDs = map[string]struct{}{
@@ -44,6 +48,8 @@ var publicOperationIDs = map[string]struct{}{
 	"RegisterIdentity":          {},
 	"ResolveInvitationToken":    {},
 	"ResolveInvitationCode":     {},
+	"GetVacancyByID":            {},
+	"ListCompanyVacancies":      {},
 }
 
 var formOperationIDs = map[string]struct{}{

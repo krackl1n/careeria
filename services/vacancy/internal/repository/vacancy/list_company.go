@@ -3,54 +3,155 @@ package vacancy
 import (
 	"context"
 	"fmt"
+	"time"
+
 	"github.com/google/uuid"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
+	"github.com/krackl1n/careeria/services/vacancy/internal/readmodel"
 )
 
-// ListCompany returns a bounded keyset page. Public pages contain only published vacancies.
-func (r *PostgresRepository) ListCompany(ctx context.Context, companyID uuid.UUID, public bool, limit int, cursor *domain.Cursor) (domain.Page, error) {
+const listCompanyQuery = `
+SELECT v.id,
+       v.company_id,
+       v.author_id,
+       v.title,
+       v.description,
+       v.work_format,
+       v.location,
+       v.required_experience,
+       v.employment_type,
+       v.status,
+       v.version,
+       v.created_at,
+       v.updated_at,
+       v.first_published_at,
+       v.published_at,
+       v.closed_at,
+       (v.compensation_min * 100)::bigint,
+       (v.compensation_max * 100)::bigint,
+       v.compensation_currency,
+       v.compensation_period,
+       v.compensation_tax_basis,
+       v.compensation_bonus,
+       ARRAY
+    (SELECT s.skill_key
+     FROM public.vacancy_skills s
+     WHERE s.vacancy_id = v.id
+     ORDER BY s.skill_key),
+       ARRAY
+    (SELECT s.display_name
+     FROM public.vacancy_skills s
+     WHERE s.vacancy_id = v.id
+     ORDER BY s.skill_key)
+FROM public.vacancies v
+WHERE v.company_id = $1
+    AND ($2::timestamptz IS NULL
+         OR (v.created_at,
+             v.id) < ($2,
+                      $3::UUID))
+ORDER BY v.created_at DESC,
+         v.id DESC
+LIMIT $4
+`
+const listPublishedQuery = `
+SELECT v.id,
+       v.company_id,
+       v.author_id,
+       v.title,
+       v.description,
+       v.work_format,
+       v.location,
+       v.required_experience,
+       v.employment_type,
+       v.status,
+       v.version,
+       v.created_at,
+       v.updated_at,
+       v.first_published_at,
+       v.published_at,
+       v.closed_at,
+       (v.compensation_min * 100)::bigint,
+       (v.compensation_max * 100)::bigint,
+       v.compensation_currency,
+       v.compensation_period,
+       v.compensation_tax_basis,
+       v.compensation_bonus,
+       ARRAY
+    (SELECT s.skill_key
+     FROM public.vacancy_skills s
+     WHERE s.vacancy_id = v.id
+     ORDER BY s.skill_key),
+       ARRAY
+    (SELECT s.display_name
+     FROM public.vacancy_skills s
+     WHERE s.vacancy_id = v.id
+     ORDER BY s.skill_key)
+FROM public.vacancies v
+WHERE v.company_id = $1
+    AND v.status = 'PUBLISHED'
+    AND ($2::timestamptz IS NULL
+         OR (v.published_at,
+             v.id) < ($2,
+                      $3::UUID))
+ORDER BY v.published_at DESC,
+         v.id DESC
+LIMIT $4
+`
+
+func (r *PostgresRepository) ListCompany(ctx context.Context, companyID uuid.UUID, public bool, limit int, cursor *readmodel.Cursor) (readmodel.Page, error) {
 	if companyID == uuid.Nil || limit < 1 || limit > 100 {
-		return domain.Page{}, fmt.Errorf("list vacancies: invalid arguments")
+		return readmodel.Page{}, fmt.Errorf("list vacancies: invalid arguments")
 	}
-	var at, id any
+
+	var beforeTime *time.Time
+	var beforeID *uuid.UUID
 	if cursor != nil {
 		if cursor.Time.IsZero() || cursor.ID == uuid.Nil {
-			return domain.Page{}, fmt.Errorf("list vacancies: invalid cursor")
+			return readmodel.Page{}, fmt.Errorf("list vacancies: invalid cursor")
 		}
-		at, id = cursor.Time, cursor.ID
+
+		beforeTime = &cursor.Time
+		beforeID = &cursor.ID
 	}
-	order := "v.created_at"
-	filter := ""
+
+	query := listCompanyQuery
 	if public {
-		order = "v.published_at"
-		filter = " AND v.status = 'PUBLISHED'"
+		query = listPublishedQuery
 	}
-	query := "SELECT " + columns + " FROM public.vacancies v WHERE v.company_id=$1" + filter +
-		" AND ($2::timestamptz IS NULL OR (" + order + ",v.id)<($2::timestamptz,$3::uuid)) ORDER BY " + order + " DESC,v.id DESC LIMIT $4"
-	rows, err := r.client.Executor(ctx).Query(ctx, query, companyID, at, id, limit+1)
+
+	rows, err := r.client.Executor(ctx).Query(ctx, query, companyID, beforeTime, beforeID, limit+1)
 	if err != nil {
-		return domain.Page{}, fmt.Errorf("list vacancies: %w", err)
+		return readmodel.Page{}, fmt.Errorf("list vacancies: %w", err)
 	}
+
 	defer rows.Close()
-	var page domain.Page
+	page := readmodel.Page{Vacancies: []*domain.Vacancy{}}
 	for rows.Next() {
-		entity, err := scan(rows)
+		m, err := scan(rows)
 		if err != nil {
-			return domain.Page{}, fmt.Errorf("list vacancies: %w", err)
+			return readmodel.Page{}, fmt.Errorf("list vacancies: %w", err)
 		}
-		page.Vacancies = append(page.Vacancies, entity)
+
+		if len(page.Vacancies) == limit {
+			last := page.Vacancies[limit-1]
+			timestamp := last.CreatedAt
+			if public {
+				timestamp = last.PublishedAt
+			}
+
+			page.Next = &readmodel.Cursor{
+				Time: timestamp,
+				ID:   last.ID,
+			}
+			break
+		}
+
+		page.Vacancies = append(page.Vacancies, toDomain(m))
 	}
+
 	if err := rows.Err(); err != nil {
-		return domain.Page{}, fmt.Errorf("list vacancies: %w", err)
+		return readmodel.Page{}, fmt.Errorf("list vacancies: %w", err)
 	}
-	if len(page.Vacancies) > limit {
-		page.Vacancies = page.Vacancies[:limit]
-		s := page.Vacancies[limit-1].Snapshot()
-		at := s.CreatedAt
-		if public {
-			at = s.PublishedAt
-		}
-		page.Next = &domain.Cursor{Time: at, ID: s.ID}
-	}
+
 	return page, nil
 }

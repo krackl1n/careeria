@@ -22,20 +22,24 @@ func TestUnaryPrincipal(t *testing.T) {
 		if !ok || principal.SubjectID != id {
 			t.Fatalf("principal: %+v", principal)
 		}
+
 		return nil, nil
 	}
 	ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs("x-principal-sub", id))
 	if _, err := UnaryPrincipal(ctx, &pb.PublishVacancyRequest{}, &grpc.UnaryServerInfo{}, next); err != nil || !called {
 		t.Fatalf("authenticated request: %v", err)
 	}
+
 	called = false
 	if _, err := UnaryPrincipal(context.Background(), &pb.PublishVacancyRequest{}, &grpc.UnaryServerInfo{}, next); status.Code(err) != codes.Unauthenticated || called {
 		t.Fatalf("missing principal: %v", err)
 	}
+
 	duplicate := metadata.NewIncomingContext(context.Background(), metadata.Pairs("x-principal-sub", id, "x-principal-sub", id))
 	if _, err := UnaryPrincipal(duplicate, &pb.PublishVacancyRequest{}, &grpc.UnaryServerInfo{}, next); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("duplicate principal: %v", err)
 	}
+
 	called = false
 	_, err := UnaryPrincipal(context.Background(), &pb.GetVacancyByIDRequest{}, &grpc.UnaryServerInfo{}, func(context.Context, any) (any, error) { called = true; return nil, nil })
 	if err != nil || !called {

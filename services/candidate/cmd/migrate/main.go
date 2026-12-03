@@ -9,10 +9,11 @@ import (
 	"syscall"
 	"time"
 
+	sharedconfig "github.com/krackl1n/careeria/config"
 	sharedlogger "github.com/krackl1n/careeria/logger"
 	"github.com/krackl1n/careeria/migration"
+	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/candidate/db"
-	internalconfig "github.com/krackl1n/careeria/services/candidate/internal/config"
 )
 
 func main() {
@@ -31,29 +32,37 @@ func run() error {
 	if len(args) > 1 {
 		return fmt.Errorf("usage: migrate [up|status|version]")
 	}
+
 	if len(args) == 1 {
 		switch args[0] {
 		case "help", "-h", "--help":
 			fmt.Println("Usage: migrate [up|status|version]")
 			return nil
 		}
+
 		parsed, err := migration.ParseCommand(args[0])
 		if err != nil {
 			return err
 		}
+
 		command = parsed
 	}
 
-	cfg, err := internalconfig.LoadDatabase()
-	if err != nil {
-		return fmt.Errorf("load config: %w", err)
+	var dbConfig postgres.Config
+	if err := sharedconfig.LoadEnv("CANDIDATE_POSTGRES", &dbConfig); err != nil {
+		return fmt.Errorf("load postgres config: %w", err)
 	}
 
-	logger := sharedlogger.New(cfg.Logger, nil)
+	var logConfig sharedlogger.Config
+	if err := sharedconfig.LoadEnv("CANDIDATE_LOGGER", &logConfig); err != nil {
+		return fmt.Errorf("load logger config: %w", err)
+	}
+
+	logger := sharedlogger.New(logConfig, nil)
 	sharedlogger.SetDefault(logger)
 
 	if err := migration.Run(ctx, logger, migration.Config{
-		DSN:         cfg.Postgres.DSN(),
+		DSN:         dbConfig.DSN(),
 		ServiceName: "candidate",
 		Timeout:     time.Minute,
 		FS:          db.Migrations(),

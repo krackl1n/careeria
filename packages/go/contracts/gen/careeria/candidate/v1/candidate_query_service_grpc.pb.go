@@ -30,17 +30,6 @@ const (
 // CandidateQueryServiceClient is the client API for CandidateQueryService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-//
-// Identity is taken from trusted context. Access is checked for each request and page.
-// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
-// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
-// ALREADY_EXISTS. Network failures never grant access.
-// Projections contain no contacts or download URLs. Recruiters see only authorized
-// ACTIVE/RECRUITERS profiles and READY documents of ACTIVE resumes; owners may see
-// archived profiles and their upload attempts. Recheck access for each cursor page.
-// page_size=0 means 20; no total is promised. Cursors bind to actor and query;
-// resume lists sort by (created_at,id) DESC, versions by ordinal DESC,
-// candidate discovery by (created_at,id) DESC and continue after the last checked row.
 type CandidateQueryServiceClient interface {
 	GetMyProfile(ctx context.Context, in *GetMyProfileRequest, opts ...grpc.CallOption) (*GetMyProfileResponse, error)
 	GetCandidateProfile(ctx context.Context, in *GetCandidateProfileRequest, opts ...grpc.CallOption) (*GetCandidateProfileResponse, error)
@@ -121,17 +110,6 @@ func (c *candidateQueryServiceClient) ListResumeVersions(ctx context.Context, in
 // CandidateQueryServiceServer is the server API for CandidateQueryService service.
 // All implementations must embed UnimplementedCandidateQueryServiceServer
 // for forward compatibility.
-//
-// Identity is taken from trusted context. Access is checked for each request and page.
-// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
-// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
-// ALREADY_EXISTS. Network failures never grant access.
-// Projections contain no contacts or download URLs. Recruiters see only authorized
-// ACTIVE/RECRUITERS profiles and READY documents of ACTIVE resumes; owners may see
-// archived profiles and their upload attempts. Recheck access for each cursor page.
-// page_size=0 means 20; no total is promised. Cursors bind to actor and query;
-// resume lists sort by (created_at,id) DESC, versions by ordinal DESC,
-// candidate discovery by (created_at,id) DESC and continue after the last checked row.
 type CandidateQueryServiceServer interface {
 	GetMyProfile(context.Context, *GetMyProfileRequest) (*GetMyProfileResponse, error)
 	GetCandidateProfile(context.Context, *GetCandidateProfileRequest) (*GetCandidateProfileResponse, error)

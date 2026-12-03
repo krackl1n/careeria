@@ -3,19 +3,21 @@ package candidateprofile
 import (
 	"context"
 
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/command"
+	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
 )
 
-func (s *Service) childChange(ctx context.Context, target command.Target, change func(context.Context) error) (int64, error) {
+func (s *Service) childChange(ctx context.Context, target dto.Target, change func(context.Context) error) (int64, error) {
 	var version int64
-	err := s.deps.Core.Transactions.Do(ctx, func(tx context.Context) error {
-		v, err := s.deps.Core.Guard(tx, target)
+	err := s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
+		v, err := s.guardProfile(txCtx, target)
 		if err != nil {
 			return err
 		}
-		if err := change(tx); err != nil {
+
+		if err := change(txCtx); err != nil {
 			return err
 		}
+
 		version = v
 		return nil
 	})

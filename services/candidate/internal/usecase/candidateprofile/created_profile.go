@@ -7,11 +7,13 @@ import (
 )
 
 func (s *Service) createdProfile(p *profile.Profile, actor uuid.UUID, stored, hash string) (*profile.Profile, error) {
-	if p.Snapshot().IdentityID != actor {
+	if p.IdentityID != actor {
 		return nil, domain.ErrNotFound
 	}
+
 	if stored != hash {
 		return nil, domain.ErrIdempotencyConflict
 	}
+
 	return p, nil
 }

@@ -13,9 +13,11 @@ func Actor(ctx context.Context) (uuid.UUID, error) {
 	if !ok {
 		return uuid.Nil, domain.ErrUnauthenticated
 	}
+
 	id, err := uuid.Parse(p.SubjectID)
 	if err != nil || id == uuid.Nil {
 		return uuid.Nil, domain.ErrUnauthenticated
 	}
+
 	return id, nil
 }

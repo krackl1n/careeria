@@ -3,43 +3,27 @@ package converter
 import (
 	"github.com/google/uuid"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
-	usecase "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancy"
+	"github.com/krackl1n/careeria/services/vacancy/internal/dto"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func ToUpdateDetailsInput(req *pb.UpdateVacancyDetailsRequest) (uuid.UUID, usecase.DetailsPatch, error) {
+func ToUpdateDetailsInput(req *pb.UpdateVacancyDetailsRequest) (uuid.UUID, dto.DetailsPatch, error) {
 	id, err := uuid.Parse(req.VacancyId)
 	if err != nil {
-		return uuid.Nil, usecase.DetailsPatch{}, status.Error(codes.InvalidArgument, "invalid vacancy id")
+		return uuid.Nil, dto.DetailsPatch{}, status.Error(codes.InvalidArgument, "invalid vacancy id")
 	}
-	if req.UpdateMask == nil || len(req.UpdateMask.Paths) == 0 {
-		return uuid.Nil, usecase.DetailsPatch{}, status.Error(codes.InvalidArgument, "update mask is required")
-	}
-	var patch usecase.DetailsPatch
-	seen := map[string]bool{}
+
+	var patch dto.DetailsPatch
 	for _, path := range req.UpdateMask.Paths {
-		if seen[path] {
-			return uuid.Nil, usecase.DetailsPatch{}, status.Error(codes.InvalidArgument, "duplicate update mask path")
-		}
-		seen[path] = true
 		switch path {
 		case "title":
-			if req.Title == nil {
-				return uuid.Nil, usecase.DetailsPatch{}, status.Error(codes.InvalidArgument, "title is required")
-			}
-			patch.Title.Set, patch.Title.Value = true, *req.Title
+			patch.Title.Set, patch.Title.Value = true, req.GetTitle()
 		case "description":
-			if req.Description == nil {
-				return uuid.Nil, usecase.DetailsPatch{}, status.Error(codes.InvalidArgument, "description is required")
-			}
-			patch.Description.Set, patch.Description.Value = true, *req.Description
+			patch.Description.Set, patch.Description.Value = true, req.GetDescription()
 		case "work_format":
-			if req.WorkFormat == nil {
-				return uuid.Nil, usecase.DetailsPatch{}, status.Error(codes.InvalidArgument, "work format is required")
-			}
 			patch.WorkFormat.Set = true
-			patch.WorkFormat.Value, err = workFormat(*req.WorkFormat)
+			patch.WorkFormat.Value, err = workFormat(req.GetWorkFormat())
 		case "location":
 			patch.Location.Set, patch.Location.Value = true, req.Location
 		case "required_experience":
@@ -52,12 +36,12 @@ func ToUpdateDetailsInput(req *pb.UpdateVacancyDetailsRequest) (uuid.UUID, useca
 		case "skills":
 			patch.Skills.Set = true
 			patch.Skills.Value, err = skills(req.Skills)
-		default:
-			return uuid.Nil, usecase.DetailsPatch{}, status.Error(codes.InvalidArgument, "unknown update mask path")
 		}
+
 		if err != nil {
-			return uuid.Nil, usecase.DetailsPatch{}, err
+			return uuid.Nil, dto.DetailsPatch{}, err
 		}
 	}
+
 	return id, patch, nil
 }

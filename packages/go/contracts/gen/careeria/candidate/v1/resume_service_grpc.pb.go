@@ -33,17 +33,6 @@ const (
 // ResumeServiceClient is the client API for ResumeService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-//
-// Identity is taken from trusted context. Access is checked for each request and page.
-// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
-// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
-// ALREADY_EXISTS. Network failures never grant access.
-// Upload bytes go directly to File Service storage. URLs are ephemeral and never persisted.
-// Begin uses a stable operation_id; retries reissue current upload instructions.
-// Complete only trusts File Service verification and binding, never client metadata.
-// Cancel works for archived owners too. SetPrimary with absent resume_id clears the choice;
-// when present both referenced versions are required. Delete clears primary atomically.
-// Async checking does not replace the current READY version. Cleanup is an internal worker.
 type ResumeServiceClient interface {
 	BeginResumeUpload(ctx context.Context, in *BeginResumeUploadRequest, opts ...grpc.CallOption) (*BeginResumeUploadResponse, error)
 	BeginResumeVersionUpload(ctx context.Context, in *BeginResumeVersionUploadRequest, opts ...grpc.CallOption) (*BeginResumeVersionUploadResponse, error)
@@ -157,17 +146,6 @@ func (c *resumeServiceClient) GetResumeDownloadURL(ctx context.Context, in *GetR
 // ResumeServiceServer is the server API for ResumeService service.
 // All implementations must embed UnimplementedResumeServiceServer
 // for forward compatibility.
-//
-// Identity is taken from trusted context. Access is checked for each request and page.
-// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
-// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
-// ALREADY_EXISTS. Network failures never grant access.
-// Upload bytes go directly to File Service storage. URLs are ephemeral and never persisted.
-// Begin uses a stable operation_id; retries reissue current upload instructions.
-// Complete only trusts File Service verification and binding, never client metadata.
-// Cancel works for archived owners too. SetPrimary with absent resume_id clears the choice;
-// when present both referenced versions are required. Delete clears primary atomically.
-// Async checking does not replace the current READY version. Cleanup is an internal worker.
 type ResumeServiceServer interface {
 	BeginResumeUpload(context.Context, *BeginResumeUploadRequest) (*BeginResumeUploadResponse, error)
 	BeginResumeVersionUpload(context.Context, *BeginResumeVersionUploadRequest) (*BeginResumeVersionUploadResponse, error)

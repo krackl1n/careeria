@@ -1,18 +1,14 @@
 package profile
 
-import (
-	"encoding/json"
+import domain "github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
 
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
-)
+func values(s domain.Profile) ([]any, error) {
+	labels := make([]string, len(s.Presentation.Links))
+	urls := make([]string, len(s.Presentation.Links))
+	for i, link := range s.Presentation.Links {
+		labels[i] = link.Label
+		urls[i] = link.URL
+	}
 
-func values(s domain.State) ([]any, error) {
-	collection, err := json.Marshal(s.Details.Links)
-	if err != nil {
-		return nil, err
-	}
-	if string(collection) == "null" {
-		collection = []byte("[]")
-	}
-	return []any{s.ID, s.IdentityID, s.Details.DisplayName, s.Details.Headline, s.Details.About, s.Details.Location, s.Details.Timezone, s.Lifecycle, s.SearchStatus, s.Visibility, s.ContactVisibility, s.Version, s.CreatedAt, s.UpdatedAt, collection}, nil
+	return []any{s.ID, s.IdentityID, s.Presentation.DisplayName, s.Presentation.Headline, s.Presentation.About, s.Presentation.Location, s.Presentation.Timezone, s.Lifecycle, s.SearchStatus, s.Visibility, s.ContactVisibility, s.Version, s.CreatedAt, s.UpdatedAt, labels, urls}, nil
 }

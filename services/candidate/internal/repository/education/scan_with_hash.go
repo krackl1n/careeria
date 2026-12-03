@@ -7,6 +7,19 @@ import (
 
 func scanWithHash(source pgx.Row, hash *string) (row, error) {
 	var m row
-	err := source.Scan(&m.State.ID, &m.State.CandidateID, &m.State.Details.Institution, &m.State.Details.Program, &m.State.Details.Degree, &m.State.Details.FieldOfStudy, &m.Start, &m.End, &m.State.Version, &m.State.CreatedAt, &m.State.UpdatedAt, hash)
+	err := source.Scan(
+		&m.ID,
+		&m.CandidateID,
+		&m.Institution,
+		&m.Program,
+		&m.Degree,
+		&m.FieldOfStudy,
+		&m.StartedOn,
+		&m.EndedOn,
+		&m.Version,
+		&m.CreatedAt,
+		&m.UpdatedAt,
+		hash,
+	)
 	return m, pgutil.Error("scan education request", err)
 }

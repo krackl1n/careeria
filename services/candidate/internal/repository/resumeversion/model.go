@@ -1,14 +1,26 @@
 package resumeversion
 
 import (
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type row struct {
-	State    domain.State
-	MIME     *string
-	Size     *int64
-	Checksum *string
+	ID               uuid.UUID
+	Version          int64
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	ResumeID         uuid.UUID
+	Ordinal          int32
+	OperationID      uuid.UUID
+	RequestHash      string
+	FileID           pgtype.UUID
+	Status           string
+	OriginalFilename string
+	MIME             pgtype.Text
+	Size             pgtype.Int8
+	Checksum         pgtype.Text
+	ReadyAt          *time.Time
 }
-
-const columns = `t.id,t.resume_id,t.ordinal,t.operation_id,t.request_hash,t.file_id,t.status,t.original_filename,t.verified_mime_type,t.verified_size_bytes,t.verified_checksum,t.ready_at,t.version,t.created_at,t.updated_at`

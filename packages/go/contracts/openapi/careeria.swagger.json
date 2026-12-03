@@ -3,6 +3,500 @@
     "application/json"
   ],
   "definitions": {
+    "CandidateProfileServiceAddEducationBody": {
+      "properties": {
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1EducationDetails"
+        },
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "CandidateProfileServiceAddExperienceBody": {
+      "properties": {
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1ExperienceDetails"
+        },
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "CandidateProfileServiceArchiveProfileBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "CandidateProfileServiceChangeJobSearchStatusBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "searchStatus": {
+          "enum": [
+            "JOB_SEARCH_STATUS_NOT_LOOKING",
+            "JOB_SEARCH_STATUS_OPEN_TO_WORK",
+            "JOB_SEARCH_STATUS_OPEN_TO_OFFERS"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CandidateProfileServiceChangeVisibilityBody": {
+      "properties": {
+        "contactVisibility": {
+          "enum": [
+            "CONTACT_VISIBILITY_HIDDEN",
+            "CONTACT_VISIBILITY_AUTHORIZED_RECRUITERS"
+          ],
+          "type": "string"
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "visibility": {
+          "enum": [
+            "PROFILE_VISIBILITY_PRIVATE",
+            "PROFILE_VISIBILITY_RECRUITERS"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "CandidateProfileServiceRestoreProfileBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "CandidateProfileServiceSetSkillsBody": {
+      "properties": {
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/definitions/v1CandidateSkill",
+            "type": "object"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "CandidateProfileServiceUpdateEducationBody": {
+      "properties": {
+        "details": {
+          "$ref": "#/definitions/v1EducationDetails"
+        },
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "CandidateProfileServiceUpdateExperienceBody": {
+      "properties": {
+        "details": {
+          "$ref": "#/definitions/v1ExperienceDetails"
+        },
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "CandidateProfileServiceUpdatePreferencesBody": {
+      "properties": {
+        "details": {
+          "$ref": "#/definitions/v1CareerPreferenceDetails"
+        },
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "CandidateProfileServiceUpdateProfileBody": {
+      "properties": {
+        "details": {
+          "$ref": "#/definitions/v1ProfileDetailsUpdate"
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "updateMask": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ResumeServiceActivateResumeVersionBody": {
+      "properties": {
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedResumeVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "resumeVersionId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ResumeServiceBeginResumeUploadBody": {
+      "properties": {
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "language": {
+          "maxLength": 35,
+          "minLength": 0,
+          "type": "string"
+        },
+        "operationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "originalFilename": {
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ResumeServiceBeginResumeVersionUploadBody": {
+      "properties": {
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "operationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "originalFilename": {
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ResumeServiceCancelResumeUploadBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "ResumeServiceCompleteResumeUploadBody": {
+      "properties": {
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "ResumeServiceRenameResumeBody": {
+      "properties": {
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ResumeServiceSetPrimaryResumeBody": {
+      "properties": {
+        "expectedDocumentVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedProfileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedResumeVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "resumeId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "VacancyServiceArchiveVacancyBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "VacancyServiceCloseVacancyBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "VacancyServiceCreateDraftVacancyBody": {
+      "properties": {
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1VacancyDetails"
+        }
+      },
+      "type": "object"
+    },
+    "VacancyServicePublishVacancyBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "VacancyServiceRestoreVacancyBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "VacancyServiceUpdateVacancyDetailsBody": {
+      "properties": {
+        "compensation": {
+          "$ref": "#/definitions/v1Compensation"
+        },
+        "description": {
+          "type": "string"
+        },
+        "employmentType": {
+          "type": "string"
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "location": {
+          "type": "string"
+        },
+        "requiredExperience": {
+          "type": "string"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/definitions/v1VacancySkill",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "title": {
+          "pattern": "[^[:space:]]",
+          "type": "string"
+        },
+        "updateMask": {
+          "type": "string"
+        },
+        "workFormat": {
+          "enum": [
+            "WORK_FORMAT_OFFICE",
+            "WORK_FORMAT_REMOTE",
+            "WORK_FORMAT_HYBRID"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "careeriaCandidateV1WorkFormat": {
+      "default": "WORK_FORMAT_UNSPECIFIED",
+      "enum": [
+        "WORK_FORMAT_UNSPECIFIED",
+        "WORK_FORMAT_OFFICE",
+        "WORK_FORMAT_REMOTE",
+        "WORK_FORMAT_HYBRID"
+      ],
+      "type": "string"
+    },
+    "careeriaVacancyV1WorkFormat": {
+      "default": "WORK_FORMAT_UNSPECIFIED",
+      "enum": [
+        "WORK_FORMAT_UNSPECIFIED",
+        "WORK_FORMAT_OFFICE",
+        "WORK_FORMAT_REMOTE",
+        "WORK_FORMAT_HYBRID"
+      ],
+      "type": "string"
+    },
     "protobufAny": {
       "additionalProperties": {},
       "properties": {
@@ -39,6 +533,28 @@
       },
       "type": "object"
     },
+    "typeDate": {
+      "description": "* A full date, with non-zero year, month, and day values.\n* A month and day, with a zero year (for example, an anniversary).\n* A year on its own, with a zero month and a zero day.\n* A year and month, with a zero day (for example, a credit card expiration\n  date).\n\nRelated types:\n\n* [google.type.TimeOfDay][google.type.TimeOfDay]\n* [google.type.DateTime][google.type.DateTime]\n* [google.protobuf.Timestamp][google.protobuf.Timestamp]",
+      "properties": {
+        "day": {
+          "description": "Day of a month. Must be from 1 to 31 and valid for the year and month, or 0\nto specify a year by itself or a year and month where the day isn't\nsignificant.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "month": {
+          "description": "Month of a year. Must be from 1 to 12, or 0 to specify a year without a\nmonth and day.",
+          "format": "int32",
+          "type": "integer"
+        },
+        "year": {
+          "description": "Year of the date. Must be from 1 to 9999, or 0 to specify a date without\na year.",
+          "format": "int32",
+          "type": "integer"
+        }
+      },
+      "title": "Represents a whole or partial calendar date, such as a birthday. The time of\nday and time zone are either specified elsewhere or are insignificant. The\ndate is relative to the Gregorian Calendar. This can represent one of the\nfollowing:",
+      "type": "object"
+    },
     "v1APIError": {
       "properties": {
         "code": {
@@ -62,6 +578,72 @@
         "code",
         "message"
       ],
+      "type": "object"
+    },
+    "v1ActivateResumeVersionResponse": {
+      "properties": {
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "resume": {
+          "$ref": "#/definitions/v1Resume"
+        }
+      },
+      "type": "object"
+    },
+    "v1AddEducationResponse": {
+      "properties": {
+        "education": {
+          "$ref": "#/definitions/v1Education"
+        },
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1AddExperienceResponse": {
+      "properties": {
+        "experience": {
+          "$ref": "#/definitions/v1WorkExperience"
+        },
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ArchiveProfileResponse": {
+      "properties": {
+        "profile": {
+          "$ref": "#/definitions/v1CandidateProfile"
+        }
+      },
+      "type": "object"
+    },
+    "v1ArchiveVacancyResponse": {
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/v1VacancyStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "vacancyId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
       "type": "object"
     },
     "v1AuthenticateWithPasswordRequest": {
@@ -259,6 +841,323 @@
       ],
       "type": "object"
     },
+    "v1BeginResumeUploadResponse": {
+      "properties": {
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "resume": {
+          "$ref": "#/definitions/v1Resume"
+        },
+        "resumeVersion": {
+          "$ref": "#/definitions/v1ResumeVersion"
+        },
+        "upload": {
+          "$ref": "#/definitions/v1UploadInstructions"
+        }
+      },
+      "type": "object"
+    },
+    "v1BeginResumeVersionUploadResponse": {
+      "properties": {
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "resume": {
+          "$ref": "#/definitions/v1Resume"
+        },
+        "resumeVersion": {
+          "$ref": "#/definitions/v1ResumeVersion"
+        },
+        "upload": {
+          "$ref": "#/definitions/v1UploadInstructions"
+        }
+      },
+      "type": "object"
+    },
+    "v1CancelResumeUploadResponse": {
+      "properties": {
+        "resumeVersion": {
+          "$ref": "#/definitions/v1ResumeVersion"
+        }
+      },
+      "type": "object"
+    },
+    "v1CandidateCard": {
+      "properties": {
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1ProfileDetails"
+        },
+        "preferences": {
+          "$ref": "#/definitions/v1CareerPreferenceDetails"
+        },
+        "searchStatus": {
+          "$ref": "#/definitions/v1JobSearchStatus"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/definitions/v1CandidateSkill",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1CandidateDocument": {
+      "properties": {
+        "card": {
+          "$ref": "#/definitions/v1CandidateCard"
+        },
+        "educations": {
+          "items": {
+            "$ref": "#/definitions/v1Education",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "experiences": {
+          "items": {
+            "$ref": "#/definitions/v1WorkExperience",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1CandidateProfile": {
+      "properties": {
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "contactVisibility": {
+          "$ref": "#/definitions/v1ContactVisibility"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1ProfileDetails"
+        },
+        "identityId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/definitions/v1ProfileLifecycle"
+        },
+        "searchStatus": {
+          "$ref": "#/definitions/v1JobSearchStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "visibility": {
+          "$ref": "#/definitions/v1ProfileVisibility"
+        }
+      },
+      "type": "object"
+    },
+    "v1CandidateResumePreference": {
+      "properties": {
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "primaryResumeId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "v1CandidateSkill": {
+      "properties": {
+        "displayName": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "selfAssessedLevel": {
+          "enum": [
+            "SKILL_LEVEL_UNSPECIFIED",
+            "SKILL_LEVEL_BEGINNER",
+            "SKILL_LEVEL_INTERMEDIATE",
+            "SKILL_LEVEL_ADVANCED",
+            "SKILL_LEVEL_EXPERT"
+          ],
+          "type": "string"
+        },
+        "skillKey": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CandidateSkillSet": {
+      "properties": {
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/definitions/v1CandidateSkill",
+            "type": "object"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "v1CareerPreferenceDetails": {
+      "properties": {
+        "compensation": {
+          "$ref": "#/definitions/v1CompensationExpectation"
+        },
+        "desiredRoles": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "employmentTypes": {
+          "items": {
+            "enum": [
+              "EMPLOYMENT_TYPE_FULL_TIME",
+              "EMPLOYMENT_TYPE_PART_TIME",
+              "EMPLOYMENT_TYPE_CONTRACT",
+              "EMPLOYMENT_TYPE_INTERNSHIP"
+            ],
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "preferredLocations": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "seniorityLevels": {
+          "items": {
+            "enum": [
+              "SENIORITY_LEVEL_INTERN",
+              "SENIORITY_LEVEL_JUNIOR",
+              "SENIORITY_LEVEL_MIDDLE",
+              "SENIORITY_LEVEL_SENIOR",
+              "SENIORITY_LEVEL_LEAD"
+            ],
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "willingToRelocate": {
+          "type": "boolean"
+        },
+        "workFormats": {
+          "items": {
+            "enum": [
+              "WORK_FORMAT_OFFICE",
+              "WORK_FORMAT_REMOTE",
+              "WORK_FORMAT_HYBRID"
+            ],
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "type": "object"
+    },
+    "v1CareerPreferences": {
+      "properties": {
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1CareerPreferenceDetails"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "v1ChangeJobSearchStatusResponse": {
+      "properties": {
+        "profile": {
+          "$ref": "#/definitions/v1CandidateProfile"
+        }
+      },
+      "type": "object"
+    },
+    "v1ChangeVisibilityResponse": {
+      "properties": {
+        "profile": {
+          "$ref": "#/definitions/v1CandidateProfile"
+        }
+      },
+      "type": "object"
+    },
     "v1ChooseAuthenticationMethodStep": {
       "properties": {
         "availableMethods": {
@@ -272,6 +1171,154 @@
           "minItems": 1,
           "type": "array",
           "uniqueItems": true
+        }
+      },
+      "type": "object"
+    },
+    "v1CloseVacancyResponse": {
+      "properties": {
+        "closedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1VacancyStatus"
+        },
+        "vacancyId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "v1CompanyVacancy": {
+      "properties": {
+        "authorId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "card": {
+          "$ref": "#/definitions/v1VacancyCard"
+        },
+        "closedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "firstPublishedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "VACANCY_STATUS_DRAFT",
+            "VACANCY_STATUS_PUBLISHED",
+            "VACANCY_STATUS_ARCHIVED",
+            "VACANCY_STATUS_CLOSED"
+          ],
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "v1Compensation": {
+      "properties": {
+        "bonus": {
+          "type": "string"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        "maximum": {
+          "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
+          "type": "string"
+        },
+        "minimum": {
+          "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
+          "type": "string"
+        },
+        "period": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "taxBasis": {
+          "enum": [
+            "TAX_BASIS_UNSPECIFIED",
+            "TAX_BASIS_GROSS",
+            "TAX_BASIS_NET"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CompensationExpectation": {
+      "properties": {
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        "maximum": {
+          "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
+          "type": "string"
+        },
+        "minimum": {
+          "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
+          "type": "string"
+        },
+        "period": {
+          "enum": [
+            "COMPENSATION_PERIOD_UNSPECIFIED",
+            "COMPENSATION_PERIOD_HOUR",
+            "COMPENSATION_PERIOD_MONTH",
+            "COMPENSATION_PERIOD_YEAR"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CompensationPeriod": {
+      "default": "COMPENSATION_PERIOD_UNSPECIFIED",
+      "enum": [
+        "COMPENSATION_PERIOD_UNSPECIFIED",
+        "COMPENSATION_PERIOD_HOUR",
+        "COMPENSATION_PERIOD_MONTH",
+        "COMPENSATION_PERIOD_YEAR"
+      ],
+      "type": "string"
+    },
+    "v1CompleteResumeUploadResponse": {
+      "properties": {
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "resume": {
+          "$ref": "#/definitions/v1Resume"
+        },
+        "resumeVersion": {
+          "$ref": "#/definitions/v1ResumeVersion"
         }
       },
       "type": "object"
@@ -292,6 +1339,15 @@
         }
       },
       "type": "object"
+    },
+    "v1ContactVisibility": {
+      "default": "CONTACT_VISIBILITY_UNSPECIFIED",
+      "enum": [
+        "CONTACT_VISIBILITY_UNSPECIFIED",
+        "CONTACT_VISIBILITY_HIDDEN",
+        "CONTACT_VISIBILITY_AUTHORIZED_RECRUITERS"
+      ],
+      "type": "string"
     },
     "v1ContinueAuthorizationRequest": {
       "description": "Завершает аутентифицированную authorization transaction.",
@@ -320,20 +1376,59 @@
       ],
       "type": "object"
     },
-    "v1CreatePublicOAuthClientResponse": {
+    "v1CreateDraftVacancyResponse": {
       "properties": {
-        "oauthClient": {
-          "$ref": "#/definitions/v1OAuthClient",
-          "readOnly": true
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1VacancyStatus"
+        },
+        "vacancyId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
         }
       },
       "type": "object"
     },
-    "v1CreateSigningKeyResponse": {
+    "v1CreateProfileRequest": {
       "properties": {
-        "signingKey": {
-          "$ref": "#/definitions/v1SigningKey",
-          "readOnly": true
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1ProfileDetails"
+        }
+      },
+      "type": "object"
+    },
+    "v1CreateProfileResponse": {
+      "properties": {
+        "profile": {
+          "$ref": "#/definitions/v1CandidateProfile"
+        }
+      },
+      "type": "object"
+    },
+    "v1DeleteResumeResponse": {
+      "properties": {
+        "preference": {
+          "$ref": "#/definitions/v1CandidateResumePreference"
+        },
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "resume": {
+          "$ref": "#/definitions/v1Resume"
         }
       },
       "type": "object"
@@ -363,6 +1458,67 @@
       ],
       "type": "object"
     },
+    "v1Education": {
+      "properties": {
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1EducationDetails"
+        },
+        "educationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "v1EducationDetails": {
+      "properties": {
+        "degree": {
+          "maxLength": 200,
+          "minLength": 0,
+          "type": "string"
+        },
+        "endedOn": {
+          "$ref": "#/definitions/typeDate"
+        },
+        "fieldOfStudy": {
+          "maxLength": 300,
+          "minLength": 0,
+          "type": "string"
+        },
+        "institution": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        "program": {
+          "maxLength": 300,
+          "minLength": 0,
+          "type": "string"
+        },
+        "startedOn": {
+          "$ref": "#/definitions/typeDate"
+        }
+      },
+      "type": "object"
+    },
     "v1EmailVerificationStep": {
       "properties": {
         "challengeExpiresAt": {
@@ -380,6 +1536,17 @@
         "challengeExpiresAt"
       ],
       "type": "object"
+    },
+    "v1EmploymentType": {
+      "default": "EMPLOYMENT_TYPE_UNSPECIFIED",
+      "enum": [
+        "EMPLOYMENT_TYPE_UNSPECIFIED",
+        "EMPLOYMENT_TYPE_FULL_TIME",
+        "EMPLOYMENT_TYPE_PART_TIME",
+        "EMPLOYMENT_TYPE_CONTRACT",
+        "EMPLOYMENT_TYPE_INTERNSHIP"
+      ],
+      "type": "string"
     },
     "v1ErrorDetails": {
       "properties": {
@@ -517,6 +1684,36 @@
       ],
       "type": "object"
     },
+    "v1ExperienceDetails": {
+      "properties": {
+        "companyId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "companyName": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 10000,
+          "minLength": 0,
+          "type": "string"
+        },
+        "endedOn": {
+          "$ref": "#/definitions/typeDate"
+        },
+        "startedOn": {
+          "$ref": "#/definitions/typeDate"
+        },
+        "title": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1FieldViolation": {
       "properties": {
         "code": {
@@ -568,6 +1765,14 @@
       },
       "type": "object"
     },
+    "v1GetCandidateProfileResponse": {
+      "properties": {
+        "profile": {
+          "$ref": "#/definitions/v1CandidateDocument"
+        }
+      },
+      "type": "object"
+    },
     "v1GetIdentitySessionResponse": {
       "properties": {
         "session": {
@@ -589,6 +1794,14 @@
           "maxItems": 32,
           "minItems": 1,
           "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetMyProfileResponse": {
+      "properties": {
+        "profile": {
+          "$ref": "#/definitions/v1MyProfile"
         }
       },
       "type": "object"
@@ -748,6 +1961,29 @@
       ],
       "type": "object"
     },
+    "v1GetResumeDownloadURLResponse": {
+      "properties": {
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetResumeResponse": {
+      "properties": {
+        "activeVersion": {
+          "$ref": "#/definitions/v1ResumeVersion"
+        },
+        "resume": {
+          "$ref": "#/definitions/v1Resume"
+        }
+      },
+      "type": "object"
+    },
     "v1GetUserInfoResponse": {
       "description": "Поддерживаемые claims UserInfo для текущей identity.",
       "properties": {
@@ -799,6 +2035,14 @@
       "required": [
         "sub"
       ],
+      "type": "object"
+    },
+    "v1GetVacancyByIDResponse": {
+      "properties": {
+        "vacancy": {
+          "$ref": "#/definitions/v1Vacancy"
+        }
+      },
       "type": "object"
     },
     "v1GrantAuthorizationConsentRequest": {
@@ -1033,6 +2277,76 @@
       ],
       "type": "object"
     },
+    "v1JobSearchStatus": {
+      "default": "JOB_SEARCH_STATUS_UNSPECIFIED",
+      "enum": [
+        "JOB_SEARCH_STATUS_UNSPECIFIED",
+        "JOB_SEARCH_STATUS_NOT_LOOKING",
+        "JOB_SEARCH_STATUS_OPEN_TO_WORK",
+        "JOB_SEARCH_STATUS_OPEN_TO_OFFERS"
+      ],
+      "type": "string"
+    },
+    "v1ListCompanyVacanciesResponse": {
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "vacancies": {
+          "items": {
+            "$ref": "#/definitions/v1Vacancy",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListDiscoverableCandidatesResponse": {
+      "properties": {
+        "candidates": {
+          "items": {
+            "$ref": "#/definitions/v1CandidateCard",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListResumeVersionsResponse": {
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "resumeVersions": {
+          "items": {
+            "$ref": "#/definitions/v1ResumeVersion",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListResumesResponse": {
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "resumes": {
+          "items": {
+            "$ref": "#/definitions/v1Resume",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "v1LogoutIdentitySessionResponse": {
       "type": "object"
     },
@@ -1078,53 +2392,33 @@
       ],
       "type": "object"
     },
-    "v1OAuthClient": {
+    "v1MyProfile": {
       "properties": {
-        "clientId": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "createdAt": {
-          "format": "date-time",
-          "readOnly": true,
-          "type": "string"
-        },
-        "description": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "id": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "name": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "redirectUris": {
+        "educations": {
           "items": {
-            "type": "string"
+            "$ref": "#/definitions/v1Education",
+            "type": "object"
           },
           "type": "array"
         },
-        "refreshTokensEnabled": {
-          "readOnly": true,
-          "type": "boolean"
-        },
-        "requirePkce": {
-          "readOnly": true,
-          "type": "boolean"
-        },
-        "scopes": {
+        "experiences": {
           "items": {
-            "type": "string"
+            "$ref": "#/definitions/v1WorkExperience",
+            "type": "object"
           },
           "type": "array"
         },
-        "updatedAt": {
-          "format": "date-time",
-          "readOnly": true,
-          "type": "string"
+        "preferences": {
+          "$ref": "#/definitions/v1CareerPreferences"
+        },
+        "profile": {
+          "$ref": "#/definitions/v1CandidateProfile"
+        },
+        "resumePreference": {
+          "$ref": "#/definitions/v1CandidateResumePreference"
+        },
+        "skills": {
+          "$ref": "#/definitions/v1CandidateSkillSet"
         }
       },
       "type": "object"
@@ -1197,6 +2491,137 @@
         "maskedPhoneNumber",
         "challengeExpiresAt"
       ],
+      "type": "object"
+    },
+    "v1ProfileDetails": {
+      "properties": {
+        "about": {
+          "maxLength": 10000,
+          "minLength": 0,
+          "type": "string"
+        },
+        "displayName": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "headline": {
+          "maxLength": 300,
+          "minLength": 0,
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/definitions/v1ProfileLink",
+            "type": "object"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "location": {
+          "maxLength": 300,
+          "minLength": 0,
+          "type": "string"
+        },
+        "timezone": {
+          "maxLength": 100,
+          "minLength": 0,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ProfileDetailsUpdate": {
+      "properties": {
+        "about": {
+          "maxLength": 10000,
+          "minLength": 0,
+          "type": "string"
+        },
+        "displayName": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "headline": {
+          "maxLength": 300,
+          "minLength": 0,
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/definitions/v1ProfileLink",
+            "type": "object"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "location": {
+          "maxLength": 300,
+          "minLength": 0,
+          "type": "string"
+        },
+        "timezone": {
+          "maxLength": 100,
+          "minLength": 0,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ProfileLifecycle": {
+      "default": "PROFILE_LIFECYCLE_UNSPECIFIED",
+      "enum": [
+        "PROFILE_LIFECYCLE_UNSPECIFIED",
+        "PROFILE_LIFECYCLE_ACTIVE",
+        "PROFILE_LIFECYCLE_ARCHIVED"
+      ],
+      "type": "string"
+    },
+    "v1ProfileLink": {
+      "properties": {
+        "label": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "maxLength": 2048,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ProfileVisibility": {
+      "default": "PROFILE_VISIBILITY_UNSPECIFIED",
+      "enum": [
+        "PROFILE_VISIBILITY_UNSPECIFIED",
+        "PROFILE_VISIBILITY_PRIVATE",
+        "PROFILE_VISIBILITY_RECRUITERS"
+      ],
+      "type": "string"
+    },
+    "v1PublishVacancyResponse": {
+      "properties": {
+        "publishedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1VacancyStatus"
+        },
+        "vacancyId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
       "type": "object"
     },
     "v1RegisterIdentityRequest": {
@@ -1275,6 +2700,188 @@
       ],
       "type": "object"
     },
+    "v1RemoveEducationResponse": {
+      "properties": {
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1RemoveExperienceResponse": {
+      "properties": {
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1RenameResumeResponse": {
+      "properties": {
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "resume": {
+          "$ref": "#/definitions/v1Resume"
+        }
+      },
+      "type": "object"
+    },
+    "v1RestoreProfileResponse": {
+      "properties": {
+        "profile": {
+          "$ref": "#/definitions/v1CandidateProfile"
+        }
+      },
+      "type": "object"
+    },
+    "v1RestoreVacancyResponse": {
+      "properties": {
+        "publishedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1VacancyStatus"
+        },
+        "vacancyId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "v1Resume": {
+      "properties": {
+        "activeVersionId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "language": {
+          "maxLength": 35,
+          "minLength": 0,
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/definitions/v1ResumeLifecycle"
+        },
+        "resumeId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "v1ResumeLifecycle": {
+      "default": "RESUME_LIFECYCLE_UNSPECIFIED",
+      "enum": [
+        "RESUME_LIFECYCLE_UNSPECIFIED",
+        "RESUME_LIFECYCLE_ACTIVE",
+        "RESUME_LIFECYCLE_DELETED"
+      ],
+      "type": "string"
+    },
+    "v1ResumeVersion": {
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fileId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "operationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "ordinal": {
+          "exclusiveMinimum": true,
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "originalFilename": {
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string"
+        },
+        "readyAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "resumeId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "resumeVersionId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1ResumeVersionStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "verifiedMetadata": {
+          "$ref": "#/definitions/v1VerifiedFileMetadata"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "v1ResumeVersionStatus": {
+      "default": "RESUME_VERSION_STATUS_UNSPECIFIED",
+      "enum": [
+        "RESUME_VERSION_STATUS_UNSPECIFIED",
+        "RESUME_VERSION_STATUS_UPLOADING",
+        "RESUME_VERSION_STATUS_CHECKING",
+        "RESUME_VERSION_STATUS_READY",
+        "RESUME_VERSION_STATUS_REJECTED",
+        "RESUME_VERSION_STATUS_EXPIRED",
+        "RESUME_VERSION_STATUS_CANCELLED"
+      ],
+      "type": "string"
+    },
     "v1RevokeTokenRequest": {
       "description": "Отзыв access token или refresh token.",
       "properties": {
@@ -1305,45 +2912,52 @@
     "v1RevokeTokenResponse": {
       "type": "object"
     },
-    "v1SigningKey": {
+    "v1SeniorityLevel": {
+      "default": "SENIORITY_LEVEL_UNSPECIFIED",
+      "enum": [
+        "SENIORITY_LEVEL_UNSPECIFIED",
+        "SENIORITY_LEVEL_INTERN",
+        "SENIORITY_LEVEL_JUNIOR",
+        "SENIORITY_LEVEL_MIDDLE",
+        "SENIORITY_LEVEL_SENIOR",
+        "SENIORITY_LEVEL_LEAD"
+      ],
+      "type": "string"
+    },
+    "v1SetPrimaryResumeResponse": {
       "properties": {
-        "activatedAt": {
-          "format": "date-time",
-          "readOnly": true,
-          "type": "string"
+        "preference": {
+          "$ref": "#/definitions/v1CandidateResumePreference"
         },
-        "algorithm": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "createdAt": {
-          "format": "date-time",
-          "readOnly": true,
-          "type": "string"
-        },
-        "id": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "keyId": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "notBefore": {
-          "format": "date-time",
-          "readOnly": true,
-          "type": "string"
-        },
-        "publicJwk": {
-          "readOnly": true,
-          "type": "string"
-        },
-        "status": {
-          "readOnly": true,
+        "profileVersion": {
+          "format": "int64",
           "type": "string"
         }
       },
       "type": "object"
+    },
+    "v1SetSkillsResponse": {
+      "properties": {
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "skills": {
+          "$ref": "#/definitions/v1CandidateSkillSet"
+        }
+      },
+      "type": "object"
+    },
+    "v1SkillLevel": {
+      "default": "SKILL_LEVEL_UNSPECIFIED",
+      "enum": [
+        "SKILL_LEVEL_UNSPECIFIED",
+        "SKILL_LEVEL_BEGINNER",
+        "SKILL_LEVEL_INTERMEDIATE",
+        "SKILL_LEVEL_ADVANCED",
+        "SKILL_LEVEL_EXPERT"
+      ],
+      "type": "string"
     },
     "v1SkipMFAEnrollmentRequest": {
       "properties": {
@@ -1366,6 +2980,233 @@
       "required": [
         "context"
       ],
+      "type": "object"
+    },
+    "v1TaxBasis": {
+      "default": "TAX_BASIS_UNSPECIFIED",
+      "enum": [
+        "TAX_BASIS_UNSPECIFIED",
+        "TAX_BASIS_GROSS",
+        "TAX_BASIS_NET"
+      ],
+      "type": "string"
+    },
+    "v1UpdateEducationResponse": {
+      "properties": {
+        "education": {
+          "$ref": "#/definitions/v1Education"
+        },
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1UpdateExperienceResponse": {
+      "properties": {
+        "experience": {
+          "$ref": "#/definitions/v1WorkExperience"
+        },
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1UpdatePreferencesResponse": {
+      "properties": {
+        "preferences": {
+          "$ref": "#/definitions/v1CareerPreferences"
+        },
+        "profileVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1UpdateProfileResponse": {
+      "properties": {
+        "profile": {
+          "$ref": "#/definitions/v1CandidateProfile"
+        }
+      },
+      "type": "object"
+    },
+    "v1UpdateVacancyDetailsResponse": {
+      "properties": {
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "vacancyId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "type": "object"
+    },
+    "v1UploadInstructions": {
+      "properties": {
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "method": {
+          "type": "string"
+        },
+        "url": {
+          "format": "uri",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1Vacancy": {
+      "properties": {
+        "companyVacancy": {
+          "$ref": "#/definitions/v1CompanyVacancy"
+        },
+        "publicVacancy": {
+          "$ref": "#/definitions/v1VacancyCard"
+        }
+      },
+      "type": "object",
+      "x-oneof": [
+        {
+          "fields": [
+            "publicVacancy",
+            "companyVacancy"
+          ],
+          "required": true
+        }
+      ]
+    },
+    "v1VacancyCard": {
+      "properties": {
+        "companyId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1VacancyDetails"
+        },
+        "publishedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "vacancyId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1VacancyDetails": {
+      "properties": {
+        "compensation": {
+          "$ref": "#/definitions/v1Compensation"
+        },
+        "description": {
+          "type": "string"
+        },
+        "employmentType": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "requiredExperience": {
+          "type": "string"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/definitions/v1VacancySkill",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "title": {
+          "pattern": "[^[:space:]]",
+          "type": "string"
+        },
+        "workFormat": {
+          "enum": [
+            "WORK_FORMAT_OFFICE",
+            "WORK_FORMAT_REMOTE",
+            "WORK_FORMAT_HYBRID"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1VacancySkill": {
+      "properties": {
+        "displayName": {
+          "pattern": "[^[:space:]]",
+          "type": "string"
+        },
+        "skillKey": {
+          "pattern": "[^[:space:]]",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1VacancyStatus": {
+      "default": "VACANCY_STATUS_UNSPECIFIED",
+      "enum": [
+        "VACANCY_STATUS_UNSPECIFIED",
+        "VACANCY_STATUS_DRAFT",
+        "VACANCY_STATUS_PUBLISHED",
+        "VACANCY_STATUS_ARCHIVED",
+        "VACANCY_STATUS_CLOSED"
+      ],
+      "type": "string"
+    },
+    "v1VacancyView": {
+      "default": "VACANCY_VIEW_UNSPECIFIED",
+      "enum": [
+        "VACANCY_VIEW_UNSPECIFIED",
+        "VACANCY_VIEW_PUBLIC",
+        "VACANCY_VIEW_COMPANY"
+      ],
+      "type": "string"
+    },
+    "v1VerifiedFileMetadata": {
+      "properties": {
+        "checksum": {
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        },
+        "mimeType": {
+          "maxLength": 255,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sizeBytes": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
       "type": "object"
     },
     "v1VerifyEmailRequest": {
@@ -1422,6 +3263,36 @@
       "required": [
         "context"
       ],
+      "type": "object"
+    },
+    "v1WorkExperience": {
+      "properties": {
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1ExperienceDetails"
+        },
+        "experienceId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
       "type": "object"
     }
   },
@@ -1714,6 +3585,1164 @@
         ]
       }
     },
+    "/api/v1/candidates": {
+      "get": {
+        "description": "Найти доступных кандидатов.",
+        "operationId": "ListDiscoverableCandidates",
+        "parameters": [
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 0,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "maxLength": 4096,
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListDiscoverableCandidatesResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Найти доступных кандидатов",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      },
+      "post": {
+        "description": "Создать профиль кандидата.",
+        "operationId": "CreateProfile",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateProfileRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateProfileResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать профиль кандидата",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/me/profile": {
+      "get": {
+        "description": "Получить собственный профиль кандидата.",
+        "operationId": "GetMyProfile",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetMyProfileResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить собственный профиль кандидата",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}": {
+      "get": {
+        "description": "Получить разрешённое представление кандидата.",
+        "operationId": "GetCandidateProfile",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetCandidateProfileResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить разрешённое представление кандидата",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      },
+      "patch": {
+        "description": "Изменить профиль кандидата.",
+        "operationId": "UpdateProfile",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceUpdateProfileBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateProfileResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить профиль кандидата",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/archive": {
+      "post": {
+        "description": "Архивировать профиль кандидата.",
+        "operationId": "ArchiveProfile",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceArchiveProfileBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ArchiveProfileResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Архивировать профиль кандидата",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/educations": {
+      "post": {
+        "description": "Добавить образование.",
+        "operationId": "AddEducation",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceAddEducationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AddEducationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Добавить образование",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/educations/{educationId}": {
+      "delete": {
+        "description": "Удалить запись образования.",
+        "operationId": "RemoveEducation",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "educationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "expectedProfileVersion",
+            "required": false,
+            "type": "string",
+            "x-exclusive-minimum": true,
+            "x-minimum": 0
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "expectedVersion",
+            "required": false,
+            "type": "string",
+            "x-exclusive-minimum": true,
+            "x-minimum": 0
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RemoveEducationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Удалить запись образования",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      },
+      "put": {
+        "description": "Изменить запись образования.",
+        "operationId": "UpdateEducation",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "educationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceUpdateEducationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateEducationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить запись образования",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/experiences": {
+      "post": {
+        "description": "Добавить опыт работы.",
+        "operationId": "AddExperience",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceAddExperienceBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AddExperienceResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Добавить опыт работы",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/experiences/{experienceId}": {
+      "delete": {
+        "description": "Удалить запись опыта работы.",
+        "operationId": "RemoveExperience",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "experienceId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "expectedProfileVersion",
+            "required": false,
+            "type": "string",
+            "x-exclusive-minimum": true,
+            "x-minimum": 0
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "expectedVersion",
+            "required": false,
+            "type": "string",
+            "x-exclusive-minimum": true,
+            "x-minimum": 0
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RemoveExperienceResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Удалить запись опыта работы",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      },
+      "put": {
+        "description": "Изменить запись опыта работы.",
+        "operationId": "UpdateExperience",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "experienceId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceUpdateExperienceBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateExperienceResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить запись опыта работы",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/preferences": {
+      "put": {
+        "description": "Изменить карьерные предпочтения.",
+        "operationId": "UpdatePreferences",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceUpdatePreferencesBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdatePreferencesResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить карьерные предпочтения",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/primary-resume": {
+      "put": {
+        "description": "Выбрать или сбросить основное резюме.",
+        "operationId": "SetPrimaryResume",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ResumeServiceSetPrimaryResumeBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SetPrimaryResumeResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Выбрать или сбросить основное резюме",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/restore": {
+      "post": {
+        "description": "Восстановить профиль кандидата.",
+        "operationId": "RestoreProfile",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceRestoreProfileBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RestoreProfileResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Восстановить профиль кандидата",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/resume-versions/{resumeVersionId}/cancel": {
+      "post": {
+        "description": "Отменить загрузку версии резюме.",
+        "operationId": "CancelResumeUpload",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "resumeVersionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ResumeServiceCancelResumeUploadBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CancelResumeUploadResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отменить загрузку версии резюме",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/resume-versions/{resumeVersionId}/complete": {
+      "post": {
+        "description": "Подтвердить загрузку версии резюме.",
+        "operationId": "CompleteResumeUpload",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "resumeVersionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ResumeServiceCompleteResumeUploadBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CompleteResumeUploadResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Подтвердить загрузку версии резюме",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/resumes": {
+      "get": {
+        "description": "Получить список резюме кандидата.",
+        "operationId": "ListResumes",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 0,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "maxLength": 4096,
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListResumesResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить список резюме кандидата",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/resumes/uploads": {
+      "post": {
+        "description": "Начать загрузку резюме.",
+        "operationId": "BeginResumeUpload",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ResumeServiceBeginResumeUploadBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BeginResumeUploadResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Начать загрузку резюме",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/resumes/{resumeId}": {
+      "delete": {
+        "description": "Удалить резюме.",
+        "operationId": "DeleteResume",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "resumeId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "expectedProfileVersion",
+            "required": false,
+            "type": "string",
+            "x-exclusive-minimum": true,
+            "x-minimum": 0
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "expectedVersion",
+            "required": false,
+            "type": "string",
+            "x-exclusive-minimum": true,
+            "x-minimum": 0
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "expectedPreferenceVersion",
+            "required": false,
+            "type": "string",
+            "x-exclusive-minimum": true,
+            "x-minimum": 0
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteResumeResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Удалить резюме",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      },
+      "patch": {
+        "description": "Переименовать резюме.",
+        "operationId": "RenameResume",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "resumeId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ResumeServiceRenameResumeBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RenameResumeResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Переименовать резюме",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/resumes/{resumeId}/active-version": {
+      "put": {
+        "description": "Выбрать текущую версию резюме.",
+        "operationId": "ActivateResumeVersion",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "resumeId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ResumeServiceActivateResumeVersionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ActivateResumeVersionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Выбрать текущую версию резюме",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/resumes/{resumeId}/versions/uploads": {
+      "post": {
+        "description": "Начать загрузку новой версии резюме.",
+        "operationId": "BeginResumeVersionUpload",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "resumeId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ResumeServiceBeginResumeVersionUploadBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BeginResumeVersionUploadResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Начать загрузку новой версии резюме",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/search-status": {
+      "put": {
+        "description": "Изменить статус поиска работы.",
+        "operationId": "ChangeJobSearchStatus",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceChangeJobSearchStatusBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ChangeJobSearchStatusResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить статус поиска работы",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/skills": {
+      "put": {
+        "description": "Заменить навыки кандидата.",
+        "operationId": "SetSkills",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceSetSkillsBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SetSkillsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Заменить навыки кандидата",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/candidates/{candidateId}/visibility": {
+      "put": {
+        "description": "Изменить видимость профиля и контактов.",
+        "operationId": "ChangeVisibility",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "candidateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CandidateProfileServiceChangeVisibilityBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ChangeVisibilityResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить видимость профиля и контактов",
+        "tags": [
+          "Candidate Profiles"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/vacancies": {
+      "get": {
+        "description": "Получить вакансии компании.",
+        "operationId": "ListCompanyVacancies",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "default": "VACANCY_VIEW_UNSPECIFIED",
+            "enum": [
+              "VACANCY_VIEW_UNSPECIFIED",
+              "VACANCY_VIEW_PUBLIC",
+              "VACANCY_VIEW_COMPANY"
+            ],
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 0,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListCompanyVacanciesResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "security": [],
+        "summary": "Получить вакансии компании",
+        "tags": [
+          "Vacancies"
+        ]
+      },
+      "post": {
+        "description": "Создать черновик вакансии.",
+        "operationId": "CreateDraftVacancy",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/VacancyServiceCreateDraftVacancyBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateDraftVacancyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать черновик вакансии",
+        "tags": [
+          "Vacancies"
+        ]
+      }
+    },
     "/api/v1/registration": {
       "post": {
         "description": "Создаёт pending identity, профиль, пароль и verification challenge. Возвращает AuthenticationContext той же authorization transaction. Verification token передаётся только через выбранный канал и никогда не возвращается в API.",
@@ -1744,6 +4773,112 @@
         "summary": "Создать identity в authorization flow",
         "tags": [
           "Authentication UI"
+        ]
+      }
+    },
+    "/api/v1/resume-versions/{resumeVersionId}/download-url": {
+      "get": {
+        "description": "Получить ссылку для скачивания резюме.",
+        "operationId": "GetResumeDownloadURL",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "resumeVersionId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetResumeDownloadURLResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить ссылку для скачивания резюме",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      }
+    },
+    "/api/v1/resumes/{resumeId}": {
+      "get": {
+        "description": "Получить резюме.",
+        "operationId": "GetResume",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "resumeId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetResumeResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить резюме",
+        "tags": [
+          "Candidate Resumes"
+        ]
+      }
+    },
+    "/api/v1/resumes/{resumeId}/versions": {
+      "get": {
+        "description": "Получить версии резюме.",
+        "operationId": "ListResumeVersions",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "resumeId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 0,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "maxLength": 4096,
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListResumeVersionsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить версии резюме",
+        "tags": [
+          "Candidate Resumes"
         ]
       }
     },
@@ -1784,6 +4919,237 @@
         "summary": "Завершить текущую identity-сессию",
         "tags": [
           "Identity session"
+        ]
+      }
+    },
+    "/api/v1/vacancies/{vacancyId}": {
+      "get": {
+        "description": "Получить вакансию.",
+        "operationId": "GetVacancyByID",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "vacancyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "default": "VACANCY_VIEW_UNSPECIFIED",
+            "enum": [
+              "VACANCY_VIEW_UNSPECIFIED",
+              "VACANCY_VIEW_PUBLIC",
+              "VACANCY_VIEW_COMPANY"
+            ],
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetVacancyByIDResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "security": [],
+        "summary": "Получить вакансию",
+        "tags": [
+          "Vacancies"
+        ]
+      },
+      "patch": {
+        "description": "Изменить содержание вакансии.",
+        "operationId": "UpdateVacancyDetails",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "vacancyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/VacancyServiceUpdateVacancyDetailsBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateVacancyDetailsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить содержание вакансии",
+        "tags": [
+          "Vacancies"
+        ]
+      }
+    },
+    "/api/v1/vacancies/{vacancyId}/archive": {
+      "post": {
+        "description": "Архивировать вакансию.",
+        "operationId": "ArchiveVacancy",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "vacancyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/VacancyServiceArchiveVacancyBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ArchiveVacancyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Архивировать вакансию",
+        "tags": [
+          "Vacancies"
+        ]
+      }
+    },
+    "/api/v1/vacancies/{vacancyId}/close": {
+      "post": {
+        "description": "Закрыть вакансию.",
+        "operationId": "CloseVacancy",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "vacancyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/VacancyServiceCloseVacancyBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CloseVacancyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Закрыть вакансию",
+        "tags": [
+          "Vacancies"
+        ]
+      }
+    },
+    "/api/v1/vacancies/{vacancyId}/publish": {
+      "post": {
+        "description": "Опубликовать вакансию.",
+        "operationId": "PublishVacancy",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "vacancyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/VacancyServicePublishVacancyBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublishVacancyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Опубликовать вакансию",
+        "tags": [
+          "Vacancies"
+        ]
+      }
+    },
+    "/api/v1/vacancies/{vacancyId}/restore": {
+      "post": {
+        "description": "Восстановить публикацию вакансии.",
+        "operationId": "RestoreVacancy",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "vacancyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/VacancyServiceRestoreVacancyBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RestoreVacancyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Восстановить публикацию вакансии",
+        "tags": [
+          "Vacancies"
         ]
       }
     },
@@ -2173,6 +5539,18 @@
     {
       "description": "Самостоятельная регистрация identity и запуск подтверждения контакта.",
       "name": "Registration"
+    },
+    {
+      "description": "Профили кандидатов, опыт работы, образование, навыки и предпочтения.",
+      "name": "Candidate Profiles"
+    },
+    {
+      "description": "Загрузка резюме, управление версиями и получение ссылок на скачивание.",
+      "name": "Candidate Resumes"
+    },
+    {
+      "description": "Вакансии компаний и управление их жизненным циклом.",
+      "name": "Vacancies"
     }
   ]
 }

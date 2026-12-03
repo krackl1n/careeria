@@ -1,18 +1,16 @@
 package skillset
 
-import (
-	"encoding/json"
+import domain "github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
 
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
-)
+func values(s domain.SkillSet) ([]any, error) {
+	keys := make([]string, len(s.Skills))
+	names := make([]string, len(s.Skills))
+	levels := make([]string, len(s.Skills))
+	for i, skill := range s.Skills {
+		keys[i] = skill.Key
+		names[i] = skill.DisplayName
+		levels[i] = skill.SelfAssessedLevel
+	}
 
-func values(s domain.State) ([]any, error) {
-	collection, err := json.Marshal(s.Skills)
-	if err != nil {
-		return nil, err
-	}
-	if string(collection) == "null" {
-		collection = []byte("[]")
-	}
-	return []any{s.CandidateID, s.Version, s.CreatedAt, s.UpdatedAt, collection}, nil
+	return []any{s.CandidateID, s.Version, s.CreatedAt, s.UpdatedAt, keys, names, levels}, nil
 }

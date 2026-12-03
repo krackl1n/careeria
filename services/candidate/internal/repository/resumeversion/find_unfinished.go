@@ -9,16 +9,41 @@ import (
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-// FindUnfinished is a bounded reconciliation batch, including archived owners.
-// Network reconciliation happens after rows are released, then CAS rechecks state.
+const findUnfinishedQuery = `
+SELECT t.id,
+       t.resume_id,
+       t.ordinal,
+       t.operation_id,
+       t.request_hash,
+       t.file_id,
+       t.status,
+       t.original_filename,
+       t.verified_mime_type,
+       t.verified_size_bytes,
+       t.verified_checksum,
+       t.ready_at,
+       t.version,
+       t.created_at,
+       t.updated_at
+FROM public.resume_versions t
+WHERE t.status IN ('UPLOADING',
+                   'CHECKING')
+    AND t.updated_at <= $1
+ORDER BY t.updated_at,
+         t.id
+LIMIT $2
+`
+
 func (r *PostgresRepository) FindUnfinished(ctx context.Context, before time.Time, limit int) ([]*domain.Version, error) {
 	if before.IsZero() || limit < 1 || limit > 100 {
 		return nil, errorsdomain.ErrInvalid
 	}
-	rows, err := r.client.Executor(ctx).Query(ctx, "SELECT "+columns+" FROM public.resume_versions t WHERE t.status IN ('UPLOADING','CHECKING') AND t.updated_at<=$1 ORDER BY t.updated_at,t.id LIMIT $2", before, limit)
+
+	rows, err := r.client.Executor(ctx).Query(ctx, findUnfinishedQuery, before, limit)
 	if err != nil {
 		return nil, pgutil.Error("find unfinished uploads", err)
 	}
+
 	defer rows.Close()
 	result := []*domain.Version{}
 	for rows.Next() {
@@ -26,11 +51,14 @@ func (r *PostgresRepository) FindUnfinished(ctx context.Context, before time.Tim
 		if err != nil {
 			return nil, err
 		}
+
 		entity, err := toDomain(m)
 		if err != nil {
 			return nil, err
 		}
+
 		result = append(result, entity)
 	}
+
 	return result, pgutil.Error("find unfinished uploads", rows.Err())
 }

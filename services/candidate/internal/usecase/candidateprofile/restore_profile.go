@@ -3,10 +3,11 @@ package candidateprofile
 import (
 	"context"
 
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/command"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	events "github.com/krackl1n/careeria/services/candidate/internal/event"
 )
 
-func (s *Service) RestoreProfile(ctx context.Context, in command.Target) (*profile.Profile, error) {
-	return s.changeProfile(ctx, in, "CandidateProfileRestored", func(p *profile.Profile) error { return p.Restore(in.ExpectedProfileVersion, s.deps.Core.Now()) })
+func (s *Service) RestoreProfile(ctx context.Context, in dto.Target) (*profile.Profile, error) {
+	return s.changeProfile(ctx, in, events.NewCandidateProfileRestored, func(p *profile.Profile) error { return p.Reactivate(s.now()) })
 }

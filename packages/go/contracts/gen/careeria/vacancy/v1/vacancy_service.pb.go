@@ -8,7 +8,9 @@ package vacancyv1
 
 import (
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
+	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
+	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -26,12 +28,10 @@ const (
 )
 
 type CreateDraftVacancyRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// UUID операции. Повтор с тем же содержимым восстанавливает результат создания.
-	// Другой запрос с тем же ключом возвращает ALREADY_EXISTS. Автор берётся из контекста.
-	CreateRequestId string          `protobuf:"bytes,1,opt,name=create_request_id,json=createRequestId,proto3" json:"create_request_id,omitempty"`
-	CompanyId       string          `protobuf:"bytes,2,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
-	Details         *VacancyDetails `protobuf:"bytes,3,opt,name=details,proto3" json:"details,omitempty"`
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	CreateRequestId string                 `protobuf:"bytes,1,opt,name=create_request_id,json=createRequestId,proto3" json:"create_request_id,omitempty"`
+	CompanyId       string                 `protobuf:"bytes,2,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	Details         *VacancyDetails        `protobuf:"bytes,3,opt,name=details,proto3" json:"details,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -156,14 +156,9 @@ func (x *CreateDraftVacancyResponse) GetCreatedAt() *timestamppb.Timestamp {
 }
 
 type UpdateVacancyDetailsRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	VacancyId       string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
-	ExpectedVersion int64                  `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
-	// Непустая маска изменяемых полей этого сообщения (title … skills).
-	// Допустимы только имена целых полей. Поля вне маски сохраняются.
-	// В маске отсутствие необязательного поля очищает его. Поля title, description и work_format
-	// требуют значения. Для очистки описания передаётся пустая строка.
-	// compensation и skills заменяются целиком. Пустой список удаляет все навыки.
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	VacancyId          string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
+	ExpectedVersion    int64                  `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
 	UpdateMask         *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	Title              *string                `protobuf:"bytes,4,opt,name=title,proto3,oneof" json:"title,omitempty"`
 	Description        *string                `protobuf:"bytes,5,opt,name=description,proto3,oneof" json:"description,omitempty"`
@@ -344,7 +339,6 @@ func (x *UpdateVacancyDetailsResponse) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// DRAFT → PUBLISHED.
 type PublishVacancyRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	VacancyId       string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
@@ -465,7 +459,6 @@ func (x *PublishVacancyResponse) GetPublishedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// PUBLISHED → ARCHIVED.
 type ArchiveVacancyRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	VacancyId       string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
@@ -586,7 +579,6 @@ func (x *ArchiveVacancyResponse) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// ARCHIVED → PUBLISHED.
 type RestoreVacancyRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	VacancyId       string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
@@ -707,7 +699,6 @@ func (x *RestoreVacancyResponse) GetPublishedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// PUBLISHED → CLOSED.
 type CloseVacancyRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	VacancyId       string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
@@ -832,7 +823,7 @@ var File_careeria_vacancy_v1_vacancy_service_proto protoreflect.FileDescriptor
 
 const file_careeria_vacancy_v1_vacancy_service_proto_rawDesc = "" +
 	"\n" +
-	")careeria/vacancy/v1/vacancy_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17validate/validate.proto\"\xc3\x01\n" +
+	")careeria/vacancy/v1/vacancy_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xc3\x01\n" +
 	"\x19CreateDraftVacancyRequest\x124\n" +
 	"\x11create_request_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12'\n" +
 	"\n" +
@@ -914,14 +905,20 @@ const file_careeria_vacancy_v1_vacancy_service_proto_rawDesc = "" +
 	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
 	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12!\n" +
 	"\aversion\x18\x03 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\aversion\x127\n" +
-	"\tclosed_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bclosedAt2\xcf\x05\n" +
-	"\x0eVacancyService\x12{\n" +
-	"\x12CreateDraftVacancy\x12..careeria.vacancy.v1.CreateDraftVacancyRequest\x1a/.careeria.vacancy.v1.CreateDraftVacancyResponse\"\x04\x88\xb5\x18\x01\x12\x81\x01\n" +
-	"\x14UpdateVacancyDetails\x120.careeria.vacancy.v1.UpdateVacancyDetailsRequest\x1a1.careeria.vacancy.v1.UpdateVacancyDetailsResponse\"\x04\x88\xb5\x18\x01\x12o\n" +
-	"\x0ePublishVacancy\x12*.careeria.vacancy.v1.PublishVacancyRequest\x1a+.careeria.vacancy.v1.PublishVacancyResponse\"\x04\x88\xb5\x18\x01\x12o\n" +
-	"\x0eArchiveVacancy\x12*.careeria.vacancy.v1.ArchiveVacancyRequest\x1a+.careeria.vacancy.v1.ArchiveVacancyResponse\"\x04\x88\xb5\x18\x01\x12o\n" +
-	"\x0eRestoreVacancy\x12*.careeria.vacancy.v1.RestoreVacancyRequest\x1a+.careeria.vacancy.v1.RestoreVacancyResponse\"\x04\x88\xb5\x18\x01\x12i\n" +
-	"\fCloseVacancy\x12(.careeria.vacancy.v1.CloseVacancyRequest\x1a).careeria.vacancy.v1.CloseVacancyResponse\"\x04\x88\xb5\x18\x01BJZHgithub.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1b\x06proto3"
+	"\tclosed_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bclosedAt2\xff\r\n" +
+	"\x0eVacancyService\x12\xb7\x02\n" +
+	"\x12CreateDraftVacancy\x12..careeria.vacancy.v1.CreateDraftVacancyRequest\x1a/.careeria.vacancy.v1.CreateDraftVacancyResponse\"\xbf\x01\x92A\x84\x01\n" +
+	"\tVacancies\x120Создать черновик вакансии\x1a1Создать черновик вакансии.*\x12CreateDraftVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02-:\x01*\"(/api/v1/companies/{company_id}/vacancies\x12\xc1\x02\n" +
+	"\x14UpdateVacancyDetails\x120.careeria.vacancy.v1.UpdateVacancyDetailsRequest\x1a1.careeria.vacancy.v1.UpdateVacancyDetailsResponse\"\xc3\x01\x92A\x92\x01\n" +
+	"\tVacancies\x126Изменить содержание вакансии\x1a7Изменить содержание вакансии.*\x14UpdateVacancyDetails\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02#:\x01*2\x1e/api/v1/vacancies/{vacancy_id}\x12\x96\x02\n" +
+	"\x0ePublishVacancy\x12*.careeria.vacancy.v1.PublishVacancyRequest\x1a+.careeria.vacancy.v1.PublishVacancyResponse\"\xaa\x01\x92Ar\n" +
+	"\tVacancies\x12)Опубликовать вакансию\x1a*Опубликовать вакансию.*\x0ePublishVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+:\x01*\"&/api/v1/vacancies/{vacancy_id}/publish\x12\x96\x02\n" +
+	"\x0eArchiveVacancy\x12*.careeria.vacancy.v1.ArchiveVacancyRequest\x1a+.careeria.vacancy.v1.ArchiveVacancyResponse\"\xaa\x01\x92Ar\n" +
+	"\tVacancies\x12)Архивировать вакансию\x1a*Архивировать вакансию.*\x0eArchiveVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+:\x01*\"&/api/v1/vacancies/{vacancy_id}/archive\x12\xc1\x02\n" +
+	"\x0eRestoreVacancy\x12*.careeria.vacancy.v1.RestoreVacancyRequest\x1a+.careeria.vacancy.v1.RestoreVacancyResponse\"\xd5\x01\x92A\x9c\x01\n" +
+	"\tVacancies\x12>Восстановить публикацию вакансии\x1a?Восстановить публикацию вакансии.*\x0eRestoreVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+:\x01*\"&/api/v1/vacancies/{vacancy_id}/restore\x12\xf8\x01\n" +
+	"\fCloseVacancy\x12(.careeria.vacancy.v1.CloseVacancyRequest\x1a).careeria.vacancy.v1.CloseVacancyResponse\"\x92\x01\x92A\\\n" +
+	"\tVacancies\x12\x1fЗакрыть вакансию\x1a Закрыть вакансию.*\fCloseVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02):\x01*\"$/api/v1/vacancies/{vacancy_id}/closeBJZHgithub.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1b\x06proto3"
 
 var (
 	file_careeria_vacancy_v1_vacancy_service_proto_rawDescOnce sync.Once

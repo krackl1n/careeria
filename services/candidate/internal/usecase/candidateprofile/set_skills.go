@@ -3,32 +3,36 @@ package candidateprofile
 import (
 	"context"
 
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/command"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
+	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	events "github.com/krackl1n/careeria/services/candidate/internal/event"
 )
 
-func (s *Service) SetSkills(ctx context.Context, in command.SetSkills) (command.SkillsResult, error) {
-	if len(in.Skills) > s.limits.Skills {
-		return command.SkillsResult{}, domain.ErrInvalid
-	}
+func (s *Service) SetSkills(ctx context.Context, in dto.SetSkills) (dto.SkillsResult, error) {
 	var result *skillset.SkillSet
-	version, err := s.childChange(ctx, in.Target, func(tx context.Context) error {
-		entity, err := s.deps.Skills.Get(tx, in.CandidateID)
+	version, err := s.childChange(ctx, in.Target, func(txCtx context.Context) error {
+		entity, err := s.deps.Skills.Get(txCtx, in.CandidateID)
 		if err != nil {
 			return err
 		}
-		if err := entity.Replace(in.ExpectedVersion, in.Skills, s.deps.Core.Now()); err != nil {
+
+		if err := entity.SetSkills(in.Skills, s.now()); err != nil {
 			return err
 		}
-		if err := s.deps.Skills.Update(tx, entity, in.ExpectedVersion); err != nil {
+
+		if err := s.deps.Skills.Update(txCtx, entity, in.ExpectedVersion); err != nil {
 			return err
 		}
+
 		result = entity
-		return s.deps.Core.Event(tx, "CandidateSkillsChanged", "CandidateSkillSet", in.CandidateID, entity.Snapshot().Version)
+		return s.recordEvent(txCtx, events.NewCandidateSkillsChanged, in.CandidateID, entity.Version)
 	})
 	if err != nil {
-		return command.SkillsResult{}, err
+		return dto.SkillsResult{}, err
 	}
-	return command.SkillsResult{Skills: result, ProfileVersion: version}, nil
+
+	return dto.SkillsResult{
+		Skills:         result,
+		ProfileVersion: version,
+	}, nil
 }

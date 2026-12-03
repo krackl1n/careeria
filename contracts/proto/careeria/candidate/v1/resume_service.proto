@@ -3,48 +3,123 @@ package careeria.candidate.v1;
 
 import "authentication/policy/v1/policy.proto";
 import "careeria/candidate/v1/candidate.proto";
+import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
 import "validate/validate.proto";
 
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1";
-
-// Identity is taken from trusted context. Access is checked for each request and page.
-// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
-// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
-// ALREADY_EXISTS. Network failures never grant access.
-// Upload bytes go directly to File Service storage. URLs are ephemeral and never persisted.
-// Begin uses a stable operation_id; retries reissue current upload instructions.
-// Complete only trusts File Service verification and binding, never client metadata.
-// Cancel works for archived owners too. SetPrimary with absent resume_id clears the choice;
-// when present both referenced versions are required. Delete clears primary atomically.
-// Async checking does not replace the current READY version. Cleanup is an internal worker.
 service ResumeService {
   rpc BeginResumeUpload(BeginResumeUploadRequest) returns (BeginResumeUploadResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/resumes/uploads"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Начать загрузку резюме"
+      description: "Начать загрузку резюме."
+      operation_id: "BeginResumeUpload"
+    };
   }
   rpc BeginResumeVersionUpload(BeginResumeVersionUploadRequest) returns (BeginResumeVersionUploadResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/resumes/{resume_id}/versions/uploads"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Начать загрузку новой версии резюме"
+      description: "Начать загрузку новой версии резюме."
+      operation_id: "BeginResumeVersionUpload"
+    };
   }
   rpc CompleteResumeUpload(CompleteResumeUploadRequest) returns (CompleteResumeUploadResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/resume-versions/{resume_version_id}/complete"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Подтвердить загрузку версии резюме"
+      description: "Подтвердить загрузку версии резюме."
+      operation_id: "CompleteResumeUpload"
+    };
   }
   rpc CancelResumeUpload(CancelResumeUploadRequest) returns (CancelResumeUploadResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/candidates/{candidate_id}/resume-versions/{resume_version_id}/cancel"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Отменить загрузку версии резюме"
+      description: "Отменить загрузку версии резюме."
+      operation_id: "CancelResumeUpload"
+    };
   }
   rpc RenameResume(RenameResumeRequest) returns (RenameResumeResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      patch: "/api/v1/candidates/{candidate_id}/resumes/{resume_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Переименовать резюме"
+      description: "Переименовать резюме."
+      operation_id: "RenameResume"
+    };
   }
   rpc ActivateResumeVersion(ActivateResumeVersionRequest) returns (ActivateResumeVersionResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/resumes/{resume_id}/active-version"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Выбрать текущую версию резюме"
+      description: "Выбрать текущую версию резюме."
+      operation_id: "ActivateResumeVersion"
+    };
   }
   rpc SetPrimaryResume(SetPrimaryResumeRequest) returns (SetPrimaryResumeResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/candidates/{candidate_id}/primary-resume"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Выбрать или сбросить основное резюме"
+      description: "Выбрать или сбросить основное резюме."
+      operation_id: "SetPrimaryResume"
+    };
   }
   rpc DeleteResume(DeleteResumeRequest) returns (DeleteResumeResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {delete: "/api/v1/candidates/{candidate_id}/resumes/{resume_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Удалить резюме"
+      description: "Удалить резюме."
+      operation_id: "DeleteResume"
+    };
   }
   rpc GetResumeDownloadURL(GetResumeDownloadURLRequest) returns (GetResumeDownloadURLResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/resume-versions/{resume_version_id}/download-url"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Получить ссылку для скачивания резюме"
+      description: "Получить ссылку для скачивания резюме."
+      operation_id: "GetResumeDownloadURL"
+    };
   }
 }
 message BeginResumeUploadRequest {

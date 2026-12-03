@@ -7,6 +7,21 @@ import (
 
 func scan(source pgx.Row) (row, error) {
 	var m row
-	err := source.Scan(&m.State.CandidateID, &m.State.Details.DesiredRoles, &m.State.Details.SeniorityLevels, &m.State.Details.EmploymentTypes, &m.State.Details.WorkFormats, &m.State.Details.PreferredLocations, &m.State.Details.WillingToRelocate, &m.Minimum, &m.Maximum, &m.State.Details.Compensation.Currency, &m.State.Details.Compensation.Period, &m.State.Version, &m.State.CreatedAt, &m.State.UpdatedAt)
+	err := source.Scan(
+		&m.CandidateID,
+		&m.DesiredRoles,
+		&m.SeniorityLevels,
+		&m.EmploymentTypes,
+		&m.WorkFormats,
+		&m.PreferredLocations,
+		&m.WillingToRelocate,
+		&m.Minimum,
+		&m.Maximum,
+		&m.Currency,
+		&m.Period,
+		&m.Version,
+		&m.CreatedAt,
+		&m.UpdatedAt,
+	)
 	return m, pgutil.Error("scan preferences", err)
 }

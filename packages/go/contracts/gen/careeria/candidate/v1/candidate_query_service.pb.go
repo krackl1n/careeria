@@ -8,7 +8,9 @@ package candidatev1
 
 import (
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
+	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
+	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -619,7 +621,7 @@ var File_careeria_candidate_v1_candidate_query_service_proto protoreflect.FileDe
 
 const file_careeria_candidate_v1_candidate_query_service_proto_rawDesc = "" +
 	"\n" +
-	"3careeria/candidate/v1/candidate_query_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x17validate/validate.proto\"\x15\n" +
+	"3careeria/candidate/v1/candidate_query_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x15\n" +
 	"\x13GetMyProfileRequest\"R\n" +
 	"\x14GetMyProfileResponse\x12:\n" +
 	"\aprofile\x18\x01 \x01(\v2 .careeria.candidate.v1.MyProfileR\aprofile\"I\n" +
@@ -656,14 +658,20 @@ const file_careeria_candidate_v1_candidate_query_service_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tB\b\xfaB\x05r\x03\x18\x80 R\tpageToken\"\x93\x01\n" +
 	"\x1aListResumeVersionsResponse\x12M\n" +
 	"\x0fresume_versions\x18\x01 \x03(\v2$.careeria.candidate.v1.ResumeVersionR\x0eresumeVersions\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xf8\x05\n" +
-	"\x15CandidateQueryService\x12m\n" +
-	"\fGetMyProfile\x12*.careeria.candidate.v1.GetMyProfileRequest\x1a+.careeria.candidate.v1.GetMyProfileResponse\"\x04\x88\xb5\x18\x01\x12\x82\x01\n" +
-	"\x13GetCandidateProfile\x121.careeria.candidate.v1.GetCandidateProfileRequest\x1a2.careeria.candidate.v1.GetCandidateProfileResponse\"\x04\x88\xb5\x18\x01\x12\x97\x01\n" +
-	"\x1aListDiscoverableCandidates\x128.careeria.candidate.v1.ListDiscoverableCandidatesRequest\x1a9.careeria.candidate.v1.ListDiscoverableCandidatesResponse\"\x04\x88\xb5\x18\x01\x12d\n" +
-	"\tGetResume\x12'.careeria.candidate.v1.GetResumeRequest\x1a(.careeria.candidate.v1.GetResumeResponse\"\x04\x88\xb5\x18\x01\x12j\n" +
-	"\vListResumes\x12).careeria.candidate.v1.ListResumesRequest\x1a*.careeria.candidate.v1.ListResumesResponse\"\x04\x88\xb5\x18\x01\x12\x7f\n" +
-	"\x12ListResumeVersions\x120.careeria.candidate.v1.ListResumeVersionsRequest\x1a1.careeria.candidate.v1.ListResumeVersionsResponse\"\x04\x88\xb5\x18\x01BNZLgithub.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1b\x06proto3"
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xa7\x0f\n" +
+	"\x15CandidateQueryService\x12\xd0\x02\n" +
+	"\fGetMyProfile\x12*.careeria.candidate.v1.GetMyProfileRequest\x1a+.careeria.candidate.v1.GetMyProfileResponse\"\xe6\x01\x92A\xb9\x01\n" +
+	"\x12Candidate Profiles\x12IПолучить собственный профиль кандидата\x1aJПолучить собственный профиль кандидата.*\fGetMyProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1f\x12\x1d/api/v1/candidates/me/profile\x12\x88\x03\n" +
+	"\x13GetCandidateProfile\x121.careeria.candidate.v1.GetCandidateProfileRequest\x1a2.careeria.candidate.v1.GetCandidateProfileResponse\"\x89\x02\x92A\xd8\x01\n" +
+	"\x12Candidate Profiles\x12UПолучить разрешённое представление кандидата\x1aVПолучить разрешённое представление кандидата.*\x13GetCandidateProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02#\x12!/api/v1/candidates/{candidate_id}\x12\xcf\x02\n" +
+	"\x1aListDiscoverableCandidates\x128.careeria.candidate.v1.ListDiscoverableCandidatesRequest\x1a9.careeria.candidate.v1.ListDiscoverableCandidatesResponse\"\xbb\x01\x92A\x99\x01\n" +
+	"\x12Candidate Profiles\x122Найти доступных кандидатов\x1a3Найти доступных кандидатов.*\x1aListDiscoverableCandidates\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x14\x12\x12/api/v1/candidates\x12\xe8\x01\n" +
+	"\tGetResume\x12'.careeria.candidate.v1.GetResumeRequest\x1a(.careeria.candidate.v1.GetResumeResponse\"\x87\x01\x92A]\n" +
+	"\x11Candidate Resumes\x12\x1dПолучить резюме\x1a\x1eПолучить резюме.*\tGetResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/v1/resumes/{resume_id}\x12\xbf\x02\n" +
+	"\vListResumes\x12).careeria.candidate.v1.ListResumesRequest\x1a*.careeria.candidate.v1.ListResumesResponse\"\xd8\x01\x92A\x9f\x01\n" +
+	"\x11Candidate Resumes\x12=Получить список резюме кандидата\x1a>Получить список резюме кандидата.*\vListResumes\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02+\x12)/api/v1/candidates/{candidate_id}/resumes\x12\xb0\x02\n" +
+	"\x12ListResumeVersions\x120.careeria.candidate.v1.ListResumeVersionsRequest\x1a1.careeria.candidate.v1.ListResumeVersionsResponse\"\xb4\x01\x92A\x80\x01\n" +
+	"\x11Candidate Resumes\x12*Получить версии резюме\x1a+Получить версии резюме.*\x12ListResumeVersions\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02&\x12$/api/v1/resumes/{resume_id}/versionsBNZLgithub.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1b\x06proto3"
 
 var (
 	file_careeria_candidate_v1_candidate_query_service_proto_rawDescOnce sync.Once

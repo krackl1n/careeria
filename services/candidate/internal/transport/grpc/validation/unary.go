@@ -9,8 +9,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// Unary applies request-shape checks not expressible by generated PGV rules.
-// Generated UnaryValidation must run first. Business invariants stay in use cases.
 func Unary(ctx context.Context, req any, _ *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
 	switch r := req.(type) {
 	case *pb.UpdateProfileRequest:
@@ -26,5 +24,6 @@ func Unary(ctx context.Context, req any, _ *grpc.UnaryServerInfo, next grpc.Unar
 			return nil, status.Error(codes.InvalidArgument, "both referenced resume versions are required")
 		}
 	}
+
 	return next(ctx, req)
 }

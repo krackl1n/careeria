@@ -14,30 +14,55 @@ func ParseVacancyID(value string) (uuid.UUID, error) {
 	if err != nil {
 		return uuid.Nil, status.Error(codes.InvalidArgument, "invalid vacancy id")
 	}
+
 	return id, nil
 }
 
 func ToUpdateDetailsResponse(entity *domain.Vacancy) *pb.UpdateVacancyDetailsResponse {
-	state := entity.Snapshot()
-	return &pb.UpdateVacancyDetailsResponse{VacancyId: state.ID.String(), Version: state.Version, UpdatedAt: timestamppb.New(state.UpdatedAt)}
+	state := (*entity)
+	return &pb.UpdateVacancyDetailsResponse{
+		VacancyId: state.ID.String(),
+		Version:   state.Version,
+		UpdatedAt: timestamppb.New(state.UpdatedAt),
+	}
 }
 
 func ToPublishResponse(entity *domain.Vacancy) *pb.PublishVacancyResponse {
-	state := entity.Snapshot()
-	return &pb.PublishVacancyResponse{VacancyId: state.ID.String(), Status: statusValue(state.Status), Version: state.Version, PublishedAt: timestamppb.New(state.PublishedAt)}
+	state := (*entity)
+	return &pb.PublishVacancyResponse{
+		VacancyId:   state.ID.String(),
+		Status:      statusValue(state.Status),
+		Version:     state.Version,
+		PublishedAt: timestamppb.New(state.PublishedAt),
+	}
 }
 
 func ToArchiveResponse(entity *domain.Vacancy) *pb.ArchiveVacancyResponse {
-	state := entity.Snapshot()
-	return &pb.ArchiveVacancyResponse{VacancyId: state.ID.String(), Status: statusValue(state.Status), Version: state.Version, UpdatedAt: timestamppb.New(state.UpdatedAt)}
+	state := (*entity)
+	return &pb.ArchiveVacancyResponse{
+		VacancyId: state.ID.String(),
+		Status:    statusValue(state.Status),
+		Version:   state.Version,
+		UpdatedAt: timestamppb.New(state.UpdatedAt),
+	}
 }
 
 func ToRestoreResponse(entity *domain.Vacancy) *pb.RestoreVacancyResponse {
-	state := entity.Snapshot()
-	return &pb.RestoreVacancyResponse{VacancyId: state.ID.String(), Status: statusValue(state.Status), Version: state.Version, PublishedAt: timestamppb.New(state.PublishedAt)}
+	state := (*entity)
+	return &pb.RestoreVacancyResponse{
+		VacancyId:   state.ID.String(),
+		Status:      statusValue(state.Status),
+		Version:     state.Version,
+		PublishedAt: timestamppb.New(state.PublishedAt),
+	}
 }
 
 func ToCloseResponse(entity *domain.Vacancy) *pb.CloseVacancyResponse {
-	state := entity.Snapshot()
-	return &pb.CloseVacancyResponse{VacancyId: state.ID.String(), Status: statusValue(state.Status), Version: state.Version, ClosedAt: timestamppb.New(state.ClosedAt)}
+	state := (*entity)
+	return &pb.CloseVacancyResponse{
+		VacancyId: state.ID.String(),
+		Status:    statusValue(state.Status),
+		Version:   state.Version,
+		ClosedAt:  timestamppb.New(state.ClosedAt),
+	}
 }

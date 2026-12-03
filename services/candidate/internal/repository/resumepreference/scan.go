@@ -7,6 +7,12 @@ import (
 
 func scan(source pgx.Row) (row, error) {
 	var m row
-	err := source.Scan(&m.State.CandidateID, &m.State.PrimaryResumeID, &m.State.Version, &m.State.CreatedAt, &m.State.UpdatedAt)
+	err := source.Scan(
+		&m.CandidateID,
+		&m.PrimaryResumeID,
+		&m.Version,
+		&m.CreatedAt,
+		&m.UpdatedAt,
+	)
 	return m, pgutil.Error("scan resumepreference", err)
 }

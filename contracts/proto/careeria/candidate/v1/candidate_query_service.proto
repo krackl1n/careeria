@@ -3,38 +3,71 @@ package careeria.candidate.v1;
 
 import "authentication/policy/v1/policy.proto";
 import "careeria/candidate/v1/candidate.proto";
+import "google/api/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
 import "validate/validate.proto";
 
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1";
-
-// Identity is taken from trusted context. Access is checked for each request and page.
-// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
-// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
-// ALREADY_EXISTS. Network failures never grant access.
-// Projections contain no contacts or download URLs. Recruiters see only authorized
-// ACTIVE/RECRUITERS profiles and READY documents of ACTIVE resumes; owners may see
-// archived profiles and their upload attempts. Recheck access for each cursor page.
-// page_size=0 means 20; no total is promised. Cursors bind to actor and query;
-// resume lists sort by (created_at,id) DESC, versions by ordinal DESC,
-// candidate discovery by (created_at,id) DESC and continue after the last checked row.
 service CandidateQueryService {
   rpc GetMyProfile(GetMyProfileRequest) returns (GetMyProfileResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/candidates/me/profile"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Получить собственный профиль кандидата"
+      description: "Получить собственный профиль кандидата."
+      operation_id: "GetMyProfile"
+    };
   }
   rpc GetCandidateProfile(GetCandidateProfileRequest) returns (GetCandidateProfileResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/candidates/{candidate_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Получить разрешённое представление кандидата"
+      description: "Получить разрешённое представление кандидата."
+      operation_id: "GetCandidateProfile"
+    };
   }
   rpc ListDiscoverableCandidates(ListDiscoverableCandidatesRequest) returns (ListDiscoverableCandidatesResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/candidates"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Найти доступных кандидатов"
+      description: "Найти доступных кандидатов."
+      operation_id: "ListDiscoverableCandidates"
+    };
   }
   rpc GetResume(GetResumeRequest) returns (GetResumeResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/resumes/{resume_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Получить резюме"
+      description: "Получить резюме."
+      operation_id: "GetResume"
+    };
   }
   rpc ListResumes(ListResumesRequest) returns (ListResumesResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/candidates/{candidate_id}/resumes"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Получить список резюме кандидата"
+      description: "Получить список резюме кандидата."
+      operation_id: "ListResumes"
+    };
   }
   rpc ListResumeVersions(ListResumeVersionsRequest) returns (ListResumeVersionsResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/resumes/{resume_id}/versions"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Получить версии резюме"
+      description: "Получить версии резюме."
+      operation_id: "ListResumeVersions"
+    };
   }
 }
 message GetMyProfileRequest {}

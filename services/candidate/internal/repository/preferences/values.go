@@ -5,6 +5,6 @@ import (
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-func values(s domain.State) ([]any, error) {
-	return []any{s.CandidateID, pgutil.Strings(s.Details.DesiredRoles), pgutil.Strings(s.Details.SeniorityLevels), pgutil.Strings(s.Details.EmploymentTypes), pgutil.Strings(s.Details.WorkFormats), pgutil.Strings(s.Details.PreferredLocations), s.Details.WillingToRelocate, s.Details.Compensation.Minimum, s.Details.Compensation.Maximum, s.Details.Compensation.Currency, s.Details.Compensation.Period, s.Version, s.CreatedAt, s.UpdatedAt}, nil
+func values(s domain.Preferences) ([]any, error) {
+	return []any{s.CandidateID, pgutil.Strings(s.CareerPlan.DesiredRoles), pgutil.Strings(s.CareerPlan.SeniorityLevels), pgutil.Strings(s.CareerPlan.EmploymentTypes), pgutil.Strings(s.CareerPlan.WorkFormats), pgutil.Strings(s.CareerPlan.PreferredLocations), s.CareerPlan.WillingToRelocate, s.CareerPlan.Compensation.Minimum, s.CareerPlan.Compensation.Maximum, s.CareerPlan.Compensation.Currency, s.CareerPlan.Compensation.Period, s.Version, s.CreatedAt, s.UpdatedAt}, nil
 }

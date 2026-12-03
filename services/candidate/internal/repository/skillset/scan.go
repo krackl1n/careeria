@@ -7,6 +7,14 @@ import (
 
 func scan(source pgx.Row) (row, error) {
 	var m row
-	err := source.Scan(&m.State.CandidateID, &m.State.Version, &m.State.CreatedAt, &m.State.UpdatedAt, &m.Collection)
+	err := source.Scan(
+		&m.CandidateID,
+		&m.Version,
+		&m.CreatedAt,
+		&m.UpdatedAt,
+		&m.Keys,
+		&m.DisplayNames,
+		&m.Levels,
+	)
 	return m, pgutil.Error("scan skillset", err)
 }

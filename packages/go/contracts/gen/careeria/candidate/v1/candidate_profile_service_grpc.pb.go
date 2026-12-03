@@ -38,14 +38,6 @@ const (
 // CandidateProfileServiceClient is the client API for CandidateProfileService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-//
-// Identity is taken from trusted context. Access is checked for each request and page.
-// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
-// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
-// ALREADY_EXISTS. Network failures never grant access.
-// UpdateProfile masks only whole fields of ProfileDetails; included empty fields clear
-// their value, omitted fields are preserved. Other updates replace details entirely.
-// Child commands use their own expected_version and an ACTIVE profile CAS guard.
 type CandidateProfileServiceClient interface {
 	CreateProfile(ctx context.Context, in *CreateProfileRequest, opts ...grpc.CallOption) (*CreateProfileResponse, error)
 	UpdateProfile(ctx context.Context, in *UpdateProfileRequest, opts ...grpc.CallOption) (*UpdateProfileResponse, error)
@@ -214,14 +206,6 @@ func (c *candidateProfileServiceClient) UpdatePreferences(ctx context.Context, i
 // CandidateProfileServiceServer is the server API for CandidateProfileService service.
 // All implementations must embed UnimplementedCandidateProfileServiceServer
 // for forward compatibility.
-//
-// Identity is taken from trusted context. Access is checked for each request and page.
-// Hidden resources return NOT_FOUND. Version conflicts return ABORTED; invalid state
-// returns FAILED_PRECONDITION. Reusing an operation key with different input returns
-// ALREADY_EXISTS. Network failures never grant access.
-// UpdateProfile masks only whole fields of ProfileDetails; included empty fields clear
-// their value, omitted fields are preserved. Other updates replace details entirely.
-// Child commands use their own expected_version and an ACTIVE profile CAS guard.
 type CandidateProfileServiceServer interface {
 	CreateProfile(context.Context, *CreateProfileRequest) (*CreateProfileResponse, error)
 	UpdateProfile(context.Context, *UpdateProfileRequest) (*UpdateProfileResponse, error)

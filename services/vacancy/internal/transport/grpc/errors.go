@@ -20,9 +20,15 @@ func (ErrorResolver) Resolve(err error) (interceptor.ResolvedError, bool) {
 	case errors.Is(err, domain.ErrUnauthenticated):
 		code = codes.Unauthenticated
 	case errors.Is(err, domain.ErrPermissionDenied):
-		return interceptor.ResolvedError{Code: codes.PermissionDenied, Message: "permission denied"}, true
+		return interceptor.ResolvedError{
+			Code:    codes.PermissionDenied,
+			Message: "permission denied",
+		}, true
 	case errors.Is(err, domain.ErrAuthorizationUnavailable):
-		return interceptor.ResolvedError{Code: codes.Unavailable, Message: "authorization service unavailable"}, true
+		return interceptor.ResolvedError{
+			Code:    codes.Unavailable,
+			Message: "authorization service unavailable",
+		}, true
 	case errors.Is(err, domain.ErrNotFound):
 		code = codes.NotFound
 	case errors.Is(err, domain.ErrVersionConflict):
@@ -34,5 +40,9 @@ func (ErrorResolver) Resolve(err error) (interceptor.ResolvedError, bool) {
 	default:
 		return interceptor.ResolvedError{}, false
 	}
-	return interceptor.ResolvedError{Code: code, Message: err.Error()}, true
+
+	return interceptor.ResolvedError{
+		Code:    code,
+		Message: err.Error(),
+	}, true
 }

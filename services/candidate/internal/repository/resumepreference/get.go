@@ -7,10 +7,22 @@ import (
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resumepreference"
 )
 
+const getQuery = `
+SELECT t.candidate_id,
+       t.primary_resume_id,
+       t.version,
+       t.created_at,
+       t.updated_at
+FROM public.candidate_resume_preferences t
+WHERE t.candidate_id = $1
+`
+
 func (r *PostgresRepository) Get(ctx context.Context, id uuid.UUID) (*domain.Preference, error) {
-	m, err := scan(r.client.Executor(ctx).QueryRow(ctx, "SELECT "+columns+" FROM public.candidate_resume_preferences t WHERE t.candidate_id=$1", id))
+	source := r.client.Executor(ctx).QueryRow(ctx, getQuery, id)
+	m, err := scan(source)
 	if err != nil {
 		return nil, err
 	}
+
 	return toDomain(m)
 }

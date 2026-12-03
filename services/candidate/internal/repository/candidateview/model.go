@@ -1,5 +1,29 @@
 package candidateview
 
-import ()
+import (
+	"time"
 
-const cardSQL = `jsonb_build_object('CreatedAt',p.created_at,'CandidateID',p.id,'Details',jsonb_build_object('DisplayName',p.display_name,'Headline',p.headline,'About',p.about,'Location',p.location,'Timezone',p.timezone,'Links',COALESCE((SELECT jsonb_agg(jsonb_build_object('Label',label,'URL',url) ORDER BY position) FROM public.candidate_profile_links WHERE candidate_id=p.id),'[]'::jsonb)),'SearchStatus',p.search_status,'Skills',COALESCE((SELECT COALESCE((SELECT jsonb_agg(jsonb_build_object('Key',skill_key,'DisplayName',display_name,'SelfAssessedLevel',self_assessed_level) ORDER BY skill_key) FROM public.candidate_skills WHERE candidate_id=ss.candidate_id),'[]'::jsonb) FROM public.candidate_skill_sets ss WHERE ss.candidate_id=p.id),'[]'::jsonb),'Preferences',(SELECT jsonb_build_object('DesiredRoles',cp.desired_roles,'SeniorityLevels',cp.seniority_levels,'EmploymentTypes',cp.employment_types,'WorkFormats',cp.work_formats,'PreferredLocations',cp.preferred_locations,'WillingToRelocate',cp.willing_to_relocate,'Compensation',jsonb_build_object('Minimum',(cp.compensation_min*100)::bigint,'Maximum',(cp.compensation_max*100)::bigint,'Currency',cp.compensation_currency,'Period',cp.compensation_period)) FROM public.career_preferences cp WHERE cp.candidate_id=p.id))`
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+type cardRow struct {
+	CandidateID        uuid.UUID
+	CreatedAt          time.Time
+	DisplayName        string
+	Headline           string
+	About              string
+	Location           string
+	Timezone           string
+	SearchStatus       string
+	DesiredRoles       []string
+	SeniorityLevels    []string
+	EmploymentTypes    []string
+	WorkFormats        []string
+	PreferredLocations []string
+	WillingToRelocate  *bool
+	Minimum            pgtype.Int8
+	Maximum            pgtype.Int8
+	Currency           string
+	Period             string
+}

@@ -8,7 +8,9 @@ package candidatev1
 
 import (
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
+	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
+	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1196,7 +1198,7 @@ var File_careeria_candidate_v1_resume_service_proto protoreflect.FileDescriptor
 
 const file_careeria_candidate_v1_resume_service_proto_rawDesc = "" +
 	"\n" +
-	"*careeria/candidate/v1/resume_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17validate/validate.proto\"\xb9\x02\n" +
+	"*careeria/candidate/v1/resume_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xb9\x02\n" +
 	"\x18BeginResumeUploadRequest\x12+\n" +
 	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12A\n" +
 	"\x18expected_profile_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12+\n" +
@@ -1292,17 +1294,26 @@ const file_careeria_candidate_v1_resume_service_proto_rawDesc = "" +
 	"\x1cGetResumeDownloadURLResponse\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x129\n" +
 	"\n" +
-	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt2\x96\t\n" +
-	"\rResumeService\x12|\n" +
-	"\x11BeginResumeUpload\x12/.careeria.candidate.v1.BeginResumeUploadRequest\x1a0.careeria.candidate.v1.BeginResumeUploadResponse\"\x04\x88\xb5\x18\x01\x12\x91\x01\n" +
-	"\x18BeginResumeVersionUpload\x126.careeria.candidate.v1.BeginResumeVersionUploadRequest\x1a7.careeria.candidate.v1.BeginResumeVersionUploadResponse\"\x04\x88\xb5\x18\x01\x12\x85\x01\n" +
-	"\x14CompleteResumeUpload\x122.careeria.candidate.v1.CompleteResumeUploadRequest\x1a3.careeria.candidate.v1.CompleteResumeUploadResponse\"\x04\x88\xb5\x18\x01\x12\x7f\n" +
-	"\x12CancelResumeUpload\x120.careeria.candidate.v1.CancelResumeUploadRequest\x1a1.careeria.candidate.v1.CancelResumeUploadResponse\"\x04\x88\xb5\x18\x01\x12m\n" +
-	"\fRenameResume\x12*.careeria.candidate.v1.RenameResumeRequest\x1a+.careeria.candidate.v1.RenameResumeResponse\"\x04\x88\xb5\x18\x01\x12\x88\x01\n" +
-	"\x15ActivateResumeVersion\x123.careeria.candidate.v1.ActivateResumeVersionRequest\x1a4.careeria.candidate.v1.ActivateResumeVersionResponse\"\x04\x88\xb5\x18\x01\x12y\n" +
-	"\x10SetPrimaryResume\x12..careeria.candidate.v1.SetPrimaryResumeRequest\x1a/.careeria.candidate.v1.SetPrimaryResumeResponse\"\x04\x88\xb5\x18\x01\x12m\n" +
-	"\fDeleteResume\x12*.careeria.candidate.v1.DeleteResumeRequest\x1a+.careeria.candidate.v1.DeleteResumeResponse\"\x04\x88\xb5\x18\x01\x12\x85\x01\n" +
-	"\x14GetResumeDownloadURL\x122.careeria.candidate.v1.GetResumeDownloadURLRequest\x1a3.careeria.candidate.v1.GetResumeDownloadURLResponse\"\x04\x88\xb5\x18\x01BNZLgithub.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1b\x06proto3"
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt2\xa9\x19\n" +
+	"\rResumeService\x12\xbb\x02\n" +
+	"\x11BeginResumeUpload\x12/.careeria.candidate.v1.BeginResumeUploadRequest\x1a0.careeria.candidate.v1.BeginResumeUploadResponse\"\xc2\x01\x92A\x7f\n" +
+	"\x11Candidate Resumes\x12*Начать загрузку резюме\x1a+Начать загрузку резюме.*\x11BeginResumeUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x026:\x01*\"1/api/v1/candidates/{candidate_id}/resumes/uploads\x12\x9d\x03\n" +
+	"\x18BeginResumeVersionUpload\x126.careeria.candidate.v1.BeginResumeVersionUploadRequest\x1a7.careeria.candidate.v1.BeginResumeVersionUploadResponse\"\x8f\x02\x92A\xb6\x01\n" +
+	"\x11Candidate Resumes\x12BНачать загрузку новой версии резюме\x1aCНачать загрузку новой версии резюме.*\x18BeginResumeVersionUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02K:\x01*\"F/api/v1/candidates/{candidate_id}/resumes/{resume_id}/versions/uploads\x12\x93\x03\n" +
+	"\x14CompleteResumeUpload\x122.careeria.candidate.v1.CompleteResumeUploadRequest\x1a3.careeria.candidate.v1.CompleteResumeUploadResponse\"\x91\x02\x92A\xb0\x01\n" +
+	"\x11Candidate Resumes\x12AПодтвердить загрузку версии резюме\x1aBПодтвердить загрузку версии резюме.*\x14CompleteResumeUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02S:\x01*\"N/api/v1/candidates/{candidate_id}/resume-versions/{resume_version_id}/complete\x12\xfd\x02\n" +
+	"\x12CancelResumeUpload\x120.careeria.candidate.v1.CancelResumeUploadRequest\x1a1.careeria.candidate.v1.CancelResumeUploadResponse\"\x81\x02\x92A\xa2\x01\n" +
+	"\x11Candidate Resumes\x12;Отменить загрузку версии резюме\x1a<Отменить загрузку версии резюме.*\x12CancelResumeUpload\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02Q:\x01*\"L/api/v1/candidates/{candidate_id}/resume-versions/{resume_version_id}/cancel\x12\xa5\x02\n" +
+	"\fRenameResume\x12*.careeria.candidate.v1.RenameResumeRequest\x1a+.careeria.candidate.v1.RenameResumeResponse\"\xbb\x01\x92At\n" +
+	"\x11Candidate Resumes\x12'Переименовать резюме\x1a(Переименовать резюме.*\fRenameResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02::\x01*25/api/v1/candidates/{candidate_id}/resumes/{resume_id}\x12\xf9\x02\n" +
+	"\x15ActivateResumeVersion\x123.careeria.candidate.v1.ActivateResumeVersionRequest\x1a4.careeria.candidate.v1.ActivateResumeVersionResponse\"\xf4\x01\x92A\x9d\x01\n" +
+	"\x11Candidate Resumes\x127Выбрать текущую версию резюме\x1a8Выбрать текущую версию резюме.*\x15ActivateResumeVersion\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02I:\x01*\x1aD/api/v1/candidates/{candidate_id}/resumes/{resume_id}/active-version\x12\xeb\x02\n" +
+	"\x10SetPrimaryResume\x12..careeria.candidate.v1.SetPrimaryResumeRequest\x1a/.careeria.candidate.v1.SetPrimaryResumeResponse\"\xf5\x01\x92A\xb2\x01\n" +
+	"\x11Candidate Resumes\x12DВыбрать или сбросить основное резюме\x1aEВыбрать или сбросить основное резюме.*\x10SetPrimaryResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x025:\x01*\x1a0/api/v1/candidates/{candidate_id}/primary-resume\x12\x8a\x02\n" +
+	"\fDeleteResume\x12*.careeria.candidate.v1.DeleteResumeRequest\x1a+.careeria.candidate.v1.DeleteResumeResponse\"\xa0\x01\x92A\\\n" +
+	"\x11Candidate Resumes\x12\x1bУдалить резюме\x1a\x1cУдалить резюме.*\fDeleteResume\x88\xb5\x18\x01\x82\xd3\xe4\x93\x027*5/api/v1/candidates/{candidate_id}/resumes/{resume_id}\x12\x84\x03\n" +
+	"\x14GetResumeDownloadURL\x122.careeria.candidate.v1.GetResumeDownloadURLRequest\x1a3.careeria.candidate.v1.GetResumeDownloadURLResponse\"\x82\x02\x92A\xba\x01\n" +
+	"\x11Candidate Resumes\x12FПолучить ссылку для скачивания резюме\x1aGПолучить ссылку для скачивания резюме.*\x14GetResumeDownloadURL\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02:\x128/api/v1/resume-versions/{resume_version_id}/download-urlBNZLgithub.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1b\x06proto3"
 
 var (
 	file_careeria_candidate_v1_resume_service_proto_rawDescOnce sync.Once

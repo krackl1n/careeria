@@ -180,15 +180,13 @@ func (TaxBasis) EnumDescriptor() ([]byte, []int) {
 }
 
 type Compensation struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Суммы в единицах currency. Отсутствующая граница отличается от нуля.
-	// Если задана любая граница, обязательны currency и period. minimum <= maximum.
-	Minimum       *string  `protobuf:"bytes,1,opt,name=minimum,proto3,oneof" json:"minimum,omitempty"`
-	Maximum       *string  `protobuf:"bytes,2,opt,name=maximum,proto3,oneof" json:"maximum,omitempty"`
-	Currency      *string  `protobuf:"bytes,3,opt,name=currency,proto3,oneof" json:"currency,omitempty"`
-	Period        *string  `protobuf:"bytes,4,opt,name=period,proto3,oneof" json:"period,omitempty"`
-	TaxBasis      TaxBasis `protobuf:"varint,5,opt,name=tax_basis,json=taxBasis,proto3,enum=careeria.vacancy.v1.TaxBasis" json:"tax_basis,omitempty"`
-	Bonus         *string  `protobuf:"bytes,6,opt,name=bonus,proto3,oneof" json:"bonus,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Minimum       *string                `protobuf:"bytes,1,opt,name=minimum,proto3,oneof" json:"minimum,omitempty"`
+	Maximum       *string                `protobuf:"bytes,2,opt,name=maximum,proto3,oneof" json:"maximum,omitempty"`
+	Currency      *string                `protobuf:"bytes,3,opt,name=currency,proto3,oneof" json:"currency,omitempty"`
+	Period        *string                `protobuf:"bytes,4,opt,name=period,proto3,oneof" json:"period,omitempty"`
+	TaxBasis      TaxBasis               `protobuf:"varint,5,opt,name=tax_basis,json=taxBasis,proto3,enum=careeria.vacancy.v1.TaxBasis" json:"tax_basis,omitempty"`
+	Bonus         *string                `protobuf:"bytes,6,opt,name=bonus,proto3,oneof" json:"bonus,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -266,10 +264,9 @@ func (x *Compensation) GetBonus() string {
 }
 
 type VacancySkill struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Ключ навыка уникален в пределах вакансии.
-	SkillKey      string `protobuf:"bytes,1,opt,name=skill_key,json=skillKey,proto3" json:"skill_key,omitempty"`
-	DisplayName   string `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SkillKey      string                 `protobuf:"bytes,1,opt,name=skill_key,json=skillKey,proto3" json:"skill_key,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -318,7 +315,6 @@ func (x *VacancySkill) GetDisplayName() string {
 	return ""
 }
 
-// Содержание вакансии. Для черновика допустимы пустые описание и набор навыков.
 type VacancyDetails struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
 	Title              string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
@@ -420,11 +416,10 @@ func (x *VacancyDetails) GetSkills() []*VacancySkill {
 }
 
 type VacancyCard struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	VacancyId string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
-	CompanyId string                 `protobuf:"bytes,2,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
-	Details   *VacancyDetails        `protobuf:"bytes,3,opt,name=details,proto3" json:"details,omitempty"`
-	// Время последней публикации или восстановления. У черновика отсутствует.
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VacancyId     string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
+	CompanyId     string                 `protobuf:"bytes,2,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	Details       *VacancyDetails        `protobuf:"bytes,3,opt,name=details,proto3" json:"details,omitempty"`
 	PublishedAt   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=published_at,json=publishedAt,proto3" json:"published_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -488,7 +483,6 @@ func (x *VacancyCard) GetPublishedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// Представление для представителя компании с правом чтения вакансии.
 type CompanyVacancy struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Card             *VacancyCard           `protobuf:"bytes,1,opt,name=card,proto3" json:"card,omitempty"`
@@ -660,7 +654,6 @@ type isVacancy_Representation interface {
 }
 
 type Vacancy_PublicVacancy struct {
-	// Доступно только для PUBLISHED.
 	PublicVacancy *VacancyCard `protobuf:"bytes,1,opt,name=public_vacancy,json=publicVacancy,proto3,oneof"`
 }
 

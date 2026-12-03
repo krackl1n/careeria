@@ -6,68 +6,84 @@ import (
 
 	"github.com/google/uuid"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/command"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	"github.com/krackl1n/careeria/services/candidate/internal/usecase/support"
+	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	events "github.com/krackl1n/careeria/services/candidate/internal/event"
+	"github.com/krackl1n/careeria/services/candidate/internal/requesthash"
 )
 
-func (s *Service) BeginResumeVersionUpload(ctx context.Context, in command.BeginVersionUpload) (command.UploadResult, error) {
+func (s *Service) BeginResumeVersionUpload(ctx context.Context, in dto.BeginVersionUpload) (dto.UploadResult, error) {
 	if in.OperationID == uuid.Nil {
-		return command.UploadResult{}, domain.ErrInvalid
+		return dto.UploadResult{}, domain.ErrInvalid
 	}
+
 	if _, err := s.ownedResume(ctx, in.Target, in.ResumeID); err != nil {
-		return command.UploadResult{}, err
+		return dto.UploadResult{}, err
 	}
-	hash, err := support.Hash(struct {
-		Actor, Candidate, Resume uuid.UUID
-		Filename                 string
+
+	hash, err := requesthash.Hash(struct {
+		Actor     uuid.UUID
+		Candidate uuid.UUID
+		Resume    uuid.UUID
+		Filename  string
 	}{in.ActorID, in.CandidateID, in.ResumeID, in.OriginalFilename})
 	if err != nil {
-		return command.UploadResult{}, err
+		return dto.UploadResult{}, err
 	}
+
 	if v, err := s.deps.Versions.GetByOperation(ctx, in.OperationID); err == nil {
 		return s.retryBegin(ctx, in.Target, v, hash)
 	} else if !errors.Is(err, domain.ErrNotFound) {
-		return command.UploadResult{}, err
+		return dto.UploadResult{}, err
 	}
+
 	var v *resumeversion.Version
-	err = s.deps.Core.Transactions.Do(ctx, func(tx context.Context) error {
-		if _, err := s.deps.Core.Guard(tx, in.Target); err != nil {
+	err = s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
+		if _, err := s.guardProfile(txCtx, in.Target); err != nil {
 			return err
 		}
-		r, err := s.ownedResume(tx, in.Target, in.ResumeID)
+
+		r, err := s.ownedResume(txCtx, in.Target, in.ResumeID)
 		if err != nil {
 			return err
 		}
-		last, err := s.deps.Resumes.LastOrdinal(tx, in.ResumeID)
+
+		last, err := s.deps.Resumes.LastOrdinal(txCtx, in.ResumeID)
 		if err != nil {
 			return err
 		}
-		ordinal, err := r.BeginVersion(in.ExpectedVersion, last, s.deps.Core.Now())
+
+		ordinal, err := r.BeginVersion(last, s.now())
 		if err != nil {
 			return err
 		}
-		if err := s.deps.Resumes.Update(tx, r, in.ExpectedVersion); err != nil {
+
+		if err := s.deps.Resumes.Update(txCtx, r, in.ExpectedVersion); err != nil {
 			return err
 		}
-		v, err = resumeversion.New(s.deps.Core.IDs.New(), in.ResumeID, in.OperationID, ordinal, hash, in.OriginalFilename, s.deps.Core.Now())
+
+		v, err = resumeversion.New(s.deps.IDs.New(), in.ResumeID, in.OperationID, ordinal, hash, in.OriginalFilename, s.now())
 		if err != nil {
 			return err
 		}
-		if err := s.deps.Versions.Create(tx, v); err != nil {
+
+		if err := s.deps.Versions.Create(txCtx, v); err != nil {
 			return err
 		}
-		return s.deps.Core.Event(tx, "ResumeVersionStarted", "ResumeVersion", v.Snapshot().ID, 1)
+
+		return s.recordEvent(txCtx, events.NewResumeVersionStarted, v.ID, 1)
 	})
 	if errors.Is(err, domain.ErrConflict) {
 		if existing, lookup := s.deps.Versions.GetByOperation(ctx, in.OperationID); lookup == nil {
 			return s.retryBegin(ctx, in.Target, existing, hash)
 		} else if !errors.Is(lookup, domain.ErrNotFound) {
-			return command.UploadResult{}, lookup
+			return dto.UploadResult{}, lookup
 		}
 	}
+
 	if err != nil {
-		return command.UploadResult{}, err
+		return dto.UploadResult{}, err
 	}
+
 	return s.beginFile(ctx, in.Target, v)
 }

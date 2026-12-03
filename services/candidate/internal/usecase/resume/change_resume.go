@@ -6,43 +6,55 @@ import (
 
 	"github.com/google/uuid"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/command"
 	resumedom "github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
+	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	events "github.com/krackl1n/careeria/services/candidate/internal/event"
 )
 
-func (s *Service) changeResume(ctx context.Context, target command.Target, id uuid.UUID, expected int64, event string, change func(context.Context, *resumedom.Resume) error) (command.ResumeResult, error) {
-	var result command.ResumeResult
-	err := s.deps.Core.Transactions.Do(ctx, func(tx context.Context) error {
-		version, err := s.deps.Core.Guard(tx, target)
+func (s *Service) changeResume(ctx context.Context, target dto.Target, id uuid.UUID, expected int64, factory events.Factory, change func(context.Context, *resumedom.Resume) error) (dto.ResumeResult, error) {
+	var result dto.ResumeResult
+	err := s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
+		version, err := s.guardProfile(txCtx, target)
 		if err != nil {
 			return err
 		}
-		r, err := s.ownedResume(tx, target, id)
+
+		r, err := s.ownedResume(txCtx, target, id)
 		if err != nil {
 			return err
 		}
-		if r.Snapshot().Version != expected {
+
+		if r.Version != expected {
 			return domain.ErrConflict
 		}
-		before := r.Snapshot().Version
-		if err := change(tx, r); err != nil {
+
+		before := r.Version
+		if err := change(txCtx, r); err != nil {
 			return err
 		}
-		result = command.ResumeResult{Resume: r, ProfileVersion: version}
-		if r.Snapshot().Version == before {
+
+		result = dto.ResumeResult{
+			Resume:         r,
+			ProfileVersion: version,
+		}
+		if r.Version == before {
 			result.ProfileVersion = target.ExpectedProfileVersion
 			return errNoChange
 		}
-		if err := s.deps.Resumes.Update(tx, r, expected); err != nil {
+
+		if err := s.deps.Resumes.Update(txCtx, r, expected); err != nil {
 			return err
 		}
-		return s.deps.Core.Event(tx, event, "Resume", id, r.Snapshot().Version)
+
+		return s.recordEvent(txCtx, factory, id, r.Version)
 	})
 	if errors.Is(err, errNoChange) {
 		return result, nil
 	}
+
 	if err != nil {
-		return command.ResumeResult{}, err
+		return dto.ResumeResult{}, err
 	}
+
 	return result, nil
 }

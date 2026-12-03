@@ -2,20 +2,131 @@ package candidateview
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/google/uuid"
-	view "github.com/krackl1n/careeria/services/candidate/internal/domain/candidateview"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
+	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
 func (r *PostgresReader) GetOwn(ctx context.Context, identityID uuid.UUID) (view.OwnProfile, error) {
-	var raw []byte
-	err := r.client.Executor(ctx).QueryRow(ctx, `SELECT jsonb_build_object('Profile',jsonb_build_object('ID',p.id,'IdentityID',p.identity_id,'Details',jsonb_build_object('DisplayName',p.display_name,'Headline',p.headline,'About',p.about,'Location',p.location,'Timezone',p.timezone,'Links',COALESCE((SELECT jsonb_agg(jsonb_build_object('Label',label,'URL',url) ORDER BY position) FROM public.candidate_profile_links WHERE candidate_id=p.id),'[]'::jsonb)),'Lifecycle',p.lifecycle,'SearchStatus',p.search_status,'Visibility',p.visibility,'ContactVisibility',p.contact_visibility,'Version',p.version,'CreatedAt',p.created_at,'UpdatedAt',p.updated_at),'Experiences',COALESCE((SELECT jsonb_agg(jsonb_build_object('ID',t.id,'CandidateID',t.candidate_id,'Details',jsonb_build_object('CompanyName',t.company_name,'CompanyID',t.company_id,'Title',t.title,'Description',t.description,'StartedOn',CASE WHEN t.started_on IS NULL THEN NULL ELSE jsonb_build_object('Year',extract(year FROM t.started_on),'Month',extract(month FROM t.started_on),'Day',extract(day FROM t.started_on)) END,'EndedOn',CASE WHEN t.ended_on IS NULL THEN NULL ELSE jsonb_build_object('Year',extract(year FROM t.ended_on),'Month',extract(month FROM t.ended_on),'Day',extract(day FROM t.ended_on)) END),'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at) ORDER BY t.started_on DESC NULLS LAST,t.id) FROM public.work_experiences t WHERE t.candidate_id=p.id),'[]'::jsonb),'Educations',COALESCE((SELECT jsonb_agg(jsonb_build_object('ID',t.id,'CandidateID',t.candidate_id,'Details',jsonb_build_object('Institution',t.institution,'Program',t.program,'Degree',t.degree,'FieldOfStudy',t.field_of_study,'StartedOn',CASE WHEN t.started_on IS NULL THEN NULL ELSE jsonb_build_object('Year',extract(year FROM t.started_on),'Month',extract(month FROM t.started_on),'Day',extract(day FROM t.started_on)) END,'EndedOn',CASE WHEN t.ended_on IS NULL THEN NULL ELSE jsonb_build_object('Year',extract(year FROM t.ended_on),'Month',extract(month FROM t.ended_on),'Day',extract(day FROM t.ended_on)) END),'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at) ORDER BY t.started_on DESC NULLS LAST,t.id) FROM public.educations t WHERE t.candidate_id=p.id),'[]'::jsonb),'Skills',(SELECT jsonb_build_object('CandidateID',t.candidate_id,'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at,'Skills',COALESCE((SELECT jsonb_agg(jsonb_build_object('Key',skill_key,'DisplayName',display_name,'SelfAssessedLevel',self_assessed_level) ORDER BY skill_key) FROM public.candidate_skills WHERE candidate_id=t.candidate_id),'[]'::jsonb)) FROM public.candidate_skill_sets t WHERE t.candidate_id=p.id),'Preferences',(SELECT jsonb_build_object('CandidateID',t.candidate_id,'Details',jsonb_build_object('DesiredRoles',t.desired_roles,'SeniorityLevels',t.seniority_levels,'EmploymentTypes',t.employment_types,'WorkFormats',t.work_formats,'PreferredLocations',t.preferred_locations,'WillingToRelocate',t.willing_to_relocate,'Compensation',jsonb_build_object('Minimum',(t.compensation_min*100)::bigint,'Maximum',(t.compensation_max*100)::bigint,'Currency',t.compensation_currency,'Period',t.compensation_period)),'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at) FROM public.career_preferences t WHERE t.candidate_id=p.id),'ResumePreference',(SELECT jsonb_build_object('CandidateID',t.candidate_id,'PrimaryResumeID',t.primary_resume_id,'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at) FROM public.candidate_resume_preferences t WHERE t.candidate_id=p.id)) FROM public.candidate_profiles p WHERE identity_id=$1`, identityID).Scan(&raw)
-	if err != nil {
-		return view.OwnProfile{}, pgutil.Error("read own candidate profile", err)
-	}
 	var result view.OwnProfile
-	err = json.Unmarshal(raw, &result)
-	return result, pgutil.Error("decode own candidate profile", err)
+	err := r.transactions.Do(ctx, func(txCtx context.Context) error {
+		const query = `
+SELECT p.id,
+       p.identity_id,
+       p.display_name,
+       p.headline,
+       p.about,
+       p.location,
+       p.timezone,
+       p.lifecycle,
+       p.search_status,
+       p.visibility,
+       p.contact_visibility,
+       p.version,
+       p.created_at,
+       p.updated_at,
+       ss.version,
+       ss.created_at,
+       ss.updated_at,
+       cp.desired_roles,
+       cp.seniority_levels,
+       cp.employment_types,
+       cp.work_formats,
+       cp.preferred_locations,
+       cp.willing_to_relocate,
+       (cp.compensation_min * 100)::bigint,
+       (cp.compensation_max * 100)::bigint,
+       cp.compensation_currency,
+       cp.compensation_period,
+       cp.version,
+       cp.created_at,
+       cp.updated_at,
+       rp.primary_resume_id,
+       rp.version,
+       rp.created_at,
+       rp.updated_at
+FROM public.candidate_profiles p
+JOIN public.candidate_skill_sets ss ON ss.candidate_id = p.id
+JOIN public.career_preferences cp ON cp.candidate_id = p.id
+JOIN public.candidate_resume_preferences rp ON rp.candidate_id = p.id
+WHERE p.identity_id = $1
+`
+		p := &result.Profile
+		plan := &result.Preferences.CareerPlan
+		var minimum pgtype.Int8
+		var maximum pgtype.Int8
+		var primary pgtype.UUID
+		err := r.client.Executor(txCtx).QueryRow(txCtx, query, identityID).Scan(
+			&p.ID,
+			&p.IdentityID,
+			&p.Presentation.DisplayName,
+			&p.Presentation.Headline,
+			&p.Presentation.About,
+			&p.Presentation.Location,
+			&p.Presentation.Timezone,
+			&p.Lifecycle,
+			&p.SearchStatus,
+			&p.Visibility,
+			&p.ContactVisibility,
+			&p.Version,
+			&p.CreatedAt,
+			&p.UpdatedAt,
+			&result.Skills.Version,
+			&result.Skills.CreatedAt,
+			&result.Skills.UpdatedAt,
+			&plan.DesiredRoles,
+			&plan.SeniorityLevels,
+			&plan.EmploymentTypes,
+			&plan.WorkFormats,
+			&plan.PreferredLocations,
+			&plan.WillingToRelocate,
+			&minimum,
+			&maximum,
+			&plan.Compensation.Currency,
+			&plan.Compensation.Period,
+			&result.Preferences.Version,
+			&result.Preferences.CreatedAt,
+			&result.Preferences.UpdatedAt,
+			&primary,
+			&result.ResumePreference.Version,
+			&result.ResumePreference.CreatedAt,
+			&result.ResumePreference.UpdatedAt,
+		)
+		if err != nil {
+			return pgutil.Error("read own candidate profile", err)
+		}
+
+		result.Skills.CandidateID = p.ID
+		result.Preferences.CandidateID = p.ID
+		result.ResumePreference.CandidateID = p.ID
+		result.ResumePreference.PrimaryResumeID = pgutil.UUID(primary)
+		if minimum.Valid {
+			v := preferences.Amount(minimum.Int64)
+			plan.Compensation.Minimum = &v
+		}
+
+		if maximum.Valid {
+			v := preferences.Amount(maximum.Int64)
+			plan.Compensation.Maximum = &v
+		}
+
+		cards := []view.Card{{CandidateID: p.ID}}
+		if err := r.loadCardCollections(txCtx, cards); err != nil {
+			return err
+		}
+
+		p.Presentation.Links = cards[0].Details.Links
+		result.Skills.Skills = cards[0].Skills
+		result.Experiences, err = r.experiences(txCtx, p.ID)
+		if err != nil {
+			return err
+		}
+
+		result.Educations, err = r.educations(txCtx, p.ID)
+		return err
+	})
+	return result, err
 }

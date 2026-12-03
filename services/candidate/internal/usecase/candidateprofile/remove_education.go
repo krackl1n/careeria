@@ -4,24 +4,29 @@ import (
 	"context"
 
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/command"
+	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	events "github.com/krackl1n/careeria/services/candidate/internal/event"
 )
 
-func (s *Service) RemoveEducation(ctx context.Context, in command.RemoveEducation) (int64, error) {
-	return s.childChange(ctx, in.Target, func(tx context.Context) error {
-		entity, err := s.deps.Educations.Get(tx, in.ID)
+func (s *Service) RemoveEducation(ctx context.Context, in dto.RemoveEducation) (int64, error) {
+	return s.childChange(ctx, in.Target, func(txCtx context.Context) error {
+		entity, err := s.deps.Educations.Get(txCtx, in.ID)
 		if err != nil {
 			return err
 		}
-		if entity.Snapshot().CandidateID != in.CandidateID {
+
+		if entity.CandidateID != in.CandidateID {
 			return domain.ErrNotFound
 		}
-		if in.ExpectedVersion != entity.Snapshot().Version {
+
+		if in.ExpectedVersion != entity.Version {
 			return domain.ErrConflict
 		}
-		if err := s.deps.Educations.Delete(tx, in.ID, in.CandidateID, in.ExpectedVersion); err != nil {
+
+		if err := s.deps.Educations.Delete(txCtx, in.ID, in.CandidateID, in.ExpectedVersion); err != nil {
 			return err
 		}
-		return s.deps.Core.Event(tx, "EducationChanged", "Education", in.ID, in.ExpectedVersion+1)
+
+		return s.recordEvent(txCtx, events.NewEducationChanged, in.ID, in.ExpectedVersion+1)
 	})
 }

@@ -5,6 +5,6 @@ import (
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-func values(s domain.State) ([]any, error) {
-	return []any{s.ID, s.CandidateID, s.Details.Institution, s.Details.Program, s.Details.Degree, s.Details.FieldOfStudy, pgutil.Date(s.Details.StartedOn), pgutil.Date(s.Details.EndedOn), s.Version, s.CreatedAt, s.UpdatedAt}, nil
+func values(s domain.Education) ([]any, error) {
+	return []any{s.ID, s.CandidateID, s.Studies.Institution, s.Studies.Program, s.Studies.Degree, s.Studies.FieldOfStudy, pgutil.Date(s.Studies.StartedOn), pgutil.Date(s.Studies.EndedOn), s.Version, s.CreatedAt, s.UpdatedAt}, nil
 }

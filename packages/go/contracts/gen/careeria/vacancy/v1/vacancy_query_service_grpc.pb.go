@@ -26,11 +26,7 @@ const (
 // VacancyQueryServiceClient is the client API for VacancyQueryService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-//
-// Публичное чтение охватывает только PUBLISHED. Корпоративное представление требует
-// аутентификации и проверки прав в сервисе при каждом запросе, включая следующие страницы.
 type VacancyQueryServiceClient interface {
-	// Для публичного запроса скрытая карточка и неизвестный ID возвращают NOT_FOUND.
 	GetVacancyByID(ctx context.Context, in *GetVacancyByIDRequest, opts ...grpc.CallOption) (*GetVacancyByIDResponse, error)
 	ListCompanyVacancies(ctx context.Context, in *ListCompanyVacanciesRequest, opts ...grpc.CallOption) (*ListCompanyVacanciesResponse, error)
 }
@@ -66,11 +62,7 @@ func (c *vacancyQueryServiceClient) ListCompanyVacancies(ctx context.Context, in
 // VacancyQueryServiceServer is the server API for VacancyQueryService service.
 // All implementations must embed UnimplementedVacancyQueryServiceServer
 // for forward compatibility.
-//
-// Публичное чтение охватывает только PUBLISHED. Корпоративное представление требует
-// аутентификации и проверки прав в сервисе при каждом запросе, включая следующие страницы.
 type VacancyQueryServiceServer interface {
-	// Для публичного запроса скрытая карточка и неизвестный ID возвращают NOT_FOUND.
 	GetVacancyByID(context.Context, *GetVacancyByIDRequest) (*GetVacancyByIDResponse, error)
 	ListCompanyVacancies(context.Context, *ListCompanyVacanciesRequest) (*ListCompanyVacanciesResponse, error)
 	mustEmbedUnimplementedVacancyQueryServiceServer()

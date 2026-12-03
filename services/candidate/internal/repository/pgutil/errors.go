@@ -13,9 +13,11 @@ func Error(operation string, err error) error {
 	if err == nil {
 		return nil
 	}
+
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("%s: %w", operation, domain.ErrNotFound)
 	}
+
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) {
 		switch pg.Code {
@@ -25,5 +27,6 @@ func Error(operation string, err error) error {
 			return fmt.Errorf("%s: %w", operation, domain.ErrInvalid)
 		}
 	}
+
 	return fmt.Errorf("%s: %w", operation, err)
 }

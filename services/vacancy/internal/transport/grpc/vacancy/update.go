@@ -17,5 +17,6 @@ func (h *Handler) UpdateVacancyDetails(ctx context.Context, req *pb.UpdateVacanc
 	if err != nil {
 		return nil, err
 	}
+
 	return converter.ToUpdateDetailsResponse(result), nil
 }

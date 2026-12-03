@@ -9,10 +9,17 @@ import (
 	"github.com/krackl1n/careeria/logger"
 	"github.com/krackl1n/careeria/metrics"
 	"github.com/krackl1n/careeria/postgres"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
+	"github.com/krackl1n/careeria/services/candidate/internal/policy"
 	"github.com/krackl1n/careeria/shutdown"
 )
 
 type Config struct {
+	Profile             profile.Config
+	Skills              skillset.Config
+	Preferences         preferences.Config
 	Logger              logger.Config
 	GRPCServer          grpcserver.Config
 	Shutdown            shutdown.Config
@@ -21,7 +28,7 @@ type Config struct {
 	Authorization       openfga.Config
 	AuthorizationClient grpcclient.Config
 	FileClient          grpcclient.Config
-	Limits              Limits
+	Limits              policy.Limits
 }
 
 func (c Config) Validate() error {
@@ -29,14 +36,12 @@ func (c Config) Validate() error {
 		name     string
 		validate func() error
 	}{
-		{"logger", c.Logger.Validate}, {"grpc server", c.GRPCServer.Validate}, {"shutdown", c.Shutdown.Validate}, {"postgres", c.Postgres.Validate}, {"metrics", c.Metrics.Validate}, {"authorization", c.Authorization.Validate}, {"authorization client", c.AuthorizationClient.Validate}, {"file client", c.FileClient.Validate}, {"limits", c.Limits.Validate},
+		{"profile", c.Profile.Validate}, {"skills", c.Skills.Validate}, {"preferences", c.Preferences.Validate}, {"logger", c.Logger.Validate}, {"grpc server", c.GRPCServer.Validate}, {"shutdown", c.Shutdown.Validate}, {"postgres", c.Postgres.Validate}, {"metrics", c.Metrics.Validate}, {"authorization", c.Authorization.Validate}, {"authorization client", c.AuthorizationClient.Validate}, {"file client", c.FileClient.Validate}, {"limits", c.Limits.Validate},
 	} {
 		if err := check.validate(); err != nil {
 			return fmt.Errorf("validate %s config: %w", check.name, err)
 		}
 	}
-	if c.Postgres.Connection.Password == "" {
-		return fmt.Errorf("CANDIDATE_POSTGRES_CONNECTION_PASSWORD is required")
-	}
+
 	return nil
 }

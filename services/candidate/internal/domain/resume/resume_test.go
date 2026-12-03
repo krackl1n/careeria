@@ -13,17 +13,21 @@ func TestVersionReservationAndTerminalDeletion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	next, err := r.BeginVersion(1, 3, now)
-	if err != nil || next != 4 || r.Snapshot().Version != 2 {
+
+	next, err := r.BeginVersion(3, now)
+	if err != nil || next != 4 || r.Version != 2 {
 		t.Fatal("version reservation failed")
 	}
-	if err := r.Delete(2, now); err != nil {
+
+	if err := r.Delete(now); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.BeginVersion(3, 4, now); err == nil {
+
+	if _, err := r.BeginVersion(4, now); err == nil {
 		t.Fatal("deleted resume accepts uploads")
 	}
-	if err := r.Rename(3, "New title", now); err == nil {
+
+	if err := r.Rename("New title", now); err == nil {
 		t.Fatal("renamed deleted resume")
 	}
 }

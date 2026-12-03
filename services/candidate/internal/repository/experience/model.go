@@ -3,13 +3,20 @@ package experience
 import (
 	"time"
 
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/experience"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type row struct {
-	State domain.State
-	Start *time.Time
-	End   *time.Time
+	ID          uuid.UUID
+	CandidateID uuid.UUID
+	Version     int64
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	CompanyName string
+	CompanyID   pgtype.UUID
+	Title       string
+	Description string
+	StartedOn   pgtype.Date
+	EndedOn     pgtype.Date
 }
-
-const columns = `t.id,t.candidate_id,t.company_name,t.company_id,t.title,t.description,t.started_on,t.ended_on,t.version,t.created_at,t.updated_at`

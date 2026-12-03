@@ -741,7 +741,6 @@ func (x *ProfileDetails) GetLinks() []*ProfileLink {
 	return nil
 }
 
-// Values outside update_mask are preserved; included empty optional fields clear data.
 type ProfileDetailsUpdate struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DisplayName   *string                `protobuf:"bytes,1,opt,name=display_name,json=displayName,proto3,oneof" json:"display_name,omitempty"`

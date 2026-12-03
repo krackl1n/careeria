@@ -1,13 +1,25 @@
 package preferences
 
 import (
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type row struct {
-	State   domain.State
-	Minimum *int64
-	Maximum *int64
+	CandidateID        uuid.UUID
+	Version            int64
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+	DesiredRoles       []string
+	SeniorityLevels    []string
+	EmploymentTypes    []string
+	WorkFormats        []string
+	PreferredLocations []string
+	WillingToRelocate  *bool
+	Minimum            pgtype.Int8
+	Maximum            pgtype.Int8
+	Currency           string
+	Period             string
 }
-
-const columns = `t.candidate_id,t.desired_roles,t.seniority_levels,t.employment_types,t.work_formats,t.preferred_locations,t.willing_to_relocate,(t.compensation_min*100)::bigint,(t.compensation_max*100)::bigint,t.compensation_currency,t.compensation_period,t.version,t.created_at,t.updated_at`

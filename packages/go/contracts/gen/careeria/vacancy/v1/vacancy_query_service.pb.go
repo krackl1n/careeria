@@ -8,7 +8,9 @@ package vacancyv1
 
 import (
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
+	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
+	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -26,7 +28,6 @@ const (
 type VacancyView int32
 
 const (
-	// Используется публичное представление.
 	VacancyView_VACANCY_VIEW_UNSPECIFIED VacancyView = 0
 	VacancyView_VACANCY_VIEW_PUBLIC      VacancyView = 1
 	VacancyView_VACANCY_VIEW_COMPANY     VacancyView = 2
@@ -170,14 +171,11 @@ func (x *GetVacancyByIDResponse) GetVacancy() *Vacancy {
 }
 
 type ListCompanyVacanciesRequest struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
-	View      VacancyView            `protobuf:"varint,2,opt,name=view,proto3,enum=careeria.vacancy.v1.VacancyView" json:"view,omitempty"`
-	// 0 выбирает размер по умолчанию (20).
-	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	// Непрозрачный курсор предыдущей страницы для тех же company_id и view.
-	// Некорректный или неподходящий курсор возвращает INVALID_ARGUMENT.
-	PageToken     string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	View          VacancyView            `protobuf:"varint,2,opt,name=view,proto3,enum=careeria.vacancy.v1.VacancyView" json:"view,omitempty"`
+	PageSize      int32                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	PageToken     string                 `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -241,12 +239,9 @@ func (x *ListCompanyVacanciesRequest) GetPageToken() string {
 }
 
 type ListCompanyVacanciesResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Публичные карточки упорядочены по (published_at, vacancy_id) DESC,
-	// корпоративные — по (created_at, vacancy_id) DESC.
-	Vacancies []*Vacancy `protobuf:"bytes,1,rep,name=vacancies,proto3" json:"vacancies,omitempty"`
-	// Пустая строка означает последнюю страницу.
-	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Vacancies     []*Vacancy             `protobuf:"bytes,1,rep,name=vacancies,proto3" json:"vacancies,omitempty"`
+	NextPageToken string                 `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -299,7 +294,7 @@ var File_careeria_vacancy_v1_vacancy_query_service_proto protoreflect.FileDescri
 
 const file_careeria_vacancy_v1_vacancy_query_service_proto_rawDesc = "" +
 	"\n" +
-	"/careeria/vacancy/v1/vacancy_query_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x17validate/validate.proto\"\x80\x01\n" +
+	"/careeria/vacancy/v1/vacancy_query_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x1cgoogle/api/annotations.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x80\x01\n" +
 	"\x15GetVacancyByIDRequest\x12'\n" +
 	"\n" +
 	"vacancy_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12>\n" +
@@ -319,10 +314,12 @@ const file_careeria_vacancy_v1_vacancy_query_service_proto_rawDesc = "" +
 	"\vVacancyView\x12\x1c\n" +
 	"\x18VACANCY_VIEW_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13VACANCY_VIEW_PUBLIC\x10\x01\x12\x18\n" +
-	"\x14VACANCY_VIEW_COMPANY\x10\x022\x8a\x02\n" +
-	"\x13VacancyQueryService\x12o\n" +
-	"\x0eGetVacancyByID\x12*.careeria.vacancy.v1.GetVacancyByIDRequest\x1a+.careeria.vacancy.v1.GetVacancyByIDResponse\"\x04\x88\xb5\x18\x02\x12\x81\x01\n" +
-	"\x14ListCompanyVacancies\x120.careeria.vacancy.v1.ListCompanyVacanciesRequest\x1a1.careeria.vacancy.v1.ListCompanyVacanciesResponse\"\x04\x88\xb5\x18\x02BJZHgithub.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1b\x06proto3"
+	"\x14VACANCY_VIEW_COMPANY\x10\x022\xd6\x04\n" +
+	"\x13VacancyQueryService\x12\xfb\x01\n" +
+	"\x0eGetVacancyByID\x12*.careeria.vacancy.v1.GetVacancyByIDRequest\x1a+.careeria.vacancy.v1.GetVacancyByIDResponse\"\x8f\x01\x92Ab\n" +
+	"\tVacancies\x12!Получить вакансию\x1a\"Получить вакансию.*\x0eGetVacancyByID\x88\xb5\x18\x02\x82\xd3\xe4\x93\x02 \x12\x1e/api/v1/vacancies/{vacancy_id}\x12\xc0\x02\n" +
+	"\x14ListCompanyVacancies\x120.careeria.vacancy.v1.ListCompanyVacanciesRequest\x1a1.careeria.vacancy.v1.ListCompanyVacanciesResponse\"\xc2\x01\x92A\x8a\x01\n" +
+	"\tVacancies\x122Получить вакансии компании\x1a3Получить вакансии компании.*\x14ListCompanyVacancies\x88\xb5\x18\x02\x82\xd3\xe4\x93\x02*\x12(/api/v1/companies/{company_id}/vacanciesBJZHgithub.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1b\x06proto3"
 
 var (
 	file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescOnce sync.Once

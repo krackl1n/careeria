@@ -2,41 +2,91 @@ package candidateview
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	view "github.com/krackl1n/careeria/services/candidate/internal/domain/candidateview"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
+	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-// Version history is for owners only; authorization belongs to the calling use case.
 func (r *PostgresReader) ListVersions(ctx context.Context, resumeID uuid.UUID, limit int, beforeOrdinal *int32) (view.VersionPage, error) {
 	if limit < 1 || limit > 100 || (beforeOrdinal != nil && *beforeOrdinal < 1) {
 		return view.VersionPage{}, domain.ErrInvalid
 	}
-	rows, err := r.client.Executor(ctx).Query(ctx, `SELECT jsonb_build_object('ID',t.id,'ResumeID',t.resume_id,'Ordinal',t.ordinal,'OperationID',t.operation_id,'RequestHash',t.request_hash,'FileID',t.file_id,'Status',t.status,'OriginalFilename',t.original_filename,'Verified',CASE WHEN t.verified_mime_type IS NULL THEN NULL ELSE jsonb_build_object('MIMEType',t.verified_mime_type,'SizeBytes',t.verified_size_bytes,'Checksum',t.verified_checksum) END,'ReadyAt',t.ready_at,'Version',t.version,'CreatedAt',t.created_at,'UpdatedAt',t.updated_at) FROM public.resume_versions t WHERE t.resume_id=$1 AND ($2::integer IS NULL OR t.ordinal<$2) ORDER BY t.ordinal DESC LIMIT $3`, resumeID, beforeOrdinal, limit+1)
+
+	const query = `
+SELECT id,
+       resume_id,
+       ordinal,
+       operation_id,
+       request_hash,
+       file_id,
+       status,
+       original_filename,
+       verified_mime_type,
+       verified_size_bytes,
+       verified_checksum,
+       ready_at,
+       VERSION,
+       created_at,
+       updated_at
+FROM public.resume_versions
+WHERE resume_id = $1
+    AND ($2::integer IS NULL
+         OR ordinal < $2)
+ORDER BY ordinal DESC
+LIMIT $3
+`
+	rows, err := r.client.Executor(ctx).Query(ctx, query, resumeID, beforeOrdinal, limit+1)
 	if err != nil {
-		return view.VersionPage{}, err
+		return view.VersionPage{}, pgutil.Error("list resume versions", err)
 	}
+
 	defer rows.Close()
-	var result view.VersionPage
+	result := view.VersionPage{Versions: []resumeversion.Version{}}
 	for rows.Next() {
-		var raw []byte
-		if err := rows.Scan(&raw); err != nil {
+		var item resumeversion.Version
+		var mime pgtype.Text
+		var size pgtype.Int8
+		var checksum pgtype.Text
+		if err := rows.Scan(
+			&item.ID,
+			&item.ResumeID,
+			&item.Ordinal,
+			&item.OperationID,
+			&item.RequestHash,
+			&item.FileID,
+			&item.Status,
+			&item.OriginalFilename,
+			&mime,
+			&size,
+			&checksum,
+			&item.ReadyAt,
+			&item.Version,
+			&item.CreatedAt,
+			&item.UpdatedAt,
+		); err != nil {
 			return view.VersionPage{}, err
 		}
+
 		if len(result.Versions) == limit {
-			n := result.Versions[limit-1].Ordinal
-			result.NextOrdinal = &n
+			ordinal := result.Versions[limit-1].Ordinal
+			result.NextOrdinal = &ordinal
 			break
 		}
-		var item resumeversion.State
-		if err := json.Unmarshal(raw, &item); err != nil {
-			return view.VersionPage{}, err
+
+		if mime.Valid && size.Valid && checksum.Valid {
+			item.Verified = &resumeversion.Metadata{
+				MIMEType:  mime.String,
+				SizeBytes: size.Int64,
+				Checksum:  checksum.String,
+			}
 		}
+
 		result.Versions = append(result.Versions, item)
 	}
+
 	return result, pgutil.Error("list resume versions", rows.Err())
 }
