@@ -9,7 +9,7 @@ import (
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresReader) ListVersions(ctx context.Context, resumeID uuid.UUID, limit int, beforeOrdinal *int32) (view.VersionPage, error) {
@@ -42,7 +42,7 @@ LIMIT $3
 `
 	rows, err := r.client.Executor(ctx).Query(ctx, query, resumeID, beforeOrdinal, limit+1)
 	if err != nil {
-		return view.VersionPage{}, pgutil.Error("list resume versions", err)
+		return view.VersionPage{}, repository.Errors.Translate("list resume versions", err)
 	}
 
 	defer rows.Close()
@@ -69,7 +69,7 @@ LIMIT $3
 			&item.CreatedAt,
 			&item.UpdatedAt,
 		); err != nil {
-			return view.VersionPage{}, pgutil.Error("scan candidate data", err)
+			return view.VersionPage{}, repository.Errors.Translate("scan candidate data", err)
 		}
 
 		if len(result.Versions) == limit {
@@ -89,5 +89,5 @@ LIMIT $3
 		result.Versions = append(result.Versions, item)
 	}
 
-	return result, pgutil.Error("list resume versions", rows.Err())
+	return result, repository.Errors.Translate("list resume versions", rows.Err())
 }

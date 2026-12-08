@@ -9,7 +9,7 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	event "github.com/krackl1n/careeria/services/candidate/internal/domain/event"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 	"github.com/krackl1n/careeria/txmanager"
 )
 
@@ -28,5 +28,5 @@ VALUES($1,$2,$3,$4,$5,$6,$7,'{}'::JSONB,$4::UUID::text,'PENDING',$8,$8,$8)
 	}
 
 	_, err := r.client.Executor(ctx).Exec(ctx, createQuery, m.ID, m.EventID, m.AggregateType, m.AggregateID, m.AggregateVersion, m.EventType, m.Payload, m.OccurredAt)
-	return pgutil.Error("create candidate outbox event", err)
+	return repository.Errors.Translate("create candidate outbox event", err)
 }

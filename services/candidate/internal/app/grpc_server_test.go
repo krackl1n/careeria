@@ -198,149 +198,278 @@ func checkCode(t *testing.T, err error, want codes.Code) {
 	}
 }
 
-func TestGeneratedValidationAndPrincipal(t *testing.T) {
-	calls := make(chan inputdto.ProfileCreateProfile, 10)
-	actor := uuid.New()
-	p := &profileStub{create: func(_ context.Context, in inputdto.ProfileCreateProfile) (*profile.Profile, error) {
-		calls <- in
-		return profile.New(uuid.New(), in.ActorID, in.Details, time.Now())
-	}}
-	c := server(t, p, &resumeStub{}, &queryStub{})
-	valid := func() *pb.CreateProfileRequest {
-		return &pb.CreateProfileRequest{
-			CreateRequestId: uuid.NewString(),
-			Details:         &pb.ProfileDetailsInput{DisplayName: "Candidate"},
-		}
-	}
+func TestGRPCServerRegistration(t *testing.T) {
+	c := server(t, &profileStub{}, &resumeStub{}, &queryStub{})
 	for _, tc := range []struct {
-		name   string
-		mutate func(*pb.CreateProfileRequest)
-	}{{"bad UUID", func(r *pb.CreateProfileRequest) { r.CreateRequestId = "bad" }}, {"missing details", func(r *pb.CreateProfileRequest) { r.Details = nil }}, {"missing name", func(r *pb.CreateProfileRequest) { r.Details.DisplayName = "" }}, {"zero UUID", func(r *pb.CreateProfileRequest) { r.CreateRequestId = uuid.Nil.String() }}} {
+		name    string
+		methods int
+	}{
+		{
+			"careeria.candidate.v1.CandidateProfileService",
+			14,
+		},
+		{
+			"careeria.candidate.v1.ResumeService",
+			9,
+		},
+		{
+			"careeria.candidate.v1.CandidateQueryService",
+			6,
+		},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
-			req := valid()
-			tc.mutate(req)
-			_, err := c.profiles.CreateProfile(actorContext(actor), req)
-			checkCode(t, err, codes.InvalidArgument)
+			if len(c.server.GRPC().GetServiceInfo()[tc.name].Methods) != tc.methods {
+				t.Fatal("RPC registration incomplete")
+			}
 		})
 	}
+}
 
-	for _, ctx := range []context.Context{context.Background(), metadata.NewOutgoingContext(context.Background(), metadata.Pairs("x-principal-sub", "bad")), metadata.NewOutgoingContext(context.Background(), metadata.Pairs("x-principal-sub", actor.String(), "x-principal-sub", actor.String()))} {
-		_, err := c.profiles.CreateProfile(ctx, valid())
-		checkCode(t, err, codes.Unauthenticated)
-	}
-
-	select {
-	case <-calls:
-		t.Fatal("invalid request reached service")
-	default:
-	}
-	request := valid()
-	response, err := c.profiles.CreateProfile(actorContext(actor), request)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	input := <-calls
-	if input.ActorID != actor || input.RequestID.String() != request.CreateRequestId || input.Details.DisplayName != "Candidate" {
-		t.Fatal("wrong command mapping")
-	}
-
-	if err := response.ValidateAll(); err != nil {
-		t.Fatal(err)
-	}
-
-	if response.Profile.IdentityId != actor.String() {
-		t.Fatal("actor was not taken from gateway metadata")
-	}
-
-	services := c.server.GRPC().GetServiceInfo()
-	for name, count := range map[string]int{
-		"careeria.candidate.v1.CandidateProfileService": 14,
-		"careeria.candidate.v1.ResumeService":           9,
-		"careeria.candidate.v1.CandidateQueryService":   6,
+func TestCreateProfileRPC(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		change    func(*pb.CreateProfileRequest)
+		principal int
+		want      codes.Code
+	}{
+		{name: "valid"},
+		{
+			name:   "bad UUID",
+			change: func(r *pb.CreateProfileRequest) { r.CreateRequestId = "bad" },
+			want:   codes.InvalidArgument,
+		},
+		{
+			name:   "zero UUID",
+			change: func(r *pb.CreateProfileRequest) { r.CreateRequestId = uuid.Nil.String() },
+			want:   codes.InvalidArgument,
+		},
+		{
+			name:   "missing details",
+			change: func(r *pb.CreateProfileRequest) { r.Details = nil },
+			want:   codes.InvalidArgument,
+		},
+		{
+			name:   "missing name",
+			change: func(r *pb.CreateProfileRequest) { r.Details.DisplayName = "" },
+			want:   codes.InvalidArgument,
+		},
+		{
+			name:      "missing principal",
+			principal: 1,
+			want:      codes.Unauthenticated,
+		},
+		{
+			name:      "invalid principal",
+			principal: 2,
+			want:      codes.Unauthenticated,
+		},
+		{
+			name:      "duplicate principal",
+			principal: 3,
+			want:      codes.Unauthenticated,
+		},
+		{
+			name: "link limit",
+			change: func(r *pb.CreateProfileRequest) {
+				for i := 0; i < 11; i++ {
+					r.Details.Links = append(r.Details.Links, &pb.ProfileLinkInput{
+						Label: "Portfolio",
+						Url:   "https://example.com",
+					})
+				}
+			},
+			want: codes.InvalidArgument,
+		},
 	} {
-		if len(services[name].Methods) != count {
-			t.Fatalf("service %s missing RPCs", name)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			calls := make(chan inputdto.ProfileCreateProfile, 1)
+			actor := uuid.New()
+			p := &profileStub{create: func(_ context.Context, in inputdto.ProfileCreateProfile) (*profile.Profile, error) {
+				calls <- in
+				return profile.New(uuid.New(), in.ActorID, in.Details, time.Now())
+			}}
+			c := server(t, p, &resumeStub{}, &queryStub{})
+			req := &pb.CreateProfileRequest{
+				CreateRequestId: uuid.NewString(),
+				Details:         &pb.ProfileDetailsInput{DisplayName: "Candidate"},
+			}
+			if tc.change != nil {
+				tc.change(req)
+			}
+			ctx := actorContext(actor)
+			switch tc.principal {
+			case 1:
+				ctx = context.Background()
+			case 2:
+				ctx = metadata.NewOutgoingContext(context.Background(), metadata.Pairs("x-principal-sub", "bad"))
+			case 3:
+				ctx = metadata.NewOutgoingContext(context.Background(), metadata.Pairs("x-principal-sub", actor.String(), "x-principal-sub", actor.String()))
+			}
+			response, err := c.profiles.CreateProfile(ctx, req)
+			checkCode(t, err, tc.want)
+			if tc.want != codes.OK {
+				select {
+				case <-calls:
+					t.Fatal("invalid request reached service")
+				default:
+				}
+				return
+			}
+			in := <-calls
+			if in.ActorID != actor || in.RequestID.String() != req.CreateRequestId || in.Details.DisplayName != "Candidate" || response.Profile.IdentityId != actor.String() {
+				t.Fatal("actor or command mapping failed")
+			}
+			if err := response.ValidateAll(); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
 
-func TestPartialUpdateThroughInterceptors(t *testing.T) {
-	calls := make(chan inputdto.ProfileUpdateProfile, 10)
-	actor := uuid.New()
-	id := uuid.New()
-	p := &profileStub{update: func(_ context.Context, in inputdto.ProfileUpdateProfile) (*profile.Profile, error) {
-		calls <- in
-		return profile.New(id, in.ActorID, profile.Presentation{DisplayName: "Preserved"}, time.Now())
-	}}
-	c := server(t, p, &resumeStub{}, &queryStub{})
-	headline := "Engineer"
-	req := &pb.UpdateProfileRequest{
-		CandidateId:     id.String(),
-		ExpectedVersion: 7,
-		UpdateMask:      &fieldmaskpb.FieldMask{Paths: []string{"headline"}},
-		Details:         &pb.ProfileDetailsUpdate{Headline: &headline},
-	}
-	response, err := c.profiles.UpdateProfile(actorContext(actor), req)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	input := <-calls
-	if len(input.Fields) != 1 || input.Fields[0] != profile.HeadlineField || input.Values.Headline != headline || input.ExpectedProfileVersion != 7 {
-		t.Fatal("partial update overwrote omitted fields")
-	}
-
-	if err := response.ValidateAll(); err != nil {
-		t.Fatal(err)
-	}
-
-	req.Details = &pb.ProfileDetailsUpdate{}
-	_, err = c.profiles.UpdateProfile(actorContext(actor), req)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	input = <-calls
-	if len(input.Fields) != 1 || input.Fields[0] != profile.HeadlineField || input.Values.Headline != "" {
-		t.Fatal("explicit clearing lost")
-	}
-
-	for _, paths := range [][]string{
-		{},
-		{"identity_id"},
-		{"details.headline"},
-		{"headline", "headline"},
-		{"display_name"},
+func TestUpdateProfileRPC(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		paths    []string
+		headline string
+		want     codes.Code
+	}{
+		{
+			"set headline",
+			[]string{"headline"},
+			"Engineer",
+			codes.OK,
+		},
+		{
+			"clear headline",
+			[]string{"headline"},
+			"",
+			codes.OK,
+		},
+		{
+			"empty mask",
+			nil,
+			"",
+			codes.InvalidArgument,
+		},
+		{
+			"identity field",
+			[]string{"identity_id"},
+			"",
+			codes.InvalidArgument,
+		},
+		{
+			"nested field",
+			[]string{"details.headline"},
+			"",
+			codes.InvalidArgument,
+		},
+		{
+			"duplicate path",
+			[]string{
+				"headline",
+				"headline",
+			},
+			"",
+			codes.InvalidArgument,
+		},
+		{
+			"clear required name",
+			[]string{"display_name"},
+			"",
+			codes.InvalidArgument,
+		},
 	} {
-		req.UpdateMask.Paths = paths
-		_, err := c.profiles.UpdateProfile(actorContext(actor), req)
-		checkCode(t, err, codes.InvalidArgument)
-	}
-
-	select {
-	case <-calls:
-		t.Fatal("invalid mask reached service")
-	default:
+		t.Run(tc.name, func(t *testing.T) {
+			calls := make(chan inputdto.ProfileUpdateProfile, 1)
+			actor, id := uuid.New(), uuid.New()
+			p := &profileStub{update: func(_ context.Context, in inputdto.ProfileUpdateProfile) (*profile.Profile, error) {
+				calls <- in
+				return profile.New(id, in.ActorID, profile.Presentation{DisplayName: "Preserved"}, time.Now())
+			}}
+			c := server(t, p, &resumeStub{}, &queryStub{})
+			req := &pb.UpdateProfileRequest{
+				CandidateId:     id.String(),
+				ExpectedVersion: 7,
+				UpdateMask:      &fieldmaskpb.FieldMask{Paths: tc.paths},
+				Details:         &pb.ProfileDetailsUpdate{Headline: &tc.headline},
+			}
+			response, err := c.profiles.UpdateProfile(actorContext(actor), req)
+			checkCode(t, err, tc.want)
+			if tc.want != codes.OK {
+				select {
+				case <-calls:
+					t.Fatal("invalid mask reached service")
+				default:
+				}
+				return
+			}
+			in := <-calls
+			if len(in.Fields) != 1 || in.Fields[0] != profile.HeadlineField || in.Values.Headline != tc.headline || in.ExpectedProfileVersion != 7 {
+				t.Fatal("partial update mapping failed")
+			}
+			if err := response.ValidateAll(); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
 
-func TestDomainErrorsAndPanicRecovery(t *testing.T) {
+func TestGetMyProfileErrors(t *testing.T) {
 	cases := []struct {
 		name string
 		err  error
 		code codes.Code
 	}{
-		{"invalid", domain.ErrInvalid, codes.InvalidArgument},
-		{"missing", domain.ErrNotFound, codes.NotFound},
-		{"version", domain.ErrConflict, codes.Aborted},
-		{"idempotency", domain.ErrIdempotencyConflict, codes.AlreadyExists},
-		{"state", domain.ErrState, codes.FailedPrecondition},
-		{"dependency", errors.Join(domain.ErrDependency, errors.New("private address and secret")), codes.Unavailable},
-		{"canceled", context.Canceled, codes.Canceled},
-		{"deadline", context.DeadlineExceeded, codes.DeadlineExceeded},
-		{"unknown", errors.New("private database details"), codes.Internal},
-		{"panic", nil, codes.Internal},
+		{
+			"invalid",
+			domain.ErrInvalid,
+			codes.InvalidArgument,
+		},
+		{
+			"missing",
+			domain.ErrNotFound,
+			codes.NotFound,
+		},
+		{
+			"version",
+			domain.ErrConflict,
+			codes.Aborted,
+		},
+		{
+			"idempotency",
+			domain.ErrIdempotencyConflict,
+			codes.AlreadyExists,
+		},
+		{
+			"state",
+			domain.ErrState,
+			codes.FailedPrecondition,
+		},
+		{
+			"dependency",
+			errors.Join(domain.ErrDependency, errors.New("private address and secret")),
+			codes.Unavailable,
+		},
+		{
+			"canceled",
+			context.Canceled,
+			codes.Canceled,
+		},
+		{
+			"deadline",
+			context.DeadlineExceeded,
+			codes.DeadlineExceeded,
+		},
+		{
+			"unknown",
+			errors.New("private database details"),
+			codes.Internal,
+		},
+		{
+			"panic",
+			nil,
+			codes.Internal,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -361,192 +490,283 @@ func TestDomainErrorsAndPanicRecovery(t *testing.T) {
 	}
 }
 
-func TestResumeRouting(t *testing.T) {
-	calls := make(chan inputdto.ResumeBeginResumeUpload, 1)
-	actor, candidate := uuid.New(), uuid.New()
-	r := &resumeStub{begin: func(_ context.Context, in inputdto.ResumeBeginResumeUpload) (upload.Upload, error) {
-		calls <- in
-		now := time.Now()
-		res, err := resume.New(uuid.New(), candidate, in.Title, in.Language, now)
-		if err != nil {
-			return upload.Upload{}, err
-		}
-
-		v, err := resumeversion.New(uuid.New(), res.ID, in.OperationID, 1, "hash", in.OriginalFilename, now)
-		return upload.Upload{
-			Resume:         res,
-			Version:        v,
-			ProfileVersion: in.ExpectedProfileVersion + 1,
-		}, err
-	}}
-	c := server(t, &profileStub{}, r, &queryStub{})
-	req := &pb.BeginResumeUploadRequest{
-		CandidateId:            candidate.String(),
-		ExpectedProfileVersion: 9,
-		OperationId:            uuid.NewString(),
-		Title:                  "CV",
-		Language:               "en",
-		OriginalFilename:       "cv.pdf",
-	}
-	resp, err := c.resumes.BeginResumeUpload(actorContext(actor), req)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	in := <-calls
-	if in.ActorID != actor || in.CandidateID != candidate || in.ExpectedProfileVersion != 9 || in.OperationID.String() != req.OperationId || resp.ProfileVersion != 10 {
-		t.Fatal("resume command mapping failed")
-	}
-
-	if err := resp.ValidateAll(); err != nil {
-		t.Fatal(err)
+func TestBeginResumeUploadRPC(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		filename string
+		want     codes.Code
+	}{
+		{
+			"valid",
+			"cv.pdf",
+			codes.OK,
+		},
+		{
+			"missing filename",
+			"",
+			codes.InvalidArgument,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := make(chan inputdto.ResumeBeginResumeUpload, 1)
+			actor, candidate := uuid.New(), uuid.New()
+			r := &resumeStub{begin: func(_ context.Context, in inputdto.ResumeBeginResumeUpload) (upload.Upload, error) {
+				calls <- in
+				now := time.Now()
+				res, err := resume.New(uuid.New(), candidate, in.Title, in.Language, now)
+				if err != nil {
+					return upload.Upload{}, err
+				}
+				v, err := resumeversion.New(uuid.New(), res.ID, in.OperationID, 1, "hash", in.OriginalFilename, now)
+				return upload.Upload{
+					Resume:         res,
+					Version:        v,
+					ProfileVersion: in.ExpectedProfileVersion + 1,
+				}, err
+			}}
+			c := server(t, &profileStub{}, r, &queryStub{})
+			req := &pb.BeginResumeUploadRequest{
+				CandidateId:            candidate.String(),
+				ExpectedProfileVersion: 9,
+				OperationId:            uuid.NewString(),
+				Title:                  "CV",
+				Language:               "en",
+				OriginalFilename:       tc.filename,
+			}
+			resp, err := c.resumes.BeginResumeUpload(actorContext(actor), req)
+			checkCode(t, err, tc.want)
+			if tc.want != codes.OK {
+				select {
+				case <-calls:
+					t.Fatal("invalid upload reached service")
+				default:
+				}
+				return
+			}
+			in := <-calls
+			if in.ActorID != actor || in.CandidateID != candidate || in.ExpectedProfileVersion != 9 || in.OperationID.String() != req.OperationId || resp.ProfileVersion != 10 {
+				t.Fatal("upload command mapping failed")
+			}
+			if err := resp.ValidateAll(); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
 
-func TestPagingScopeAndDefaultLimit(t *testing.T) {
+func TestListResumesRPC(t *testing.T) {
 	type input struct {
 		actor    uuid.UUID
 		resource uuid.UUID
 		limit    int
 		cursor   *view.Cursor
 	}
-	calls := make(chan input, 10)
-	actor, candidate := uuid.New(), uuid.New()
-	next := &view.Cursor{
-		CreatedAt: time.Now().UTC(),
-		ID:        uuid.New(),
-	}
-	q := &queryStub{list: func(_ context.Context, a, c uuid.UUID, l int, cursor *view.Cursor) (view.ResumePage, error) {
-		calls <- input{a, c, l, cursor}
-		return view.ResumePage{Next: next}, nil
-	}}
-	c := server(t, &profileStub{}, &resumeStub{}, q)
-	req := &pb.ListResumesRequest{CandidateId: candidate.String()}
-	first, err := c.queries.ListResumes(actorContext(actor), req)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	in := <-calls
-	if in.limit != 20 || in.cursor != nil || in.actor != actor || in.resource != candidate {
-		t.Fatal("default page mapping failed")
-	}
-
-	if first.NextPageToken == "" {
-		t.Fatal("missing page token")
-	}
-
-	req.PageToken = first.NextPageToken
-	_, err = c.queries.ListResumes(actorContext(actor), req)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	in = <-calls
-	if in.cursor == nil || in.cursor.ID != next.ID || !in.cursor.CreatedAt.Equal(next.CreatedAt) {
-		t.Fatal("cursor round trip failed")
-	}
-
-	_, err = c.queries.ListResumes(actorContext(uuid.New()), req)
-	checkCode(t, err, codes.InvalidArgument)
-	req.CandidateId = uuid.NewString()
-	_, err = c.queries.ListResumes(actorContext(actor), req)
-	checkCode(t, err, codes.InvalidArgument)
-	_, err = c.queries.ListResumeVersions(actorContext(actor), &pb.ListResumeVersionsRequest{
-		ResumeId:  candidate.String(),
-		PageToken: first.NextPageToken,
-	})
-	checkCode(t, err, codes.InvalidArgument)
-	select {
-	case <-calls:
-		t.Fatal("mismatched cursor reached service")
-	default:
-	}
-}
-
-func TestPrimarySelectionRequiresReferencedVersions(t *testing.T) {
-	c := server(t, &profileStub{}, &resumeStub{}, &queryStub{})
-	resumeID := uuid.NewString()
-	version := int64(1)
-	requests := []*pb.SetPrimaryResumeRequest{
+	for _, tc := range []struct {
+		name            string
+		limit           int32
+		token           bool
+		foreignActor    bool
+		foreignResource bool
+		want            codes.Code
+	}{
+		{name: "default limit"},
 		{
-			CandidateId:            uuid.NewString(),
-			ExpectedProfileVersion: 1,
-			ExpectedVersion:        1,
-			ResumeId:               &resumeID,
+			name:  "explicit limit",
+			limit: 2,
 		},
 		{
-			CandidateId:            uuid.NewString(),
-			ExpectedProfileVersion: 1,
-			ExpectedVersion:        1,
-			ExpectedResumeVersion:  &version,
+			name:  "cursor",
+			token: true,
 		},
-	}
-	for _, req := range requests {
-		_, err := c.resumes.SetPrimaryResume(actorContext(uuid.New()), req)
-		checkCode(t, err, codes.InvalidArgument)
+		{
+			name:         "foreign actor",
+			token:        true,
+			foreignActor: true,
+			want:         codes.InvalidArgument,
+		},
+		{
+			name:            "foreign resource",
+			token:           true,
+			foreignResource: true,
+			want:            codes.InvalidArgument,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := make(chan input, 2)
+			actor, candidate := uuid.New(), uuid.New()
+			next := &view.Cursor{
+				CreatedAt: time.Now().UTC(),
+				ID:        uuid.New(),
+			}
+			q := &queryStub{list: func(_ context.Context, a, c uuid.UUID, l int, cursor *view.Cursor) (view.ResumePage, error) {
+				calls <- input{
+					a,
+					c,
+					l,
+					cursor,
+				}
+				return view.ResumePage{Next: next}, nil
+			}}
+			c := server(t, &profileStub{}, &resumeStub{}, q)
+			req := &pb.ListResumesRequest{
+				CandidateId: candidate.String(),
+				PageSize:    tc.limit,
+			}
+			if tc.token {
+				first, err := c.queries.ListResumes(actorContext(actor), req)
+				if err != nil {
+					t.Fatal(err)
+				}
+				<-calls
+				req.PageToken = first.NextPageToken
+			}
+			if tc.foreignActor {
+				actor = uuid.New()
+			}
+			if tc.foreignResource {
+				req.CandidateId = uuid.NewString()
+			}
+			out, err := c.queries.ListResumes(actorContext(actor), req)
+			checkCode(t, err, tc.want)
+			if tc.want != codes.OK {
+				select {
+				case <-calls:
+					t.Fatal("foreign cursor reached service")
+				default:
+				}
+				return
+			}
+			in := <-calls
+			limit := 20
+			if tc.limit != 0 {
+				limit = int(tc.limit)
+			}
+			if in.limit != limit || in.actor != actor || in.resource != candidate || out.NextPageToken == "" {
+				t.Fatal("page mapping failed")
+			}
+			if tc.token && (in.cursor == nil || in.cursor.ID != next.ID || !in.cursor.CreatedAt.Equal(next.CreatedAt)) {
+				t.Fatal("cursor round trip failed")
+			}
+		})
 	}
 }
 
-func TestProtobufCollectionLimitStopsBeforeService(t *testing.T) {
-	called := false
-	p := &profileStub{create: func(_ context.Context, in inputdto.ProfileCreateProfile) (*profile.Profile, error) {
-		called = true
-		return profile.New(uuid.New(), in.ActorID, in.Details, time.Now())
-	}}
-	clients := server(t, p, &resumeStub{}, &queryStub{}, config.Config{})
-	request := &pb.CreateProfileRequest{
-		CreateRequestId: uuid.NewString(),
-		Details: &pb.ProfileDetailsInput{
-			DisplayName: "Candidate",
-			Links: []*pb.ProfileLinkInput{
-				{
-					Label: "Portfolio",
-					Url:   "https://portfolio.example",
-				},
-				{
-					Label: "Blog",
-					Url:   "https://blog.example",
-				},
-			},
+func TestListResumeVersionsRPC(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		foreign bool
+	}{
+		{
+			"malformed token",
+			false,
 		},
-	}
-	for len(request.Details.Links) <= 10 {
-		request.Details.Links = append(request.Details.Links, request.Details.Links[0])
-	}
-	ctx := actorContext(uuid.New())
-	_, err := clients.profiles.CreateProfile(ctx, request)
-	checkCode(t, err, codes.InvalidArgument)
-	if called {
-		t.Fatal("over-limit request reached service")
-	}
-	request.Details.Links = request.Details.Links[:1]
-	_, err = clients.profiles.CreateProfile(ctx, request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !called {
-		t.Fatal("valid request did not reach service")
+		{
+			"foreign query token",
+			true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			actor, candidate := uuid.New(), uuid.New()
+			q := &queryStub{list: func(context.Context, uuid.UUID, uuid.UUID, int, *view.Cursor) (view.ResumePage, error) {
+				return view.ResumePage{Next: &view.Cursor{
+					ID:        uuid.New(),
+					CreatedAt: time.Now(),
+				}}, nil
+			}}
+			c := server(t, &profileStub{}, &resumeStub{}, q)
+			token := "!"
+			if tc.foreign {
+				page, err := c.queries.ListResumes(actorContext(actor), &pb.ListResumesRequest{CandidateId: candidate.String()})
+				if err != nil {
+					t.Fatal(err)
+				}
+				token = page.NextPageToken
+			}
+			_, err := c.queries.ListResumeVersions(actorContext(actor), &pb.ListResumeVersionsRequest{
+				ResumeId:  candidate.String(),
+				PageToken: token,
+			})
+			checkCode(t, err, codes.InvalidArgument)
+		})
 	}
 }
 
-func TestResumeDownloadURLRoutesToReadService(t *testing.T) {
-	actor, version := uuid.New(), uuid.New()
-	calls := make(chan bool, 1)
-	expires := time.Now().UTC().Truncate(time.Microsecond).Add(time.Minute)
-	query := &queryStub{download: func(_ context.Context, receivedActor, receivedVersion uuid.UUID) (file.Download, error) {
-		calls <- receivedActor == actor && receivedVersion == version
-		return file.Download{
-			URL:       "https://files.example/resume",
-			ExpiresAt: expires,
-		}, nil
-	}}
-	clients := server(t, &profileStub{}, &resumeStub{}, query)
-	response, err := clients.resumes.GetResumeDownloadURL(actorContext(actor), &pb.GetResumeDownloadURLRequest{ResumeVersionId: version.String()})
-	if err != nil {
-		t.Fatal(err)
+func TestSetPrimaryResumeRPC(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		selected bool
+	}{
+		{
+			"missing referenced versions",
+			true,
+		},
+		{
+			"versions without selection",
+			false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := server(t, &profileStub{}, &resumeStub{}, &queryStub{})
+			id := uuid.NewString()
+			version := int64(1)
+			req := &pb.SetPrimaryResumeRequest{
+				CandidateId:            uuid.NewString(),
+				ExpectedProfileVersion: 1,
+				ExpectedVersion:        1,
+			}
+			if tc.selected {
+				req.ResumeId = &id
+			} else {
+				req.ExpectedResumeVersion = &version
+			}
+			_, err := c.resumes.SetPrimaryResume(actorContext(uuid.New()), req)
+			checkCode(t, err, codes.InvalidArgument)
+		})
 	}
-	if !<-calls || response.Url != "https://files.example/resume" || !response.ExpiresAt.AsTime().Equal(expires) {
-		t.Fatal("download URL RPC was not mapped to its read service")
+}
+
+func TestGetResumeDownloadURLRPC(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		id   string
+		want codes.Code
+	}{
+		{name: "valid"},
+		{
+			name: "malformed ID",
+			id:   "bad",
+			want: codes.InvalidArgument,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			actor, version := uuid.New(), uuid.New()
+			calls := make(chan bool, 1)
+			expires := time.Now().UTC().Truncate(time.Microsecond).Add(time.Minute)
+			q := &queryStub{download: func(_ context.Context, a, v uuid.UUID) (file.Download, error) {
+				calls <- a == actor && v == version
+				return file.Download{
+					URL:       "https://files.example/resume",
+					ExpiresAt: expires,
+				}, nil
+			}}
+			c := server(t, &profileStub{}, &resumeStub{}, q)
+			id := version.String()
+			if tc.id != "" {
+				id = tc.id
+			}
+			out, err := c.resumes.GetResumeDownloadURL(actorContext(actor), &pb.GetResumeDownloadURLRequest{ResumeVersionId: id})
+			checkCode(t, err, tc.want)
+			if tc.want != codes.OK {
+				select {
+				case <-calls:
+					t.Fatal("invalid request reached query")
+				default:
+				}
+				return
+			}
+			if !<-calls || out.Url != "https://files.example/resume" || !out.ExpiresAt.AsTime().Equal(expires) {
+				t.Fatal("download query mapping failed")
+			}
+		})
 	}
 }

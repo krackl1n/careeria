@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	cleanup "github.com/krackl1n/careeria/services/candidate/internal/domain/resumecleanup"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 	"github.com/krackl1n/careeria/txmanager"
 )
 
@@ -95,7 +95,7 @@ WHERE j.id = v.id
 
 	tag, err := r.client.Executor(ctx).Exec(ctx, query, ids, expected, versions, files, statuses, attempts, next, tokens, leases, reasons, updated)
 	if err != nil {
-		return pgutil.Error("update cleanup batch", err)
+		return repository.Errors.Translate("update cleanup batch", err)
 	}
 	if tag.RowsAffected() != int64(len(jobs)) {
 		return fmt.Errorf("update cleanup batch: %w", domain.ErrConflict)

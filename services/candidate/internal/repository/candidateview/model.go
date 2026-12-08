@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 type cardRow struct {
@@ -52,5 +52,5 @@ func scanCard(source pgx.Row) (cardRow, error) {
 		&m.Currency,
 		&m.Period,
 	)
-	return m, pgutil.Error("read candidate card", err)
+	return m, repository.Errors.Translate("read candidate card", err)
 }

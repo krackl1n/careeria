@@ -8,7 +8,7 @@ import (
 	"github.com/krackl1n/careeria/postgres"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/education"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) Create(ctx context.Context, entity *domain.Education, requestID uuid.UUID, requestHash string) error {
@@ -39,5 +39,5 @@ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
 		s.UpdatedAt,
 		requestID,
 		requestHash)
-	return pgutil.Error("create education", err)
+	return repository.Errors.Translate("create education", err)
 }

@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	pgx "github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 type row struct {
@@ -44,5 +44,5 @@ func scan(source pgx.Row) (row, error) {
 		&m.CreatedAt,
 		&m.UpdatedAt,
 	)
-	return m, pgutil.Error("scan preferences", err)
+	return m, repository.Errors.Translate("scan preferences", err)
 }

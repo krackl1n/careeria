@@ -7,7 +7,7 @@ import (
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
 	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresReader) loadCardCollections(ctx context.Context, cards []view.Card) error {
@@ -33,7 +33,7 @@ ORDER BY candidate_id,
 `
 	rows, err := r.client.Executor(ctx).Query(ctx, linksQuery, ids)
 	if err != nil {
-		return pgutil.Error("read candidate links", err)
+		return repository.Errors.Translate("read candidate links", err)
 	}
 
 	for rows.Next() {
@@ -41,7 +41,7 @@ ORDER BY candidate_id,
 		var link profile.Link
 		if err := rows.Scan(&id, &link.Label, &link.URL); err != nil {
 			rows.Close()
-			return pgutil.Error("read candidate collections", err)
+			return repository.Errors.Translate("read candidate collections", err)
 		}
 
 		i := positions[id]
@@ -51,7 +51,7 @@ ORDER BY candidate_id,
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
-		return pgutil.Error("read candidate links", err)
+		return repository.Errors.Translate("read candidate links", err)
 	}
 
 	const skillsQuery = `
@@ -66,7 +66,7 @@ ORDER BY candidate_id,
 `
 	rows, err = r.client.Executor(ctx).Query(ctx, skillsQuery, ids)
 	if err != nil {
-		return pgutil.Error("read candidate skills", err)
+		return repository.Errors.Translate("read candidate skills", err)
 	}
 
 	defer rows.Close()
@@ -79,12 +79,12 @@ ORDER BY candidate_id,
 			&skill.DisplayName,
 			&skill.SelfAssessedLevel,
 		); err != nil {
-			return pgutil.Error("read candidate collections", err)
+			return repository.Errors.Translate("read candidate collections", err)
 		}
 
 		i := positions[id]
 		cards[i].Skills = append(cards[i].Skills, skill)
 	}
 
-	return pgutil.Error("read candidate skills", rows.Err())
+	return repository.Errors.Translate("read candidate skills", rows.Err())
 }

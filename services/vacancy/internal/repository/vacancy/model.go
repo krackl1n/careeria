@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/vacancy/internal/repository"
 )
 
 type row struct {
@@ -72,7 +72,7 @@ func scan(source pgx.Row) (row, error) {
 			return row{}, apperr.Wrap("vacancy.scan", domain.ErrNotFound)
 		}
 
-		return row{}, pgutil.Error("scan vacancy", err)
+		return row{}, repository.Errors.Translate("scan vacancy", err)
 	}
 
 	return m, nil

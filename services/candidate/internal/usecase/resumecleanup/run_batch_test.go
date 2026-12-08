@@ -33,8 +33,10 @@ type retrySchedule struct{}
 func (retrySchedule) Next(_ int, now time.Time) time.Time { return now.Add(time.Second) }
 
 type batchRepository struct {
-	jobs                 []*cleanup.Job
-	locks, reads, writes int
+	jobs   []*cleanup.Job
+	locks  int
+	reads  int
+	writes int
 }
 
 func (r *batchRepository) LockPending(context.Context, int, time.Time) ([]*cleanup.Job, error) {
@@ -116,11 +118,12 @@ func (f *batchFiles) Release(ctx context.Context, _ uuid.UUID, _ uuid.UUID, _ uu
 
 func TestRunBatch(t *testing.T) {
 	for _, tc := range []struct {
-		name              string
-		count             int
-		fail, expireLease bool
-		want              cleanup.Status
-		wantErr           error
+		name        string
+		count       int
+		fail        bool
+		expireLease bool
+		want        cleanup.Status
+		wantErr     error
 	}{
 		{
 			name:  "one",

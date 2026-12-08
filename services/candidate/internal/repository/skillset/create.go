@@ -6,7 +6,7 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) Create(ctx context.Context, entity *domain.SkillSet) error {
@@ -51,5 +51,5 @@ CROSS JOIN UNNEST($5::text[],$6::text[],$7::text[]) AS item(skill_key, display_n
 		keys,
 		names,
 		levels)
-	return pgutil.Error("create skillset", err)
+	return repository.Errors.Translate("create skillset", err)
 }

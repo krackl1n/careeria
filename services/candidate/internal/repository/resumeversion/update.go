@@ -6,7 +6,7 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Version, expected int64) error {
@@ -68,7 +68,7 @@ WHERE id = $1
 		s.UpdatedAt,
 		expected)
 	if err != nil {
-		return pgutil.Error("update resumeversion", err)
+		return repository.Errors.Translate("update resumeversion", err)
 	}
 
 	if tag.RowsAffected() != 1 {

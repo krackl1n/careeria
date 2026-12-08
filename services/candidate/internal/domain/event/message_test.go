@@ -19,114 +19,168 @@ func TestEventSerialization(t *testing.T) {
 		name    string
 		payload any
 	}{
-		{"ResumeVersionChanged", ResumeVersionChanged{
-			EventID:         meta.EventID,
-			OccurredAt:      meta.OccurredAt,
-			ResumeVersionID: id,
-			Version:         version,
-		}},
-		{"ExperienceChanged", ExperienceChanged{
-			EventID:      meta.EventID,
-			OccurredAt:   meta.OccurredAt,
-			ExperienceID: id,
-			Version:      version,
-		}},
-		{"CandidateVisibilityChanged", CandidateVisibilityChanged{
-			EventID:     meta.EventID,
-			OccurredAt:  meta.OccurredAt,
-			CandidateID: id,
-			Version:     version,
-		}},
-		{"ResumeVersionReady", ResumeVersionReady{
-			EventID:         meta.EventID,
-			OccurredAt:      meta.OccurredAt,
-			ResumeVersionID: id,
-			Version:         version,
-		}},
-		{"ResumeVersionExpired", ResumeVersionExpired{
-			EventID:         meta.EventID,
-			OccurredAt:      meta.OccurredAt,
-			ResumeVersionID: id,
-			Version:         version,
-		}},
-		{"CandidateProfileCreated", CandidateProfileCreated{
-			EventID:     meta.EventID,
-			OccurredAt:  meta.OccurredAt,
-			CandidateID: id,
-			Version:     version,
-		}},
-		{"CareerPreferencesChanged", CareerPreferencesChanged{
-			EventID:     meta.EventID,
-			OccurredAt:  meta.OccurredAt,
-			CandidateID: id,
-			Version:     version,
-		}},
-		{"CandidateProfileRestored", CandidateProfileRestored{
-			EventID:     meta.EventID,
-			OccurredAt:  meta.OccurredAt,
-			CandidateID: id,
-			Version:     version,
-		}},
-		{"PrimaryResumeChanged", PrimaryResumeChanged{
-			EventID:     meta.EventID,
-			OccurredAt:  meta.OccurredAt,
-			CandidateID: id,
-			Version:     version,
-		}},
-		{"CandidateProfileArchived", CandidateProfileArchived{
-			EventID:     meta.EventID,
-			OccurredAt:  meta.OccurredAt,
-			CandidateID: id,
-			Version:     version,
-		}},
-		{"ResumeVersionCancelled", ResumeVersionCancelled{
-			EventID:         meta.EventID,
-			OccurredAt:      meta.OccurredAt,
-			ResumeVersionID: id,
-			Version:         version,
-		}},
-		{"CandidateProfileChanged", CandidateProfileChanged{
-			EventID:     meta.EventID,
-			OccurredAt:  meta.OccurredAt,
-			CandidateID: id,
-			Version:     version,
-		}},
-		{"ResumeVersionStarted", ResumeVersionStarted{
-			EventID:         meta.EventID,
-			OccurredAt:      meta.OccurredAt,
-			ResumeVersionID: id,
-			Version:         version,
-		}},
-		{"EducationChanged", EducationChanged{
-			EventID:     meta.EventID,
-			OccurredAt:  meta.OccurredAt,
-			EducationID: id,
-			Version:     version,
-		}},
-		{"CandidateSkillsChanged", CandidateSkillsChanged{
-			EventID:     meta.EventID,
-			OccurredAt:  meta.OccurredAt,
-			CandidateID: id,
-			Version:     version,
-		}},
-		{"ResumeActiveVersionChanged", ResumeActiveVersionChanged{
-			EventID:    meta.EventID,
-			OccurredAt: meta.OccurredAt,
-			ResumeID:   id,
-			Version:    version,
-		}},
-		{"ResumeChanged", ResumeChanged{
-			EventID:    meta.EventID,
-			OccurredAt: meta.OccurredAt,
-			ResumeID:   id,
-			Version:    version,
-		}},
-		{"ResumeDeleted", ResumeDeleted{
-			EventID:    meta.EventID,
-			OccurredAt: meta.OccurredAt,
-			ResumeID:   id,
-			Version:    version,
-		}},
+		{
+			"ResumeVersionChanged",
+			ResumeVersionChanged{
+				EventID:         meta.EventID,
+				OccurredAt:      meta.OccurredAt,
+				ResumeVersionID: id,
+				Version:         version,
+			},
+		},
+		{
+			"ExperienceChanged",
+			ExperienceChanged{
+				EventID:      meta.EventID,
+				OccurredAt:   meta.OccurredAt,
+				ExperienceID: id,
+				Version:      version,
+			},
+		},
+		{
+			"CandidateVisibilityChanged",
+			CandidateVisibilityChanged{
+				EventID:     meta.EventID,
+				OccurredAt:  meta.OccurredAt,
+				CandidateID: id,
+				Version:     version,
+			},
+		},
+		{
+			"ResumeVersionReady",
+			ResumeVersionReady{
+				EventID:         meta.EventID,
+				OccurredAt:      meta.OccurredAt,
+				ResumeVersionID: id,
+				Version:         version,
+			},
+		},
+		{
+			"ResumeVersionExpired",
+			ResumeVersionExpired{
+				EventID:         meta.EventID,
+				OccurredAt:      meta.OccurredAt,
+				ResumeVersionID: id,
+				Version:         version,
+			},
+		},
+		{
+			"CandidateProfileCreated",
+			CandidateProfileCreated{
+				EventID:     meta.EventID,
+				OccurredAt:  meta.OccurredAt,
+				CandidateID: id,
+				Version:     version,
+			},
+		},
+		{
+			"CareerPreferencesChanged",
+			CareerPreferencesChanged{
+				EventID:     meta.EventID,
+				OccurredAt:  meta.OccurredAt,
+				CandidateID: id,
+				Version:     version,
+			},
+		},
+		{
+			"CandidateProfileRestored",
+			CandidateProfileRestored{
+				EventID:     meta.EventID,
+				OccurredAt:  meta.OccurredAt,
+				CandidateID: id,
+				Version:     version,
+			},
+		},
+		{
+			"PrimaryResumeChanged",
+			PrimaryResumeChanged{
+				EventID:     meta.EventID,
+				OccurredAt:  meta.OccurredAt,
+				CandidateID: id,
+				Version:     version,
+			},
+		},
+		{
+			"CandidateProfileArchived",
+			CandidateProfileArchived{
+				EventID:     meta.EventID,
+				OccurredAt:  meta.OccurredAt,
+				CandidateID: id,
+				Version:     version,
+			},
+		},
+		{
+			"ResumeVersionCancelled",
+			ResumeVersionCancelled{
+				EventID:         meta.EventID,
+				OccurredAt:      meta.OccurredAt,
+				ResumeVersionID: id,
+				Version:         version,
+			},
+		},
+		{
+			"CandidateProfileChanged",
+			CandidateProfileChanged{
+				EventID:     meta.EventID,
+				OccurredAt:  meta.OccurredAt,
+				CandidateID: id,
+				Version:     version,
+			},
+		},
+		{
+			"ResumeVersionStarted",
+			ResumeVersionStarted{
+				EventID:         meta.EventID,
+				OccurredAt:      meta.OccurredAt,
+				ResumeVersionID: id,
+				Version:         version,
+			},
+		},
+		{
+			"EducationChanged",
+			EducationChanged{
+				EventID:     meta.EventID,
+				OccurredAt:  meta.OccurredAt,
+				EducationID: id,
+				Version:     version,
+			},
+		},
+		{
+			"CandidateSkillsChanged",
+			CandidateSkillsChanged{
+				EventID:     meta.EventID,
+				OccurredAt:  meta.OccurredAt,
+				CandidateID: id,
+				Version:     version,
+			},
+		},
+		{
+			"ResumeActiveVersionChanged",
+			ResumeActiveVersionChanged{
+				EventID:    meta.EventID,
+				OccurredAt: meta.OccurredAt,
+				ResumeID:   id,
+				Version:    version,
+			},
+		},
+		{
+			"ResumeChanged",
+			ResumeChanged{
+				EventID:    meta.EventID,
+				OccurredAt: meta.OccurredAt,
+				ResumeID:   id,
+				Version:    version,
+			},
+		},
+		{
+			"ResumeDeleted",
+			ResumeDeleted{
+				EventID:    meta.EventID,
+				OccurredAt: meta.OccurredAt,
+				ResumeID:   id,
+				Version:    version,
+			},
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			data, err := json.Marshal(tt.payload)

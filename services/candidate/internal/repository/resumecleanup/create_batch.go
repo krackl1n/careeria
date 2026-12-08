@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	cleanup "github.com/krackl1n/careeria/services/candidate/internal/domain/resumecleanup"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) CreateBatch(ctx context.Context, jobs []*cleanup.Job) error {
@@ -46,5 +46,5 @@ FROM UNNEST($1::uuid[], $2::uuid[], $3::uuid[], $4::uuid[],
     AS j(id, version_id, operation_id, upload_id, file_id, reason, created_at)
 `
 	_, err := r.client.Executor(ctx).Exec(ctx, query, ids, versions, operations, uploads, files, reasons, created)
-	return pgutil.Error("create cleanup batch", err)
+	return repository.Errors.Translate("create cleanup batch", err)
 }

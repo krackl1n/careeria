@@ -7,7 +7,7 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) FindUnfinished(ctx context.Context, before time.Time, limit int) ([]*domain.Version, error) {
@@ -42,7 +42,7 @@ LIMIT $2
 
 	rows, err := r.client.Executor(ctx).Query(ctx, findUnfinishedQuery, before, limit)
 	if err != nil {
-		return nil, pgutil.Error("find unfinished uploads", err)
+		return nil, repository.Errors.Translate("find unfinished uploads", err)
 	}
 
 	defer rows.Close()
@@ -61,5 +61,5 @@ LIMIT $2
 		result = append(result, entity)
 	}
 
-	return result, pgutil.Error("find unfinished uploads", rows.Err())
+	return result, repository.Errors.Translate("find unfinished uploads", rows.Err())
 }

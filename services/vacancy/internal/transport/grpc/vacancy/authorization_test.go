@@ -22,30 +22,54 @@ func (s *authorizerStub) Require(_ context.Context, access Access) error {
 }
 
 func TestRequire(t *testing.T) {
-	fga := &authorizerStub{}
-	service := &AuthorizedService{authorizer: fga}
-	company, resource, user := uuid.New(), uuid.New(), uuid.New()
-	ctx := ctxmeta.WithPrincipal(context.Background(), ctxmeta.Principal{SubjectID: user.String()})
-	if err := service.require(ctx, company, "vacancy", resource, "can_publish"); err != nil {
-		t.Fatal(err)
-	}
-
-	if fga.access.UserID != user || fga.access.ResourceID != resource || fga.access.Resource != "vacancy" ||
-		fga.access.CompanyID != company || fga.access.Permission != "can_publish" {
-		t.Fatalf("wrong authorization request: %+v", fga.access)
-	}
-
-	fga.err = domain.ErrPermissionDenied
-	if err := service.require(ctx, company, "company", company, "can_create_vacancy"); !errors.Is(err, domain.ErrPermissionDenied) {
-		t.Fatalf("deny: %v", err)
-	}
-
-	fga.err = errors.New("unavailable")
-	if err := service.require(ctx, company, "company", company, "can_create_vacancy"); !apperr.IsType(err, apperr.TypeUnavailable) {
-		t.Fatalf("failure: %v", err)
-	}
-
-	if err := service.require(context.Background(), company, "company", company, "can_create_vacancy"); !apperr.IsType(err, apperr.TypeUnauthorized) {
-		t.Fatalf("missing principal: %v", err)
+	for _, tc := range []struct {
+		name      string
+		source    error
+		principal bool
+		want      apperr.Type
+	}{
+		{
+			name:      "allowed",
+			principal: true,
+		},
+		{
+			name:      "denied",
+			source:    domain.ErrPermissionDenied,
+			principal: true,
+			want:      apperr.TypeForbidden,
+		},
+		{
+			name:      "unavailable",
+			source:    errors.New("offline"),
+			principal: true,
+			want:      apperr.TypeUnavailable,
+		},
+		{
+			name: "missing principal",
+			want: apperr.TypeUnauthorized,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fga := &authorizerStub{err: tc.source}
+			s := &AuthorizedService{authorizer: fga}
+			company, resource, user := uuid.New(), uuid.New(), uuid.New()
+			ctx := context.Background()
+			if tc.principal {
+				ctx = ctxmeta.WithPrincipal(ctx, ctxmeta.Principal{SubjectID: user.String()})
+			}
+			err := s.require(ctx, company, "vacancy", resource, "can_publish")
+			if tc.want != apperr.TypeUnknown {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v, want %s", err, tc.want)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if fga.access.UserID != user || fga.access.CompanyID != company || fga.access.ResourceID != resource || fga.access.Permission != "can_publish" || fga.access.Resource != "vacancy" {
+				t.Fatalf("wrong access: %+v", fga.access)
+			}
+		})
 	}
 }

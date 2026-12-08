@@ -9,8 +9,6 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	"github.com/krackl1n/careeria/services/vacancy/internal/domain/readmodel"
 	querycase "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancyquery"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type pageToken struct {
@@ -26,18 +24,18 @@ func decodePageToken(value string, companyID uuid.UUID, mode querycase.View) (*r
 	}
 
 	if len(value) > 2048 {
-		return nil, status.Error(codes.InvalidArgument, "invalid page token")
+		return nil, apperr.New(apperr.TypeInvalidArgument, "vacancy_rpc_invalid_input", "invalid page token", nil)
 	}
 
 	raw, err := base64.RawURLEncoding.DecodeString(value)
 	if err != nil {
-		return nil, status.Error(codes.InvalidArgument, "invalid page token")
+		return nil, apperr.New(apperr.TypeInvalidArgument, "vacancy_rpc_invalid_input", "invalid page token", nil)
 	}
 
 	var token pageToken
 	if err := json.Unmarshal(raw, &token); err != nil || token.CompanyID != companyID ||
 		token.View != mode || token.Time.IsZero() || token.ID == uuid.Nil {
-		return nil, status.Error(codes.InvalidArgument, "invalid page token")
+		return nil, apperr.New(apperr.TypeInvalidArgument, "vacancy_rpc_invalid_input", "invalid page token", nil)
 	}
 
 	return &readmodel.Cursor{

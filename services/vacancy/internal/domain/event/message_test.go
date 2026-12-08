@@ -20,54 +20,72 @@ func TestEventSerialization(t *testing.T) {
 		name    string
 		payload any
 	}{
-		{"VacancyArchived", VacancyArchived{
-			EventID:    meta.EventID,
-			OccurredAt: meta.OccurredAt,
-			VacancyID:  id,
-			CompanyID:  id,
-			Version:    version,
-			Status:     domain.StatusPublished,
-		}},
-		{"VacancyPublished", VacancyPublished{
-			EventID:    meta.EventID,
-			OccurredAt: meta.OccurredAt,
-			VacancyID:  id,
-			CompanyID:  id,
-			Version:    version,
-			Status:     domain.StatusPublished,
-		}},
-		{"VacancyUpdated", VacancyUpdated{
-			EventID:    meta.EventID,
-			OccurredAt: meta.OccurredAt,
-			VacancyID:  id,
-			CompanyID:  id,
-			Version:    version,
-			Status:     domain.StatusPublished,
-		}},
-		{"VacancyDraftCreated", VacancyDraftCreated{
-			EventID:    meta.EventID,
-			OccurredAt: meta.OccurredAt,
-			VacancyID:  id,
-			CompanyID:  id,
-			Version:    version,
-			Status:     domain.StatusPublished,
-		}},
-		{"VacancyRestored", VacancyRestored{
-			EventID:    meta.EventID,
-			OccurredAt: meta.OccurredAt,
-			VacancyID:  id,
-			CompanyID:  id,
-			Version:    version,
-			Status:     domain.StatusPublished,
-		}},
-		{"VacancyClosed", VacancyClosed{
-			EventID:    meta.EventID,
-			OccurredAt: meta.OccurredAt,
-			VacancyID:  id,
-			CompanyID:  id,
-			Version:    version,
-			Status:     domain.StatusPublished,
-		}},
+		{
+			"VacancyArchived",
+			VacancyArchived{
+				EventID:    meta.EventID,
+				OccurredAt: meta.OccurredAt,
+				VacancyID:  id,
+				CompanyID:  id,
+				Version:    version,
+				Status:     domain.StatusPublished,
+			},
+		},
+		{
+			"VacancyPublished",
+			VacancyPublished{
+				EventID:    meta.EventID,
+				OccurredAt: meta.OccurredAt,
+				VacancyID:  id,
+				CompanyID:  id,
+				Version:    version,
+				Status:     domain.StatusPublished,
+			},
+		},
+		{
+			"VacancyUpdated",
+			VacancyUpdated{
+				EventID:    meta.EventID,
+				OccurredAt: meta.OccurredAt,
+				VacancyID:  id,
+				CompanyID:  id,
+				Version:    version,
+				Status:     domain.StatusPublished,
+			},
+		},
+		{
+			"VacancyDraftCreated",
+			VacancyDraftCreated{
+				EventID:    meta.EventID,
+				OccurredAt: meta.OccurredAt,
+				VacancyID:  id,
+				CompanyID:  id,
+				Version:    version,
+				Status:     domain.StatusPublished,
+			},
+		},
+		{
+			"VacancyRestored",
+			VacancyRestored{
+				EventID:    meta.EventID,
+				OccurredAt: meta.OccurredAt,
+				VacancyID:  id,
+				CompanyID:  id,
+				Version:    version,
+				Status:     domain.StatusPublished,
+			},
+		},
+		{
+			"VacancyClosed",
+			VacancyClosed{
+				EventID:    meta.EventID,
+				OccurredAt: meta.OccurredAt,
+				VacancyID:  id,
+				CompanyID:  id,
+				Version:    version,
+				Status:     domain.StatusPublished,
+			},
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			data, err := json.Marshal(tt.payload)

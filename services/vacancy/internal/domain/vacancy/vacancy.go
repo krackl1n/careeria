@@ -188,7 +188,10 @@ func (c *Compensation) validate() error {
 		return nil
 	}
 
-	for _, amount := range []*Amount{c.Minimum, c.Maximum} {
+	for _, amount := range []*Amount{
+		c.Minimum,
+		c.Maximum,
+	} {
 		if amount != nil && (*amount < 0 || *amount > maxAmount) {
 			return fmt.Errorf("%w: compensation amount exceeds the allowed range", ErrInvalidDetails)
 		}

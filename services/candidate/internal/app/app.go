@@ -95,7 +95,7 @@ func New(dependencies *Dependencies, options ...Option) (*App, error) {
 	}
 
 	if a.fileProvider != nil {
-		client, err := fileclient.New(a.fileProvider, dependencies.Config.Files, a.clock)
+		client, err := fileclient.New(a.fileProvider)
 		if err != nil {
 			return nil, err
 		}

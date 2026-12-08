@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/vacancy/internal/repository"
 )
 
 func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Vacancy, expectedVersion int64) error {
@@ -142,7 +142,7 @@ SELECT EXISTS
 		names,
 		expectedVersion).Scan(&updated)
 	if err != nil {
-		return pgutil.Error("update vacancy", err)
+		return repository.Errors.Translate("update vacancy", err)
 	}
 
 	if !updated {

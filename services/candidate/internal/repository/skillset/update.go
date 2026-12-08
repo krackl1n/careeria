@@ -6,7 +6,7 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) Update(ctx context.Context, entity *domain.SkillSet, expected int64) error {
@@ -71,7 +71,7 @@ SELECT EXISTS
 		levels,
 		expected).Scan(&updated)
 	if err != nil {
-		return pgutil.Error("update skillset", err)
+		return repository.Errors.Translate("update skillset", err)
 	}
 
 	if !updated {

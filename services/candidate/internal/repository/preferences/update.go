@@ -7,6 +7,7 @@ import (
 	"github.com/krackl1n/careeria/postgres"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
@@ -55,7 +56,7 @@ WHERE candidate_id = $1
 		s.UpdatedAt,
 		expected)
 	if err != nil {
-		return pgutil.Error("update preferences", err)
+		return repository.Errors.Translate("update preferences", err)
 	}
 
 	if tag.RowsAffected() != 1 {

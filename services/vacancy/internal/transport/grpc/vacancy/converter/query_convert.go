@@ -10,8 +10,6 @@ import (
 	"github.com/krackl1n/careeria/services/vacancy/internal/domain/readmodel"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
 	querycase "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancyquery"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -29,7 +27,7 @@ func view(value pb.VacancyView) (querycase.View, error) {
 	case pb.VacancyView_VACANCY_VIEW_COMPANY:
 		return querycase.ViewCompany, nil
 	default:
-		return 0, status.Error(codes.InvalidArgument, "invalid view")
+		return 0, apperr.New(apperr.TypeInvalidArgument, "vacancy_rpc_invalid_input", "invalid view", nil)
 	}
 }
 
@@ -150,7 +148,7 @@ func ToGetVacancyInput(req *pb.GetVacancyByIDRequest) (uuid.UUID, querycase.View
 func ToListCompanyInput(req *pb.ListCompanyVacanciesRequest) (QueryListInput, error) {
 	id, err := uuid.Parse(req.GetCompanyId())
 	if err != nil {
-		return QueryListInput{}, status.Error(codes.InvalidArgument, "invalid company id")
+		return QueryListInput{}, apperr.New(apperr.TypeInvalidArgument, "vacancy_rpc_invalid_input", "invalid company id", nil)
 	}
 
 	mode, err := view(req.GetView())

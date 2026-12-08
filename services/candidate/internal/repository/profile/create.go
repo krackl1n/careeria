@@ -7,7 +7,7 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) Create(ctx context.Context, entity *domain.Profile, requestID uuid.UUID, requestHash string) error {
@@ -76,5 +76,5 @@ ORDINALITY AS item(label, url,
 		urls,
 		requestID,
 		requestHash)
-	return pgutil.Error("create profile", err)
+	return repository.Errors.Translate("create profile", err)
 }

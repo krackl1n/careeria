@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/krackl1n/careeria/services/vacancy/internal/domain/readmodel"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/vacancy/internal/repository"
 )
 
 func (r *PostgresRepository) ListCompany(ctx context.Context, companyID uuid.UUID, public bool, limit int, cursor *readmodel.Cursor) (readmodel.Page, error) {
@@ -123,7 +123,7 @@ LIMIT $4
 
 	rows, err := r.client.Executor(ctx).Query(ctx, query, companyID, beforeTime, beforeID, limit+1)
 	if err != nil {
-		return readmodel.Page{}, pgutil.Error("list vacancies", err)
+		return readmodel.Page{}, repository.Errors.Translate("list vacancies", err)
 	}
 
 	defer rows.Close()
@@ -131,7 +131,7 @@ LIMIT $4
 	for rows.Next() {
 		m, err := scan(rows)
 		if err != nil {
-			return readmodel.Page{}, pgutil.Error("list vacancies", err)
+			return readmodel.Page{}, repository.Errors.Translate("list vacancies", err)
 		}
 
 		if len(page.Vacancies) == limit {
@@ -152,7 +152,7 @@ LIMIT $4
 	}
 
 	if err := rows.Err(); err != nil {
-		return readmodel.Page{}, pgutil.Error("list vacancies", err)
+		return readmodel.Page{}, repository.Errors.Translate("list vacancies", err)
 	}
 
 	return page, nil

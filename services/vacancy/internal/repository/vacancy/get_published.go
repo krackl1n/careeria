@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/vacancy/internal/repository"
 )
 
 func (r *PostgresRepository) GetPublished(ctx context.Context, id uuid.UUID) (*domain.Vacancy, error) {
@@ -50,7 +50,7 @@ WHERE v.id = $1
 	source := r.client.Executor(ctx).QueryRow(ctx, getpublishedQuery, id)
 	m, err := scan(source)
 	if err != nil {
-		return nil, pgutil.Error("read vacancy", err)
+		return nil, repository.Errors.Translate("read vacancy", err)
 	}
 
 	return toDomain(m), nil

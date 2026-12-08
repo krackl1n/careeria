@@ -9,7 +9,7 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	cleanup "github.com/krackl1n/careeria/services/candidate/internal/domain/resumecleanup"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 	"github.com/krackl1n/careeria/txmanager"
 )
 
@@ -31,7 +31,7 @@ FOR UPDATE SKIP LOCKED
 
 	rows, err := r.client.Executor(ctx).Query(ctx, query, now, limit)
 	if err != nil {
-		return nil, pgutil.Error("lock pending cleanup jobs", err)
+		return nil, repository.Errors.Translate("lock pending cleanup jobs", err)
 	}
 	defer rows.Close()
 	jobs := []*cleanup.Job{}
@@ -42,5 +42,5 @@ FOR UPDATE SKIP LOCKED
 		}
 		jobs = append(jobs, j)
 	}
-	return jobs, pgutil.Error("lock pending cleanup jobs", rows.Err())
+	return jobs, repository.Errors.Translate("lock pending cleanup jobs", rows.Err())
 }

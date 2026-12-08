@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/education"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresReader) educations(ctx context.Context, id uuid.UUID) ([]education.Education, error) {
@@ -30,7 +30,7 @@ ORDER BY started_on DESC NULLS LAST,
 `
 	rows, err := r.client.Executor(ctx).Query(ctx, query, id)
 	if err != nil {
-		return nil, pgutil.Error("read candidate educations", err)
+		return nil, repository.Errors.Translate("read candidate educations", err)
 	}
 
 	defer rows.Close()
@@ -52,7 +52,7 @@ ORDER BY started_on DESC NULLS LAST,
 			&item.CreatedAt,
 			&item.UpdatedAt,
 		); err != nil {
-			return nil, pgutil.Error("scan candidate data", err)
+			return nil, repository.Errors.Translate("scan candidate data", err)
 		}
 
 		item.Studies.StartedOn = postgres.DateValue(started)
@@ -60,5 +60,5 @@ ORDER BY started_on DESC NULLS LAST,
 		result = append(result, item)
 	}
 
-	return result, pgutil.Error("read candidate educations", rows.Err())
+	return result, repository.Errors.Translate("read candidate educations", rows.Err())
 }

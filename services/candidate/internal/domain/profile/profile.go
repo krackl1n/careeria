@@ -151,7 +151,21 @@ func (d Presentation) Validate() error {
 		value string
 		limit int
 	}{
-		{"headline", d.Headline, 300}, {"about", d.About, 10000}, {"location", d.Location, 300},
+		{
+			"headline",
+			d.Headline,
+			300,
+		},
+		{
+			"about",
+			d.About,
+			10000,
+		},
+		{
+			"location",
+			d.Location,
+			300,
+		},
 	} {
 		if utf8.RuneCountInString(field.value) > field.limit {
 			return fmt.Errorf("%w: %s exceeds %d characters", domain.ErrInvalid, field.name, field.limit)

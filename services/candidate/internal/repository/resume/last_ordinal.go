@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) LastOrdinal(ctx context.Context, id uuid.UUID) (int32, error) {
@@ -19,5 +19,5 @@ WHERE t.id = $1
 
 	var ordinal int32
 	err := r.client.Executor(ctx).QueryRow(ctx, lastOrdinalQuery, id).Scan(&ordinal)
-	return ordinal, pgutil.Error("get last resume ordinal", err)
+	return ordinal, repository.Errors.Translate("get last resume ordinal", err)
 }

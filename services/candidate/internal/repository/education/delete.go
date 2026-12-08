@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) Delete(ctx context.Context, id, candidateID uuid.UUID, expected int64) error {
@@ -24,7 +24,7 @@ WHERE id = $1
 
 	tag, err := r.client.Executor(ctx).Exec(ctx, deleteQuery, id, candidateID, expected)
 	if err != nil {
-		return pgutil.Error("delete education", err)
+		return repository.Errors.Translate("delete education", err)
 	}
 
 	if tag.RowsAffected() != 1 {

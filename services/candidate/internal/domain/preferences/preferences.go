@@ -128,7 +128,10 @@ func (a *Preferences) ReviseCareerPlan(details CareerPlan, now time.Time) error 
 }
 
 func (c Compensation) Validate() error {
-	for _, amount := range []Amount{c.Minimum, c.Maximum} {
+	for _, amount := range []Amount{
+		c.Minimum,
+		c.Maximum,
+	} {
 		if err := amount.Validate(); err != nil {
 			return err
 		}

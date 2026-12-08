@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 	"github.com/krackl1n/careeria/txmanager"
 )
 
@@ -38,5 +38,5 @@ WHERE id = $1
 		return 0, apperr.Wrap("profile.GuardActive", errorsdomain.ErrConflict)
 	}
 
-	return version, pgutil.Error("guard active profile", err)
+	return version, repository.Errors.Translate("guard active profile", err)
 }

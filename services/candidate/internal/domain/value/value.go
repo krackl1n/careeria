@@ -37,7 +37,10 @@ func ValidateDate(d time.Time) error {
 }
 
 func Dates(start, end time.Time) error {
-	for _, date := range []time.Time{start, end} {
+	for _, date := range []time.Time{
+		start,
+		end,
+	} {
 		if !date.IsZero() {
 			if err := ValidateDate(date); err != nil {
 				return err

@@ -8,8 +8,6 @@ import (
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	"github.com/krackl1n/careeria/ctxmeta"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -26,12 +24,12 @@ func ToCreateDraftInput(ctx context.Context, req *pb.CreateDraftVacancyRequest) 
 
 	requestID, err := uuid.Parse(req.GetCreateRequestId())
 	if err != nil {
-		return VacancyCreateDraftInput{}, status.Error(codes.InvalidArgument, "invalid request id")
+		return VacancyCreateDraftInput{}, apperr.New(apperr.TypeInvalidArgument, "vacancy_rpc_invalid_input", "invalid request id", nil)
 	}
 
 	companyID, err := uuid.Parse(req.GetCompanyId())
 	if err != nil {
-		return VacancyCreateDraftInput{}, status.Error(codes.InvalidArgument, "invalid company id")
+		return VacancyCreateDraftInput{}, apperr.New(apperr.TypeInvalidArgument, "vacancy_rpc_invalid_input", "invalid company id", nil)
 	}
 
 	content, err := details(req.GetDetails())

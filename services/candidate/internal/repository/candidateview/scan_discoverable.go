@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/krackl1n/careeria/apperr"
 	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
@@ -56,7 +57,7 @@ LIMIT $3
 `
 	rows, err := r.client.Executor(ctx).Query(ctx, query, beforeTime, beforeID, limit+1)
 	if err != nil {
-		return view.Page{}, pgutil.Error("scan candidates", err)
+		return view.Page{}, repository.Errors.Translate("scan candidates", err)
 	}
 
 	for rows.Next() {
@@ -81,7 +82,7 @@ LIMIT $3
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
-		return view.Page{}, pgutil.Error("scan candidates", err)
+		return view.Page{}, repository.Errors.Translate("scan candidates", err)
 	}
 
 	if err := r.loadCardCollections(ctx, result.Candidates); err != nil {

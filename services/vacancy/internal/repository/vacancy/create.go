@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/krackl1n/careeria/postgres"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/vacancy/internal/repository"
 )
 
 func (r *PostgresRepository) Create(ctx context.Context, entity *domain.Vacancy, requestID uuid.UUID, requestHash string) error {
@@ -133,7 +133,7 @@ CROSS JOIN UNNEST($23::text[],$24::text[]) AS skill(KEY, name)
 	}
 
 	if err != nil {
-		return pgutil.Error("create vacancy", err)
+		return repository.Errors.Translate("create vacancy", err)
 	}
 
 	return nil

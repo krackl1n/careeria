@@ -17,12 +17,42 @@ func TestErrorResolverResolve(t *testing.T) {
 		code   codes.Code
 		reason string
 	}{
-		{"invalid", domain.ErrInvalid, codes.InvalidArgument, "candidate_invalid_input"},
-		{"state", domain.ErrState, codes.FailedPrecondition, "candidate_invalid_state"},
-		{"version", domain.ErrConflict, codes.Aborted, "candidate_version_conflict"},
-		{"duplicate", domain.ErrAlreadyExists, codes.AlreadyExists, "candidate_already_exists"},
-		{"idempotency", domain.ErrIdempotencyConflict, codes.AlreadyExists, "candidate_operation_reused"},
-		{"dependency", domain.ErrDependency, codes.Unavailable, "candidate_dependency_unavailable"},
+		{
+			"invalid",
+			domain.ErrInvalid,
+			codes.InvalidArgument,
+			"candidate_invalid_input",
+		},
+		{
+			"state",
+			domain.ErrState,
+			codes.FailedPrecondition,
+			"candidate_invalid_state",
+		},
+		{
+			"version",
+			domain.ErrConflict,
+			codes.Aborted,
+			"candidate_version_conflict",
+		},
+		{
+			"duplicate",
+			domain.ErrAlreadyExists,
+			codes.AlreadyExists,
+			"candidate_already_exists",
+		},
+		{
+			"idempotency",
+			domain.ErrIdempotencyConflict,
+			codes.AlreadyExists,
+			"candidate_operation_reused",
+		},
+		{
+			"dependency",
+			domain.ErrDependency,
+			codes.Unavailable,
+			"candidate_dependency_unavailable",
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			source := fmt.Errorf("handler call: %w", fmt.Errorf("service operation: %w", tt.source))

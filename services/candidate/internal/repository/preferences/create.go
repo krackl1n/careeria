@@ -7,6 +7,7 @@ import (
 	"github.com/krackl1n/careeria/postgres"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
@@ -39,5 +40,5 @@ VALUES($1,$2,$3,$4,$5,$6,$7,$8::bigint::numeric / 100,$9::bigint::numeric / 100,
 		s.Version,
 		s.CreatedAt,
 		s.UpdatedAt)
-	return pgutil.Error("create preferences", err)
+	return repository.Errors.Translate("create preferences", err)
 }

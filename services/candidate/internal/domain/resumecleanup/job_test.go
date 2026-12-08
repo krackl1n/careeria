@@ -145,9 +145,24 @@ func TestJobRetry(t *testing.T) {
 		delay time.Duration
 		want  error
 	}{
-		{"retry", "FILE_UNAVAILABLE", time.Minute, nil},
-		{"past retry", "FILE_UNAVAILABLE", -time.Second, domain.ErrInvalid},
-		{"invalid reason", "unstructured failure", time.Minute, domain.ErrInvalid},
+		{
+			"retry",
+			"FILE_UNAVAILABLE",
+			time.Minute,
+			nil,
+		},
+		{
+			"past retry",
+			"FILE_UNAVAILABLE",
+			-time.Second,
+			domain.ErrInvalid,
+		},
+		{
+			"invalid reason",
+			"unstructured failure",
+			time.Minute,
+			domain.ErrInvalid,
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			j := job(t)
@@ -180,10 +195,30 @@ func TestJobSchedule(t *testing.T) {
 		differentFile bool
 		want          error
 	}{
-		{"pending", Pending, false, nil},
-		{"reopen completed", Done, false, nil},
-		{"keep processing", Processing, false, nil},
-		{"changed file binding", Pending, true, domain.ErrConflict},
+		{
+			"pending",
+			Pending,
+			false,
+			nil,
+		},
+		{
+			"reopen completed",
+			Done,
+			false,
+			nil,
+		},
+		{
+			"keep processing",
+			Processing,
+			false,
+			nil,
+		},
+		{
+			"changed file binding",
+			Pending,
+			true,
+			domain.ErrConflict,
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			j := job(t)

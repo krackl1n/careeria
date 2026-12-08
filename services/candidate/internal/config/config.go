@@ -11,7 +11,6 @@ import (
 	"github.com/krackl1n/careeria/metrics"
 	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/candidate/internal/integrations/cleanupretry"
-	fileclient "github.com/krackl1n/careeria/services/candidate/internal/integrations/file"
 	"github.com/krackl1n/careeria/shutdown"
 )
 
@@ -29,7 +28,6 @@ type Config struct {
 	Authorization       openfga.Config
 	AuthorizationClient grpcclient.Config
 	FileClient          grpcclient.Config
-	Files               fileclient.Config
 }
 
 func (c Config) Validate() error {
@@ -37,16 +35,42 @@ func (c Config) Validate() error {
 		name     string
 		validate func() error
 	}{
-		{"logger", c.Logger.Validate},
-		{"grpc server", c.GRPCServer.Validate},
-		{"shutdown", c.Shutdown.Validate},
-		{"postgres", c.Postgres.Validate},
-		{"metrics", c.Metrics.Validate},
-		{"authorization", c.Authorization.Validate},
-		{"authorization client", c.AuthorizationClient.Validate},
-		{"file client", c.FileClient.Validate},
-		{"files", c.Files.Validate},
-		{"cleanup retry", c.CleanupRetry.Validate},
+		{
+			"logger",
+			c.Logger.Validate,
+		},
+		{
+			"grpc server",
+			c.GRPCServer.Validate,
+		},
+		{
+			"shutdown",
+			c.Shutdown.Validate,
+		},
+		{
+			"postgres",
+			c.Postgres.Validate,
+		},
+		{
+			"metrics",
+			c.Metrics.Validate,
+		},
+		{
+			"authorization",
+			c.Authorization.Validate,
+		},
+		{
+			"authorization client",
+			c.AuthorizationClient.Validate,
+		},
+		{
+			"file client",
+			c.FileClient.Validate,
+		},
+		{
+			"cleanup retry",
+			c.CleanupRetry.Validate,
+		},
 	} {
 		if err := check.validate(); err != nil {
 			return fmt.Errorf("validate %s config: %w", check.name, err)

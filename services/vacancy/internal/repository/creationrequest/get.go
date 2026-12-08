@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/vacancy/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/vacancy/internal/repository"
 )
 
 func (r *PostgresRepository) Get(ctx context.Context, requestID uuid.UUID) (uuid.UUID, string, error) {
@@ -13,7 +13,7 @@ func (r *PostgresRepository) Get(ctx context.Context, requestID uuid.UUID) (uuid
 	var hash string
 	err := r.client.Executor(ctx).QueryRow(ctx, query, requestID).Scan(&id, &hash)
 	if err != nil {
-		return uuid.Nil, "", pgutil.Error("find vacancy creation receipt", err)
+		return uuid.Nil, "", repository.Errors.Translate("find vacancy creation receipt", err)
 	}
 	return id, hash, nil
 }

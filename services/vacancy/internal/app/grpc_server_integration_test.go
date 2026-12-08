@@ -41,7 +41,16 @@ func (a *denyAuthorizer) Require(context.Context, authorization.Access) error {
 	return domain.ErrPermissionDenied
 }
 
-func TestGRPCServer(t *testing.T) {
+type vacancyServerFixture struct {
+	ctx         context.Context
+	application *App
+	authorizer  *denyAuthorizer
+	command     pb.VacancyServiceClient
+	query       pb.VacancyQueryServiceClient
+}
+
+func serverFixture(t *testing.T) *vacancyServerFixture {
+	t.Helper()
 	host := os.Getenv("VACANCY_TEST_POSTGRES_HOST")
 	if host == "" {
 		t.Skip("VACANCY_TEST_POSTGRES_HOST is not set")
@@ -67,7 +76,7 @@ func TestGRPCServer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	defer client.Close()
+	t.Cleanup(func() { _ = client.Close() })
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -96,61 +105,30 @@ func TestGRPCServer(t *testing.T) {
 	}
 
 	go server.Start()
-	defer server.Shutdown(context.Background())
+	t.Cleanup(func() { _ = server.Shutdown(context.Background()) })
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	defer conn.Close()
+	t.Cleanup(func() { _ = conn.Close() })
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
+	t.Cleanup(cancel)
 	command := pb.NewVacancyServiceClient(conn)
 	query := pb.NewVacancyQueryServiceClient(conn)
-	_, err = command.CreateDraftVacancy(ctx, &pb.CreateDraftVacancyRequest{}, grpc.WaitForReady(true))
-	if status.Code(err) != codes.InvalidArgument {
-		t.Fatalf("protected command validation: %v", err)
+	return &vacancyServerFixture{
+		ctx:         ctx,
+		application: application,
+		authorizer:  authorizer,
+		command:     command,
+		query:       query,
 	}
+}
 
-	_, err = command.CreateDraftVacancy(ctx, &pb.CreateDraftVacancyRequest{
-		CreateRequestId: uuid.NewString(),
-		CompanyId:       uuid.NewString(),
-		Details: &pb.VacancyDetailsInput{
-			Title:      "",
-			WorkFormat: pb.WorkFormat_WORK_FORMAT_UNSPECIFIED,
-		},
-	})
-	validationStatus := status.Convert(err)
-	if validationStatus.Code() != codes.InvalidArgument {
-		t.Fatalf("nested proto validation: %v", err)
-	}
-
-	var validationDetails *errdetails.BadRequest
-	for _, detail := range validationStatus.Details() {
-		if badRequest, ok := detail.(*errdetails.BadRequest); ok {
-			validationDetails = badRequest
-		}
-	}
-
-	if validationDetails == nil || len(validationDetails.FieldViolations) == 0 {
-		t.Fatalf("missing validation details: %v", err)
-	}
-
-	_, err = query.GetVacancyByID(metadata.AppendToOutgoingContext(ctx, "x-principal-sub", uuid.NewString()), &pb.GetVacancyByIDRequest{
-		VacancyId: uuid.NewString(),
-		View:      pb.VacancyView_VACANCY_VIEW_COMPANY,
-	})
-	if status.Code(err) != codes.NotFound {
-		t.Fatalf("unknown company vacancy: %v", err)
-	}
-
-	_, err = query.GetVacancyByID(ctx, &pb.GetVacancyByIDRequest{VacancyId: "bad"})
-	if status.Code(err) != codes.InvalidArgument {
-		t.Fatalf("validation: %v", err)
-	}
-
+func serverVacancy(t *testing.T, f *vacancyServerFixture, published bool) *domain.Vacancy {
+	t.Helper()
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	entity, err := domain.NewDraft(uuid.New(), uuid.New(), uuid.New(), domain.JobDescription{
+	v, err := domain.NewDraft(uuid.New(), uuid.New(), uuid.New(), domain.JobDescription{
 		Title:       "Engineer",
 		Description: strings.Repeat("a", 50),
 		WorkFormat:  domain.WorkRemote,
@@ -162,57 +140,226 @@ func TestGRPCServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	repo := application.Vacancies()
-	if err := repo.Create(ctx, entity, uuid.New(), "hash"); err != nil {
+	if err := f.application.Vacancies().Create(f.ctx, v, uuid.New(), "hash"); err != nil {
 		t.Fatal(err)
 	}
-
-	_, err = query.GetVacancyByID(ctx, &pb.GetVacancyByIDRequest{VacancyId: entity.ID.String()})
-	if status.Code(err) != codes.NotFound {
-		t.Fatalf("draft visibility: %v", err)
+	if published {
+		if err := v.Publish(now); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.application.Vacancies().Update(f.ctx, v, 1); err != nil {
+			t.Fatal(err)
+		}
 	}
+	return v
+}
 
-	actorCtx := metadata.AppendToOutgoingContext(ctx, "x-principal-sub", uuid.NewString())
-	_, err = command.PublishVacancy(actorCtx, &pb.PublishVacancyRequest{
-		VacancyId:       entity.ID.String(),
-		ExpectedVersion: 1,
-	})
-	if status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("publish without permission: %v", err)
+func TestCreateDraftVacancyRPC(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		invalid          bool
+		nested           bool
+		missingPrincipal bool
+		allow            bool
+		want             codes.Code
+	}{
+		{
+			name:  "allowed",
+			allow: true,
+		},
+		{
+			name: "denied",
+			want: codes.PermissionDenied,
+		},
+		{
+			name:             "missing principal",
+			missingPrincipal: true,
+			want:             codes.Unauthenticated,
+		},
+		{
+			name:    "empty request",
+			invalid: true,
+			want:    codes.InvalidArgument,
+		},
+		{
+			name:   "nested validation",
+			nested: true,
+			want:   codes.InvalidArgument,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := serverFixture(t)
+			f.authorizer.allow.Store(tc.allow)
+			ctx := metadata.AppendToOutgoingContext(f.ctx, "x-principal-sub", uuid.NewString())
+			if tc.missingPrincipal {
+				ctx = f.ctx
+			}
+			req := &pb.CreateDraftVacancyRequest{
+				CreateRequestId: uuid.NewString(),
+				CompanyId:       uuid.NewString(),
+				Details: &pb.VacancyDetailsInput{
+					Title:      "Engineer",
+					WorkFormat: pb.WorkFormat_WORK_FORMAT_REMOTE,
+				},
+			}
+			if tc.invalid {
+				req = &pb.CreateDraftVacancyRequest{}
+			}
+			if tc.nested {
+				req.Details.Title = ""
+				req.Details.WorkFormat = pb.WorkFormat_WORK_FORMAT_UNSPECIFIED
+			}
+			_, err := f.command.CreateDraftVacancy(ctx, req, grpc.WaitForReady(true))
+			if status.Code(err) != tc.want {
+				t.Fatalf("error=%v, want %s", err, tc.want)
+			}
+			if tc.nested {
+				found := false
+				for _, detail := range status.Convert(err).Details() {
+					if bad, ok := detail.(*errdetails.BadRequest); ok && len(bad.FieldViolations) > 0 {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatal("proto field violations lost")
+				}
+			}
+			if (tc.invalid || tc.nested) && f.authorizer.calls.Load() != 0 {
+				t.Fatal("invalid request reached authorization")
+			}
+		})
 	}
+}
 
-	authorizer.allow.Store(true)
-	_, err = command.PublishVacancy(actorCtx, &pb.PublishVacancyRequest{
-		VacancyId:       entity.ID.String(),
-		ExpectedVersion: 1,
-	})
-	if err != nil {
-		t.Fatalf("authorized publish: %v", err)
+func TestPublishVacancyRPC(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		allow bool
+		want  codes.Code
+	}{
+		{
+			"denied",
+			false,
+			codes.PermissionDenied,
+		},
+		{
+			"allowed",
+			true,
+			codes.OK,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := serverFixture(t)
+			v := serverVacancy(t, f, false)
+			f.authorizer.allow.Store(tc.allow)
+			ctx := metadata.AppendToOutgoingContext(f.ctx, "x-principal-sub", uuid.NewString())
+			out, err := f.command.PublishVacancy(ctx, &pb.PublishVacancyRequest{
+				VacancyId:       v.ID.String(),
+				ExpectedVersion: 1,
+			}, grpc.WaitForReady(true))
+			if status.Code(err) != tc.want {
+				t.Fatalf("error=%v, want %s", err, tc.want)
+			}
+			if err == nil && out.GetVacancyId() != v.ID.String() {
+				t.Fatal("wrong published vacancy")
+			}
+		})
 	}
+}
 
-	res, err := query.GetVacancyByID(ctx, &pb.GetVacancyByIDRequest{VacancyId: entity.ID.String()})
-	if err != nil || res.GetVacancy().GetPublicVacancy().GetDetails().GetTitle() != "Engineer" {
-		t.Fatalf("public vacancy: %v", err)
+func TestGetVacancyByIDRPC(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		published bool
+		missing   bool
+		badID     bool
+		company   bool
+		want      codes.Code
+	}{
+		{
+			name: "draft hidden",
+			want: codes.NotFound,
+		},
+		{
+			name:      "public published",
+			published: true,
+		},
+		{
+			name:    "unknown company vacancy",
+			missing: true,
+			company: true,
+			want:    codes.NotFound,
+		},
+		{
+			name:  "invalid ID",
+			badID: true,
+			want:  codes.InvalidArgument,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := serverFixture(t)
+			v := serverVacancy(t, f, tc.published)
+			id := v.ID.String()
+			if tc.missing {
+				id = uuid.NewString()
+			}
+			if tc.badID {
+				id = "bad"
+			}
+			req := &pb.GetVacancyByIDRequest{VacancyId: id}
+			ctx := f.ctx
+			if tc.company {
+				req.View = pb.VacancyView_VACANCY_VIEW_COMPANY
+				ctx = metadata.AppendToOutgoingContext(ctx, "x-principal-sub", uuid.NewString())
+			}
+			out, err := f.query.GetVacancyByID(ctx, req, grpc.WaitForReady(true))
+			if status.Code(err) != tc.want {
+				t.Fatalf("error=%v, want %s", err, tc.want)
+			}
+			if err == nil && out.GetVacancy().GetPublicVacancy().GetDetails().GetTitle() != "Engineer" {
+				t.Fatal("public projection lost")
+			}
+		})
 	}
+}
 
-	invalidUpdate := &pb.UpdateVacancyDetailsRequest{
-		VacancyId:       entity.ID.String(),
-		ExpectedVersion: 2,
-		UpdateMask:      &fieldmaskpb.FieldMask{Paths: []string{"title"}},
+func TestUpdateVacancyDetailsRPC(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		paths []string
+	}{
+		{
+			"required title omitted",
+			[]string{"title"},
+		},
+		{
+			"unknown field",
+			[]string{"identity_id"},
+		},
+		{
+			"duplicate path",
+			[]string{
+				"title",
+				"title",
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := serverFixture(t)
+			v := serverVacancy(t, f, true)
+			f.authorizer.allow.Store(true)
+			ctx := metadata.AppendToOutgoingContext(f.ctx, "x-principal-sub", uuid.NewString())
+			_, err := f.command.UpdateVacancyDetails(ctx, &pb.UpdateVacancyDetailsRequest{
+				VacancyId:       v.ID.String(),
+				ExpectedVersion: v.Version,
+				UpdateMask:      &fieldmaskpb.FieldMask{Paths: tc.paths},
+			}, grpc.WaitForReady(true))
+			if status.Code(err) != codes.InvalidArgument {
+				t.Fatalf("invalid update: %v", err)
+			}
+			if f.authorizer.calls.Load() != 0 {
+				t.Fatal("invalid mask reached authorization")
+			}
+		})
 	}
-	if err := invalidUpdate.ValidateAll(); err != nil {
-		t.Fatalf("request must satisfy protobuf validation: %v", err)
-	}
-
-	beforeChecks := authorizer.calls.Load()
-	_, err = command.UpdateVacancyDetails(actorCtx, invalidUpdate)
-	if status.Code(err) != codes.InvalidArgument {
-		t.Fatalf("missing title: %v", err)
-	}
-
-	if authorizer.calls.Load() != beforeChecks {
-		t.Fatal("invalid update reached authorization and service")
-	}
-
 }

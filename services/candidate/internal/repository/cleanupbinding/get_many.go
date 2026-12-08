@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	cleanup "github.com/krackl1n/careeria/services/candidate/internal/domain/resumecleanup"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) GetMany(ctx context.Context, ids []uuid.UUID) ([]cleanup.Binding, error) {
@@ -22,16 +22,16 @@ WHERE v.id = ANY($1::uuid[])
 
 	rows, err := r.client.Executor(ctx).Query(ctx, query, ids)
 	if err != nil {
-		return nil, pgutil.Error("read cleanup bindings", err)
+		return nil, repository.Errors.Translate("read cleanup bindings", err)
 	}
 	defer rows.Close()
 	result := make([]cleanup.Binding, 0, len(ids))
 	for rows.Next() {
 		var binding cleanup.Binding
 		if err := rows.Scan(&binding.ResumeVersionID, &binding.UploadOperationID, &binding.CandidateID, &binding.IdentityID); err != nil {
-			return nil, pgutil.Error("scan cleanup binding", err)
+			return nil, repository.Errors.Translate("scan cleanup binding", err)
 		}
 		result = append(result, binding)
 	}
-	return result, pgutil.Error("read cleanup bindings", rows.Err())
+	return result, repository.Errors.Translate("read cleanup bindings", rows.Err())
 }

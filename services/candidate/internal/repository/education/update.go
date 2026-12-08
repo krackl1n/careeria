@@ -7,7 +7,7 @@ import (
 	"github.com/krackl1n/careeria/postgres"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/education"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Education, expected int64) error {
@@ -49,7 +49,7 @@ WHERE id = $1
 		s.UpdatedAt,
 		expected)
 	if err != nil {
-		return pgutil.Error("update education", err)
+		return repository.Errors.Translate("update education", err)
 	}
 
 	if tag.RowsAffected() != 1 {

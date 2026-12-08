@@ -17,9 +17,21 @@ func TestExperienceFinish(t *testing.T) {
 		end   time.Time
 		valid bool
 	}{
-		{"missing end", time.Time{}, false},
-		{"end before start", time.Date(2023, time.January, 1, 0, 0, 0, 0, time.UTC), false},
-		{"valid end", time.Date(2025, time.January, 1, 0, 0, 0, 0, time.UTC), true},
+		{
+			"missing end",
+			time.Time{},
+			false,
+		},
+		{
+			"end before start",
+			time.Date(2023, time.January, 1, 0, 0, 0, 0, time.UTC),
+			false,
+		},
+		{
+			"valid end",
+			time.Date(2025, time.January, 1, 0, 0, 0, 0, time.UTC),
+			true,
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			entity, err := New(uuid.New(), uuid.New(), Employment{

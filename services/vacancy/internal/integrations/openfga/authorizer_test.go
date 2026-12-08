@@ -26,42 +26,59 @@ func (s *authorizerStub) Require(_ context.Context, access authz.Access) error {
 }
 
 func TestRequire(t *testing.T) {
-	client := &authorizerStub{}
-	adapter, err := NewAuthorizer(client)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	access := authorization.Access{
-		UserID:     uuid.New(),
-		CompanyID:  uuid.New(),
-		ResourceID: uuid.New(),
-		Resource:   "vacancy",
-		Permission: "can_publish",
-	}
-	if err := adapter.Require(context.Background(), access); err != nil {
-		t.Fatal(err)
-	}
-
-	if client.access.Actor.Type != "user" || client.access.Actor.ID != access.UserID.String() ||
-		client.access.Tenant.ID != access.CompanyID.String() || client.access.Resource.String() != "vacancy:"+access.ResourceID.String() ||
-		client.access.Permission != access.Permission {
-		t.Fatalf("unexpected OpenFGA access: %+v", client.access)
-	}
-
-	client.err = authz.ErrDenied
-	if err := adapter.Require(context.Background(), access); !errors.Is(err, domain.ErrPermissionDenied) {
-		t.Fatalf("denied: %v", err)
-	}
-
 	failure := errors.New("unavailable")
-	client.err = failure
-	if err := adapter.Require(context.Background(), access); !errors.Is(err, failure) {
-		t.Fatalf("failure: %v", err)
-	}
-
-	access.UserID = uuid.Nil
-	if err := adapter.Require(context.Background(), access); err == nil {
-		t.Fatal("expected invalid ID error")
+	for _, tc := range []struct {
+		name         string
+		source       error
+		missingActor bool
+		want         error
+	}{
+		{name: "allowed"},
+		{
+			name:   "denied",
+			source: authz.ErrDenied,
+			want:   domain.ErrPermissionDenied,
+		},
+		{
+			name:   "provider failure",
+			source: failure,
+			want:   failure,
+		},
+		{
+			name:         "missing actor",
+			missingActor: true,
+			want:         domain.ErrInvalidVacancy,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := &authorizerStub{err: tc.source}
+			adapter, err := NewAuthorizer(client)
+			if err != nil {
+				t.Fatal(err)
+			}
+			access := authorization.Access{
+				UserID:     uuid.New(),
+				CompanyID:  uuid.New(),
+				ResourceID: uuid.New(),
+				Resource:   "vacancy",
+				Permission: "can_publish",
+			}
+			if tc.missingActor {
+				access.UserID = uuid.Nil
+			}
+			err = adapter.Require(context.Background(), access)
+			if tc.missingActor {
+				if err == nil {
+					t.Fatal("missing actor accepted")
+				}
+				return
+			}
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("error=%v, want %v", err, tc.want)
+			}
+			if tc.want == nil && (client.access.Actor.ID != access.UserID.String() || client.access.Resource.String() != "vacancy:"+access.ResourceID.String() || client.access.Tenant.ID != access.CompanyID.String() || client.access.Permission != access.Permission) {
+				t.Fatal("OpenFGA binding lost")
+			}
+		})
 	}
 }

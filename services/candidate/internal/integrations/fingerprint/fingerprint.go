@@ -13,7 +13,10 @@ func (Fingerprint) Profile(actor uuid.UUID, details profile.Presentation) (strin
 	return Hash(struct {
 		Actor   uuid.UUID
 		Details profile.Presentation
-	}{actor, details})
+	}{
+		actor,
+		details,
+	})
 }
 
 func (Fingerprint) Experience(actor, candidate uuid.UUID, details experience.Employment) (string, error) {
@@ -21,7 +24,11 @@ func (Fingerprint) Experience(actor, candidate uuid.UUID, details experience.Emp
 		Actor     uuid.UUID
 		Candidate uuid.UUID
 		Details   experience.Employment
-	}{actor, candidate, details})
+	}{
+		actor,
+		candidate,
+		details,
+	})
 }
 
 func (Fingerprint) Education(actor, candidate uuid.UUID, details education.Studies) (string, error) {
@@ -29,7 +36,11 @@ func (Fingerprint) Education(actor, candidate uuid.UUID, details education.Studi
 		Actor     uuid.UUID
 		Candidate uuid.UUID
 		Details   education.Studies
-	}{actor, candidate, details})
+	}{
+		actor,
+		candidate,
+		details,
+	})
 }
 
 func (Fingerprint) Resume(actor, candidate uuid.UUID, title, language, filename string) (string, error) {
@@ -54,5 +65,10 @@ func (Fingerprint) ResumeVersion(actor, candidate, resume uuid.UUID, filename st
 		Candidate uuid.UUID
 		Resume    uuid.UUID
 		Filename  string
-	}{actor, candidate, resume, filename})
+	}{
+		actor,
+		candidate,
+		resume,
+		filename,
+	})
 }

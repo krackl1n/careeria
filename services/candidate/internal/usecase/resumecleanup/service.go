@@ -62,13 +62,34 @@ func NewService(deps Dependencies, options Options) (*Service, error) {
 		name    string
 		missing bool
 	}{
-		{"transactions", deps.Transactions == nil},
-		{"IDs", deps.IDs == nil},
-		{"jobs", deps.Jobs == nil},
-		{"bindings", deps.Bindings == nil},
-		{"files", deps.Files == nil},
-		{"clock", deps.Clock == nil},
-		{"retry schedule", deps.Retry == nil},
+		{
+			"transactions",
+			deps.Transactions == nil,
+		},
+		{
+			"IDs",
+			deps.IDs == nil,
+		},
+		{
+			"jobs",
+			deps.Jobs == nil,
+		},
+		{
+			"bindings",
+			deps.Bindings == nil,
+		},
+		{
+			"files",
+			deps.Files == nil,
+		},
+		{
+			"clock",
+			deps.Clock == nil,
+		},
+		{
+			"retry schedule",
+			deps.Retry == nil,
+		},
 	} {
 		if dependency.missing {
 			return nil, fmt.Errorf("initialize resumecleanup: %w: %s is required", domain.ErrInvalid, dependency.name)

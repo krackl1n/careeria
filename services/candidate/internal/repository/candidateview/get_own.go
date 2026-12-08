@@ -9,6 +9,7 @@ import (
 	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
 	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
@@ -98,7 +99,7 @@ WHERE p.identity_id = $1
 		&result.ResumePreference.UpdatedAt,
 	)
 	if err != nil {
-		return view.OwnProfile{}, pgutil.Error("read own candidate profile", err)
+		return view.OwnProfile{}, repository.Errors.Translate("read own candidate profile", err)
 	}
 
 	plan.Relocation = pgutil.Relocation(relocate)

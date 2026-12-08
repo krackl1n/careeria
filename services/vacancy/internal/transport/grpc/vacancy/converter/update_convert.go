@@ -5,14 +5,12 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func ToUpdateDetailsInput(req *pb.UpdateVacancyDetailsRequest) (uuid.UUID, []domain.DescriptionField, domain.JobDescription, error) {
 	id, err := uuid.Parse(req.VacancyId)
 	if err != nil {
-		return uuid.Nil, nil, domain.JobDescription{}, status.Error(codes.InvalidArgument, "invalid vacancy id")
+		return uuid.Nil, nil, domain.JobDescription{}, apperr.New(apperr.TypeInvalidArgument, "vacancy_rpc_invalid_input", "invalid vacancy id", nil)
 	}
 
 	var values domain.JobDescription

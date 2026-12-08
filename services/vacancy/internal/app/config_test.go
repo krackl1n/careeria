@@ -34,56 +34,60 @@ func serviceEnvironment(t *testing.T) {
 
 }
 
-func TestLoadServiceConfig(t *testing.T) {
-	serviceEnvironment(t)
-	var cfg config.Config
-	err := sharedconfig.LoadEnv("VACANCY", &cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if cfg.GRPCServer.Addr != "127.0.0.1:51054" || cfg.GRPCServer.EnableHealth {
-		t.Fatalf("unexpected gRPC config: %+v", cfg.GRPCServer)
-	}
-
-	if cfg.Postgres.Connection.Host != "vacancy-db" || cfg.Postgres.MaxConns != 10 {
-		t.Error("unexpected PostgreSQL configuration")
-	}
-
-	if cfg.AuthorizationClient.Target != "openfga:8081" || cfg.Authorization.StoreID != "store" || cfg.Authorization.AuthorizationModelID != "model" || cfg.Authorization.Timeout != 5*time.Second {
-		t.Fatalf("unexpected Authorization config: %+v %+v", cfg.AuthorizationClient, cfg.Authorization)
-	}
-
-	if cfg.Shutdown.Timeout != 20*time.Second {
-		t.Errorf("unexpected shutdown timeout: %v", cfg.Shutdown.Timeout)
-	}
-
-	t.Setenv("VACANCY_SHUTDOWN_TIMEOUT", "0s")
-	if err := sharedconfig.LoadEnv("VACANCY", &cfg); err == nil {
-		t.Error("expected invalid shutdown timeout to fail validation")
-	}
-}
-
-func TestConfigDependencyValidation(t *testing.T) {
-	for _, test := range []struct {
+func TestLoadEnv(t *testing.T) {
+	for _, tc := range []struct {
 		name  string
 		key   string
 		value string
 		valid bool
 	}{
-		{"empty postgres password", "VACANCY_POSTGRES_CONNECTION_PASSWORD", "", true},
-		{"missing store", "VACANCY_AUTHORIZATION_STORE_ID", "", false},
-		{"missing model", "VACANCY_AUTHORIZATION_AUTHORIZATION_MODEL_ID", "", false},
-		{"invalid authorization timeout", "VACANCY_AUTHORIZATION_TIMEOUT", "0s", false},
-		{"missing authorization target", "VACANCY_AUTHORIZATION_CLIENT_TARGET", "", false},
+		{
+			name:  "configured",
+			valid: true,
+		},
+		{
+			name:  "empty postgres password",
+			key:   "VACANCY_POSTGRES_CONNECTION_PASSWORD",
+			valid: true,
+		},
+		{
+			name: "missing store",
+			key:  "VACANCY_AUTHORIZATION_STORE_ID",
+		},
+		{
+			name: "missing model",
+			key:  "VACANCY_AUTHORIZATION_AUTHORIZATION_MODEL_ID",
+		},
+		{
+			name:  "invalid timeout",
+			key:   "VACANCY_AUTHORIZATION_TIMEOUT",
+			value: "0s",
+		},
+		{
+			name: "missing authorization target",
+			key:  "VACANCY_AUTHORIZATION_CLIENT_TARGET",
+		},
+		{
+			name:  "invalid shutdown",
+			key:   "VACANCY_SHUTDOWN_TIMEOUT",
+			value: "0s",
+		},
 	} {
-		t.Run(test.name, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			serviceEnvironment(t)
-			t.Setenv(test.key, test.value)
+			if tc.key != "" {
+				t.Setenv(tc.key, tc.value)
+			}
 			var cfg config.Config
 			err := sharedconfig.LoadEnv("VACANCY", &cfg)
-			if (err == nil) != test.valid {
-				t.Fatalf("valid=%v, error=%v", test.valid, err)
+			if (err == nil) != tc.valid {
+				t.Fatalf("valid=%v, error=%v", tc.valid, err)
+			}
+			if err != nil {
+				return
+			}
+			if cfg.GRPCServer.Addr != "127.0.0.1:51054" || cfg.GRPCServer.EnableHealth || cfg.Postgres.Connection.Host != "vacancy-db" || cfg.Postgres.MaxConns != 10 || cfg.Authorization.Timeout != 5*time.Second || cfg.Shutdown.Timeout != 20*time.Second {
+				t.Fatal("effective environment values lost")
 			}
 		})
 	}

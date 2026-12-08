@@ -44,7 +44,16 @@ func TestCleanupUpdateBatch(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		stale bool
-	}{{"all versions match", false}, {"one conflict rolls entire batch back", true}} {
+	}{
+		{
+			"all versions match",
+			false,
+		},
+		{
+			"one conflict rolls entire batch back",
+			true,
+		},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			repos, jobs, now := cleanupJobs(t, 3)
 			ctx := context.Background()
@@ -86,32 +95,51 @@ func TestCleanupUpdateBatch(t *testing.T) {
 }
 
 func TestCleanupLockPending(t *testing.T) {
-	repos, _, now := cleanupJobs(t, 3)
-	ctx := context.Background()
-	seen := map[uuid.UUID]bool{}
-	must(t, repos.Transactions().Do(ctx, func(tx context.Context) error {
-		first, err := repos.CleanupJobs().LockPending(tx, 2, now)
-		if err != nil {
-			return err
-		}
-		if len(first) != 2 {
-			t.Fatalf("first worker got %d jobs", len(first))
-		}
-		for _, j := range first {
-			seen[j.ID] = true
-		}
-		return repos.Transactions().Do(ctx, func(other context.Context) error {
-			second, err := repos.CleanupJobs().LockPending(other, 2, now)
-			if err != nil {
-				return err
-			}
-			if len(second) != 1 {
-				t.Fatalf("second worker got %d jobs", len(second))
-			}
-			if seen[second[0].ID] {
-				t.Fatal("workers claimed the same job")
-			}
-			return nil
+	for _, tc := range []struct {
+		name  string
+		jobs  int
+		first int
+	}{
+		{
+			"three jobs",
+			3,
+			2,
+		},
+		{
+			"five jobs",
+			5,
+			3,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repos, _, now := cleanupJobs(t, tc.jobs)
+			ctx := context.Background()
+			seen := map[uuid.UUID]bool{}
+			must(t, repos.Transactions().Do(ctx, func(tx context.Context) error {
+				first, err := repos.CleanupJobs().LockPending(tx, tc.first, now)
+				if err != nil {
+					return err
+				}
+				if len(first) != tc.first {
+					t.Fatalf("first worker got %d jobs", len(first))
+				}
+				for _, j := range first {
+					seen[j.ID] = true
+				}
+				return repos.Transactions().Do(ctx, func(other context.Context) error {
+					second, err := repos.CleanupJobs().LockPending(other, tc.first, now)
+					if err != nil {
+						return err
+					}
+					if len(second) != tc.jobs-tc.first {
+						t.Fatalf("second worker got %d jobs", len(second))
+					}
+					if seen[second[0].ID] {
+						t.Fatal("workers claimed the same job")
+					}
+					return nil
+				})
+			}))
 		})
-	}))
+	}
 }

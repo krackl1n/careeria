@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	cleanup "github.com/krackl1n/careeria/services/candidate/internal/domain/resumecleanup"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) GetMany(ctx context.Context, ids []uuid.UUID) ([]*cleanup.Job, error) {
@@ -24,7 +24,7 @@ FOR UPDATE
 
 	rows, err := r.client.Executor(ctx).Query(ctx, query, ids)
 	if err != nil {
-		return nil, pgutil.Error("read cleanup jobs", err)
+		return nil, repository.Errors.Translate("read cleanup jobs", err)
 	}
 	defer rows.Close()
 	jobs := make([]*cleanup.Job, 0, len(ids))
@@ -35,5 +35,5 @@ FOR UPDATE
 		}
 		jobs = append(jobs, job)
 	}
-	return jobs, pgutil.Error("read cleanup jobs", rows.Err())
+	return jobs, repository.Errors.Translate("read cleanup jobs", rows.Err())
 }

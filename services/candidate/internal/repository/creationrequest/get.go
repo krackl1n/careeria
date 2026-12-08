@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 var queries = map[string]string{
@@ -25,7 +25,7 @@ func (r *PostgresRepository) Get(ctx context.Context, resource string, requestID
 	var hash string
 	err := r.client.Executor(ctx).QueryRow(ctx, query, requestID).Scan(&id, &hash)
 	if err != nil {
-		return uuid.Nil, "", pgutil.Error("find "+resource+" creation receipt", err)
+		return uuid.Nil, "", repository.Errors.Translate("find "+resource+" creation receipt", err)
 	}
 	return id, hash, nil
 }

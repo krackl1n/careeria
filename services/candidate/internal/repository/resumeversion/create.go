@@ -6,7 +6,7 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) Create(ctx context.Context, entity *domain.Version) error {
@@ -47,5 +47,5 @@ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		s.Version,
 		s.CreatedAt,
 		s.UpdatedAt)
-	return pgutil.Error("create resumeversion", err)
+	return repository.Errors.Translate("create resumeversion", err)
 }

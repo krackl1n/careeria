@@ -6,7 +6,7 @@ import (
 	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Profile, expected int64) error {
@@ -93,7 +93,7 @@ SELECT EXISTS
 		urls,
 		expected).Scan(&updated)
 	if err != nil {
-		return pgutil.Error("update profile", err)
+		return repository.Errors.Translate("update profile", err)
 	}
 
 	if !updated {

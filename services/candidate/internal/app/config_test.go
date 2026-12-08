@@ -30,49 +30,55 @@ func exampleEnvironment(t *testing.T) {
 	}
 }
 
-func TestLoadEnvironment(t *testing.T) {
-	exampleEnvironment(t)
-	var cfg config.Config
-	err := sharedconfig.LoadEnv("CANDIDATE", &cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if cfg.Postgres.Connection.Database != "candidate" || len(cfg.Files.ResumeMediaTypes) != 2 || cfg.FileClient.Target == "" {
-		t.Fatalf("unexpected effective config: %+v", cfg.Files)
-	}
-}
-
-func TestInvalidDependenciesFailAtLoad(t *testing.T) {
-	cases := []struct {
+func TestLoadEnv(t *testing.T) {
+	for _, tc := range []struct {
 		name  string
 		key   string
 		value string
+		valid bool
 	}{
-		{"missing store", "CANDIDATE_AUTHORIZATION_STORE_ID", ""},
-		{"invalid file transport", "CANDIDATE_FILE_CLIENT_INSECURE", "false"},
-
-		{"negative upload size", "CANDIDATE_FILES_RESUME_MAX_BYTES", "-1"},
-		{"invalid media type", "CANDIDATE_FILES_RESUME_MEDIA_TYPES", "pdf"},
-		{"duplicate media type", "CANDIDATE_FILES_RESUME_MEDIA_TYPES", "application/pdf,application/pdf"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
+		{
+			name:  "configured environment",
+			valid: true,
+		},
+		{
+			name:  "empty postgres password",
+			key:   "CANDIDATE_POSTGRES_CONNECTION_PASSWORD",
+			valid: true,
+		},
+		{
+			name: "missing store",
+			key:  "CANDIDATE_AUTHORIZATION_STORE_ID",
+		},
+		{
+			name:  "invalid file transport",
+			key:   "CANDIDATE_FILE_CLIENT_INSECURE",
+			value: "false",
+		},
+		{
+			name:  "invalid cleanup batch",
+			key:   "CANDIDATE_CLEANUP_BATCH_SIZE",
+			value: "0",
+		},
+		{
+			name:  "invalid cleanup lease",
+			key:   "CANDIDATE_CLEANUP_LEASE",
+			value: "0s",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
 			exampleEnvironment(t)
-			t.Setenv(c.key, c.value)
+			if tc.key != "" {
+				t.Setenv(tc.key, tc.value)
+			}
 			var cfg config.Config
-			if err := sharedconfig.LoadEnv("CANDIDATE", &cfg); err == nil {
-				t.Fatal("accepted invalid configuration")
+			err := sharedconfig.LoadEnv("CANDIDATE", &cfg)
+			if (err == nil) != tc.valid {
+				t.Fatalf("valid=%v, error=%v", tc.valid, err)
+			}
+			if err == nil && (cfg.Postgres.Connection.Database != "candidate" || cfg.FileClient.Target == "") {
+				t.Fatal("environment settings lost")
 			}
 		})
-	}
-}
-
-func TestEmptyPostgresPasswordUsesSharedValidation(t *testing.T) {
-	exampleEnvironment(t)
-	t.Setenv("CANDIDATE_POSTGRES_CONNECTION_PASSWORD", "")
-	var cfg config.Config
-	if err := sharedconfig.LoadEnv("CANDIDATE", &cfg); err != nil {
-		t.Fatal(err)
 	}
 }

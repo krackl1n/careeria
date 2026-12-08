@@ -17,15 +17,37 @@ func TestReviseFields(t *testing.T) {
 		values  Presentation
 		wantErr error
 	}{
-		{name: "change headline", fields: []PresentationField{HeadlineField}, values: Presentation{Headline: "new"}},
-		{name: "clear headline", fields: []PresentationField{HeadlineField}},
-		{name: "empty change", wantErr: domain.ErrInvalid},
-		{name: "unknown field", fields: []PresentationField{"other"}, wantErr: domain.ErrInvalid},
-		{name: "invalid name", fields: []PresentationField{DisplayNameField}, wantErr: domain.ErrInvalid},
+		{
+			name:   "change headline",
+			fields: []PresentationField{HeadlineField},
+			values: Presentation{Headline: "new"},
+		},
+		{
+			name:   "clear headline",
+			fields: []PresentationField{HeadlineField},
+		},
+		{
+			name:    "empty change",
+			wantErr: domain.ErrInvalid,
+		},
+		{
+			name:    "unknown field",
+			fields:  []PresentationField{"other"},
+			wantErr: domain.ErrInvalid,
+		},
+		{
+			name:    "invalid name",
+			fields:  []PresentationField{DisplayNameField},
+			wantErr: domain.ErrInvalid,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			now := time.Now()
-			p, err := New(uuid.New(), uuid.New(), Presentation{DisplayName: "Name", Headline: "old", About: "preserve"}, now)
+			p, err := New(uuid.New(), uuid.New(), Presentation{
+				DisplayName: "Name",
+				Headline:    "old",
+				About:       "preserve",
+			}, now)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -49,10 +71,29 @@ func TestReviseFields(t *testing.T) {
 
 func TestRegisterSectionChange(t *testing.T) {
 	for _, tc := range []struct {
-		name                     string
-		foreign, archived, stale bool
-		want                     error
-	}{{name: "active owner"}, {name: "foreign owner", foreign: true, want: domain.ErrNotFound}, {name: "archived", archived: true, want: domain.ErrState}, {name: "stale version", stale: true, want: domain.ErrConflict}} {
+		name     string
+		foreign  bool
+		archived bool
+		stale    bool
+		want     error
+	}{
+		{name: "active owner"},
+		{
+			name:    "foreign owner",
+			foreign: true,
+			want:    domain.ErrNotFound,
+		},
+		{
+			name:     "archived",
+			archived: true,
+			want:     domain.ErrState,
+		},
+		{
+			name:  "stale version",
+			stale: true,
+			want:  domain.ErrConflict,
+		},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			now := time.Now()
 			actor := uuid.New()

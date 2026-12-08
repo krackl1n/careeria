@@ -18,7 +18,28 @@ func TestNext(t *testing.T) {
 		name    string
 		attempt int
 		delay   time.Duration
-	}{{"first", 1, 2 * time.Second}, {"second", 2, 4 * time.Second}, {"cap", 3, 8 * time.Second}, {"after cap", 100, 8 * time.Second}} {
+	}{
+		{
+			"first",
+			1,
+			2 * time.Second,
+		},
+		{
+			"second",
+			2,
+			4 * time.Second,
+		},
+		{
+			"cap",
+			3,
+			8 * time.Second,
+		},
+		{
+			"after cap",
+			100,
+			8 * time.Second,
+		},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := schedule.Next(tc.attempt, now); !got.Equal(now.Add(tc.delay)) {
 				t.Fatalf("next=%v, want delay %v", got, tc.delay)

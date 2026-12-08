@@ -3,6 +3,7 @@ package vacancy
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strconv"
 	"strings"
@@ -15,7 +16,16 @@ import (
 	creationrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/creationrequest"
 )
 
-func TestPostgresRepository(t *testing.T) {
+type repositoryFixture struct {
+	client  *postgres.Client
+	repo    *PostgresRepository
+	entity  *domain.Vacancy
+	request uuid.UUID
+	now     time.Time
+}
+
+func storageFixture(t *testing.T) *repositoryFixture {
+	t.Helper()
 	host := os.Getenv("VACANCY_TEST_POSTGRES_HOST")
 	if host == "" {
 		t.Skip("VACANCY_TEST_POSTGRES_HOST is not set")
@@ -41,172 +51,320 @@ func TestPostgresRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	defer client.Close()
-	repo := NewPostgresRepository(client)
+	t.Cleanup(func() { _ = client.Close() })
 	now := time.Now().UTC().Truncate(time.Microsecond)
-	company := uuid.New()
-	details := domain.JobDescription{
+	entity, err := domain.NewDraft(uuid.New(), uuid.New(), uuid.New(), domain.JobDescription{
 		Title:       "Engineer",
 		Description: strings.Repeat("a", 50),
 		WorkFormat:  domain.WorkRemote,
-	}
-	entity, err := domain.NewDraft(uuid.New(), company, uuid.New(), details, now)
+		Skills: []domain.SkillRequirement{{
+			Key:         "go",
+			DisplayName: "Go",
+		}},
+	}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	requestID, requestHash := uuid.New(), "hash"
-	if err := repo.Create(ctx, entity, requestID, requestHash); err != nil {
+	repo := NewPostgresRepository(client)
+	key := uuid.New()
+	if err := repo.Create(ctx, entity, key, "hash"); err != nil {
 		t.Fatal(err)
 	}
+	return &repositoryFixture{
+		client:  client,
+		repo:    repo,
+		entity:  entity,
+		request: key,
+		now:     now,
+	}
+}
 
-	if err := repo.Create(ctx, entity, requestID, requestHash); !errors.Is(err, domain.ErrConflict) {
-		t.Fatalf("duplicate: %v", err)
-	}
-
-	stored, err := repo.Get(ctx, entity.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, hash, err := creationrepo.NewPostgresRepository(client).Get(ctx, requestID)
-	if err != nil || hash != requestHash || stored.ID != entity.ID {
-		t.Fatalf("get by request: %v", err)
-	}
-
-	details.Skills = []domain.SkillRequirement{{
-		Key:         "go",
-		DisplayName: "Go",
-	}}
-	min := domain.Amount(12345)
-	details.Compensation = &domain.Compensation{
-		Minimum:  &min,
-		Currency: "USD",
-		Period:   "MONTH",
-	}
-	if err := entity.ReviseDescription(details, now.Add(time.Second)); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := repo.Update(ctx, entity, 1); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := repo.Update(ctx, entity, 1); !errors.Is(err, domain.ErrVersionConflict) {
-		t.Fatalf("stale update: %v", err)
-	}
-
-	stored, err = repo.Get(ctx, entity.ID)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if *stored.JobDescription.Compensation.Minimum != min || len(stored.JobDescription.Skills) != 1 {
-		t.Fatal("compensation or skill lost")
-	}
-
-	if err := entity.Publish(now.Add(2 * time.Second)); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := repo.Update(ctx, entity, 2); err != nil {
-		t.Fatal(err)
-	}
-
-	page, err := repo.ListCompany(ctx, company, true, 1, nil)
-	if err != nil || len(page.Vacancies) != 1 {
-		t.Fatalf("public page: %v", err)
-	}
-
-	details.Skills = []domain.SkillRequirement{{
-		Key:         "go",
-		DisplayName: "Golang",
-	}, {
-		Key:         "sql",
-		DisplayName: "SQL",
-	}}
-	if err := entity.ReviseDescription(details, now.Add(3*time.Second)); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := repo.Update(ctx, entity, 3); err != nil {
-		t.Fatal(err)
-	}
-
-	details.Skills = details.Skills[1:]
-	if err := entity.ReviseDescription(details, now.Add(4*time.Second)); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := repo.Update(ctx, entity, 4); err != nil {
-		t.Fatal(err)
-	}
-
-	stored, err = repo.Get(ctx, entity.ID)
-	if err != nil || len(stored.JobDescription.Skills) != 1 || stored.JobDescription.Skills[0].Key != "sql" {
-		t.Fatalf("replace skills: %v", err)
-	}
-
-	second, err := domain.NewDraft(uuid.New(), company, uuid.New(), details, now.Add(5*time.Second))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err := repo.Create(ctx, second, uuid.New(), "second"); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := second.Publish(now.Add(6 * time.Second)); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := repo.Update(ctx, second, 1); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := entity.Archive(now.Add(6 * time.Second)); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := repo.Update(ctx, entity, 5); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := entity.Reactivate(now.Add(7 * time.Second)); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := repo.Update(ctx, entity, 6); err != nil {
-		t.Fatal(err)
-	}
-
-	for _, test := range []struct {
-		name   string
-		public bool
-		first  uuid.UUID
-		second uuid.UUID
+func TestCreate(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		duplicateID      bool
+		duplicateRequest bool
 	}{
-		{"company order", false, second.ID, entity.ID},
-		{"public order", true, entity.ID, second.ID},
+		{name: "new"},
+		{
+			name:        "duplicate ID",
+			duplicateID: true,
+		},
+		{
+			name:             "duplicate request",
+			duplicateRequest: true,
+		},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			page, err := repo.ListCompany(ctx, company, test.public, 1, nil)
+		t.Run(tc.name, func(t *testing.T) {
+			f := storageFixture(t)
+			entity := *f.entity
+			key := uuid.New()
+			if !tc.duplicateID {
+				entity.ID = uuid.New()
+			}
+			if tc.duplicateRequest {
+				key = f.request
+			}
+			err := f.repo.Create(context.Background(), &entity, key, "hash")
+			if tc.duplicateID || tc.duplicateRequest {
+				if !errors.Is(err, domain.ErrConflict) {
+					t.Fatal(err)
+				}
+				return
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
-
-			if len(page.Vacancies) != 1 || page.Next == nil || page.Vacancies[0].ID != test.first {
-				t.Fatalf("wrong first page: %+v", page)
-			}
-
-			next, err := repo.ListCompany(ctx, company, test.public, 1, page.Next)
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			if len(next.Vacancies) != 1 || next.Next != nil || next.Vacancies[0].ID != test.second {
-				t.Fatalf("wrong next page: %+v", next)
+			got, err := f.repo.Get(context.Background(), entity.ID)
+			if err != nil || got.ID != entity.ID {
+				t.Fatalf("created row missing: %v", err)
 			}
 		})
 	}
+}
 
+func TestGet(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		missing bool
+	}{
+		{
+			"existing",
+			false,
+		},
+		{
+			"missing",
+			true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := storageFixture(t)
+			id := f.entity.ID
+			if tc.missing {
+				id = uuid.New()
+			}
+			got, err := f.repo.Get(context.Background(), id)
+			if tc.missing {
+				if !errors.Is(err, domain.ErrNotFound) {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err != nil || got.ID != id || got.Version != 1 || len(got.JobDescription.Skills) != 1 {
+				t.Fatalf("read lost vacancy: %v", err)
+			}
+		})
+	}
+}
+
+func TestGetPublished(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		published bool
+	}{
+		{
+			"published",
+			true,
+		},
+		{
+			"draft hidden",
+			false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := storageFixture(t)
+			ctx := context.Background()
+			if tc.published {
+				if err := f.entity.Publish(f.now); err != nil {
+					t.Fatal(err)
+				}
+				if err := f.repo.Update(ctx, f.entity, 1); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got, err := f.repo.GetPublished(ctx, f.entity.ID)
+			if !tc.published {
+				if !errors.Is(err, domain.ErrNotFound) {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err != nil || got.ID != f.entity.ID {
+				t.Fatalf("published row missing: %v", err)
+			}
+		})
+	}
+}
+
+func TestUpdate(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		skills       int
+		compensation bool
+		stale        bool
+	}{
+		{
+			"clear values",
+			0,
+			false,
+			false,
+		},
+		{
+			"replace skills and compensation",
+			2,
+			true,
+			false,
+		},
+		{
+			"stale CAS",
+			1,
+			false,
+			true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := storageFixture(t)
+			ctx := context.Background()
+			details := f.entity.JobDescription
+			details.Skills = nil
+			for i := 0; i < tc.skills; i++ {
+				details.Skills = append(details.Skills, domain.SkillRequirement{
+					Key:         fmt.Sprintf("skill-%d", i),
+					DisplayName: "Skill",
+				})
+			}
+			if tc.compensation {
+				minimum := domain.Amount(12345)
+				details.Compensation = &domain.Compensation{
+					Minimum:  &minimum,
+					Currency: "USD",
+					Period:   "MONTH",
+				}
+			}
+			if err := f.entity.ReviseDescription(details, f.now); err != nil {
+				t.Fatal(err)
+			}
+			if tc.stale {
+				if err := f.repo.Update(ctx, f.entity, 1); err != nil {
+					t.Fatal(err)
+				}
+			}
+			err := f.repo.Update(ctx, f.entity, 1)
+			if tc.stale {
+				if !errors.Is(err, domain.ErrVersionConflict) {
+					t.Fatal(err)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+			got, err := f.repo.Get(ctx, f.entity.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Version != 2 || len(got.JobDescription.Skills) != tc.skills || (got.JobDescription.Compensation != nil) != tc.compensation {
+				t.Fatal("replace semantics or CAS lost")
+			}
+			if tc.compensation && *got.JobDescription.Compensation.Minimum != 12345 {
+				t.Fatal("decimal precision lost")
+			}
+		})
+	}
+}
+
+func TestCreationRequestGet(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		missing bool
+	}{
+		{
+			"existing",
+			false,
+		},
+		{
+			"missing",
+			true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := storageFixture(t)
+			key := f.request
+			if tc.missing {
+				key = uuid.New()
+			}
+			id, hash, err := creationrepo.NewPostgresRepository(f.client).Get(context.Background(), key)
+			if tc.missing {
+				if !errors.Is(err, domain.ErrNotFound) {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err != nil || id != f.entity.ID || hash != "hash" {
+				t.Fatalf("receipt lost: %v", err)
+			}
+		})
+	}
+}
+
+func TestListCompany(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		public bool
+	}{
+		{
+			"company creation order",
+			false,
+		},
+		{
+			"public publication order",
+			true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := storageFixture(t)
+			ctx := context.Background()
+			if err := f.entity.Publish(f.now.Add(time.Second)); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.repo.Update(ctx, f.entity, 1); err != nil {
+				t.Fatal(err)
+			}
+			second, err := domain.NewDraft(uuid.New(), f.entity.CompanyID, uuid.New(), f.entity.JobDescription, f.now.Add(5*time.Second))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := f.repo.Create(ctx, second, uuid.New(), "second"); err != nil {
+				t.Fatal(err)
+			}
+			if err := second.Publish(f.now.Add(6 * time.Second)); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.repo.Update(ctx, second, 1); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.entity.Archive(f.now.Add(6 * time.Second)); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.repo.Update(ctx, f.entity, 2); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.entity.Reactivate(f.now.Add(7 * time.Second)); err != nil {
+				t.Fatal(err)
+			}
+			if err := f.repo.Update(ctx, f.entity, 3); err != nil {
+				t.Fatal(err)
+			}
+			wantFirst, wantSecond := second.ID, f.entity.ID
+			if tc.public {
+				wantFirst, wantSecond = wantSecond, wantFirst
+			}
+			page, err := f.repo.ListCompany(ctx, f.entity.CompanyID, tc.public, 1, nil)
+			if err != nil || len(page.Vacancies) != 1 || page.Next == nil || page.Vacancies[0].ID != wantFirst {
+				t.Fatalf("wrong first page: %+v, %v", page, err)
+			}
+			next, err := f.repo.ListCompany(ctx, f.entity.CompanyID, tc.public, 1, page.Next)
+			if err != nil || len(next.Vacancies) != 1 || next.Next != nil || next.Vacancies[0].ID != wantSecond {
+				t.Fatalf("wrong tail: %+v, %v", next, err)
+			}
+		})
+	}
 }

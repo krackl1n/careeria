@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	pgx "github.com/jackc/pgx/v5"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 type row struct {
@@ -29,5 +29,5 @@ func scan(source pgx.Row) (row, error) {
 		&m.DisplayNames,
 		&m.Levels,
 	)
-	return m, pgutil.Error("scan skillset", err)
+	return m, repository.Errors.Translate("scan skillset", err)
 }

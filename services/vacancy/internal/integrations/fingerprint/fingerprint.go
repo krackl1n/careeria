@@ -18,7 +18,12 @@ func (Fingerprints) Draft(requestID, companyID, authorID uuid.UUID, details doma
 		CompanyID uuid.UUID
 		AuthorID  uuid.UUID
 		Details   domain.JobDescription
-	}{requestID, companyID, authorID, details})
+	}{
+		requestID,
+		companyID,
+		authorID,
+		details,
+	})
 	if err != nil {
 		return "", fmt.Errorf("encode vacancy fingerprint: %w", err)
 	}
