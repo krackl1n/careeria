@@ -2,10 +2,8 @@ syntax = "proto3";
 
 package careeria.vacancy.v1;
 
-import "google/api/field_behavior.proto";
 import "google/protobuf/timestamp.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
-import "validate/validate.proto";
 
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1";
 
@@ -35,20 +33,11 @@ message Compensation {
     json_schema: {description: "Компенсация по вакансии; суммы передаются десятичными строками в основных единицах валюты."}
   };
 
-  optional string minimum = 1 [
-    (validate.rules).string.pattern = "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
-    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля."}
-  ];
-  optional string maximum = 2 [
-    (validate.rules).string.pattern = "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
-    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля."}
-  ];
-  optional string currency = 3 [
-    (validate.rules).string.pattern = "^[A-Z]{3}$",
-    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Трёхбуквенный код валюты в верхнем регистре, например RUB."}
-  ];
-  optional string period = 4 [(validate.rules).string.min_len = 1];
-  TaxBasis tax_basis = 5 [(validate.rules).enum.defined_only = true];
+  optional string minimum = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля."}];
+  optional string maximum = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля."}];
+  optional string currency = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Трёхбуквенный код валюты в верхнем регистре, например RUB."}];
+  optional string period = 4;
+  TaxBasis tax_basis = 5;
   optional string bonus = 6;
 }
 
@@ -57,23 +46,17 @@ message VacancySkill {
     json_schema: {description: "Требование к навыку в пределах одной вакансии."}
   };
 
-  string skill_key = 1 [(validate.rules).string.pattern = "[^[:space:]]"];
-  string display_name = 2 [(validate.rules).string.pattern = "[^[:space:]]"];
+  string skill_key = 1;
+  string display_name = 2;
 }
 message VacancyDetails {
   option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
     json_schema: {description: "Содержание вакансии, условия работы, компенсация и требования к навыкам."}
   };
 
-  string title = 1 [(validate.rules).string.pattern = "[^[:space:]]"];
+  string title = 1;
   string description = 2;
-  WorkFormat work_format = 3 [
-    (validate.rules).enum = {
-      defined_only: true
-      not_in: [0]
-    },
-    (google.api.field_behavior) = REQUIRED
-  ];
+  WorkFormat work_format = 3;
   optional string location = 4;
   optional string required_experience = 5;
   optional string employment_type = 6;
@@ -86,20 +69,9 @@ message VacancyCard {
     json_schema: {description: "Публичная карточка опубликованной вакансии."}
   };
 
-  string vacancy_id = 1 [
-    (validate.rules).string.uuid = true,
-    (google.api.field_behavior) = REQUIRED,
-    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}
-  ];
-  string company_id = 2 [
-    (validate.rules).string.uuid = true,
-    (google.api.field_behavior) = REQUIRED,
-    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор компании."}
-  ];
-  VacancyDetails details = 3 [
-    (validate.rules).message.required = true,
-    (google.api.field_behavior) = REQUIRED
-  ];
+  string vacancy_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}];
+  string company_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор компании."}];
+  VacancyDetails details = 3;
   google.protobuf.Timestamp published_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последней публикации вакансии."}];
 }
 message CompanyVacancy {
@@ -107,27 +79,10 @@ message CompanyVacancy {
     json_schema: {description: "Представление вакансии для компании, включая статус, версию и историю публикации."}
   };
 
-  VacancyCard card = 1 [
-    (validate.rules).message.required = true,
-    (google.api.field_behavior) = REQUIRED
-  ];
-  string author_id = 2 [
-    (validate.rules).string.uuid = true,
-    (google.api.field_behavior) = REQUIRED,
-    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор автора вакансии."}
-  ];
-  VacancyStatus status = 3 [
-    (validate.rules).enum = {
-      defined_only: true
-      not_in: [0]
-    },
-    (google.api.field_behavior) = REQUIRED
-  ];
-  int64 version = 4 [
-    (validate.rules).int64.gt = 0,
-    (google.api.field_behavior) = REQUIRED,
-    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}
-  ];
+  VacancyCard card = 1;
+  string author_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор автора вакансии."}];
+  VacancyStatus status = 3;
+  int64 version = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}];
   google.protobuf.Timestamp created_at = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время создания объекта."}];
   google.protobuf.Timestamp updated_at = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
   google.protobuf.Timestamp first_published_at = 7 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время первой публикации вакансии."}];
@@ -140,7 +95,6 @@ message Vacancy {
   };
 
   oneof representation {
-    option (validate.required) = true;
     VacancyCard public_vacancy = 1;
     CompanyVacancy company_vacancy = 2;
   }

@@ -6,20 +6,21 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/vacancy/internal/dto"
-	"github.com/krackl1n/careeria/services/vacancy/internal/readmodel"
+	"github.com/krackl1n/careeria/apperr"
+	"github.com/krackl1n/careeria/services/vacancy/internal/domain/readmodel"
+	querycase "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancyquery"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 type pageToken struct {
-	CompanyID uuid.UUID `json:"company_id"`
-	View      dto.View  `json:"view"`
-	Time      time.Time `json:"time"`
-	ID        uuid.UUID `json:"id"`
+	CompanyID uuid.UUID      `json:"company_id"`
+	View      querycase.View `json:"view"`
+	Time      time.Time      `json:"time"`
+	ID        uuid.UUID      `json:"id"`
 }
 
-func decodePageToken(value string, companyID uuid.UUID, mode dto.View) (*readmodel.Cursor, error) {
+func decodePageToken(value string, companyID uuid.UUID, mode querycase.View) (*readmodel.Cursor, error) {
 	if value == "" {
 		return nil, nil
 	}
@@ -45,7 +46,7 @@ func decodePageToken(value string, companyID uuid.UUID, mode dto.View) (*readmod
 	}, nil
 }
 
-func encodePageToken(cursor *readmodel.Cursor, companyID uuid.UUID, mode dto.View) (string, error) {
+func encodePageToken(cursor *readmodel.Cursor, companyID uuid.UUID, mode querycase.View) (string, error) {
 	if cursor == nil {
 		return "", nil
 	}
@@ -57,7 +58,7 @@ func encodePageToken(cursor *readmodel.Cursor, companyID uuid.UUID, mode dto.Vie
 		ID:        cursor.ID,
 	})
 	if err != nil {
-		return "", err
+		return "", apperr.Wrap("converter.encodePageToken", err)
 	}
 
 	return base64.RawURLEncoding.EncodeToString(raw), nil

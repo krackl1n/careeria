@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
 	"google.golang.org/grpc/codes"
@@ -39,19 +40,19 @@ func amount(value *string) (*domain.Amount, error) {
 	return &result, nil
 }
 
-func compensation(c *pb.Compensation) (*domain.Compensation, error) {
+func compensation(c *pb.CompensationInput) (*domain.Compensation, error) {
 	if c == nil {
 		return nil, nil
 	}
 
 	min, err := amount(c.Minimum)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("converter.compensation", err)
 	}
 
 	max, err := amount(c.Maximum)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("converter.compensation", err)
 	}
 
 	result := &domain.Compensation{
@@ -61,33 +62,25 @@ func compensation(c *pb.Compensation) (*domain.Compensation, error) {
 		Period:   c.GetPeriod(),
 		Bonus:    c.Bonus,
 	}
-	switch c.GetTaxBasis() {
-	case pb.TaxBasis_TAX_BASIS_UNSPECIFIED:
-	case pb.TaxBasis_TAX_BASIS_GROSS:
-		result.TaxBasis = domain.TaxGross
-	case pb.TaxBasis_TAX_BASIS_NET:
-		result.TaxBasis = domain.TaxNet
-	default:
-		return nil, status.Error(codes.InvalidArgument, "invalid tax basis")
+	if c.GetTaxBasis() != pb.TaxBasis_TAX_BASIS_UNSPECIFIED {
+		result.TaxBasis = domain.TaxBasis(strings.TrimPrefix(c.GetTaxBasis().String(), "TAX_BASIS_"))
+		if err := result.TaxBasis.Validate(); err != nil {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
 	}
 
 	return result, nil
 }
 
 func workFormat(value pb.WorkFormat) (domain.WorkFormat, error) {
-	switch value {
-	case pb.WorkFormat_WORK_FORMAT_OFFICE:
-		return domain.WorkOffice, nil
-	case pb.WorkFormat_WORK_FORMAT_REMOTE:
-		return domain.WorkRemote, nil
-	case pb.WorkFormat_WORK_FORMAT_HYBRID:
-		return domain.WorkHybrid, nil
-	default:
-		return "", status.Error(codes.InvalidArgument, "invalid work format")
+	result := domain.WorkFormat(strings.TrimPrefix(value.String(), "WORK_FORMAT_"))
+	if err := result.Validate(); err != nil {
+		return "", status.Error(codes.InvalidArgument, err.Error())
 	}
+	return result, nil
 }
 
-func skills(input []*pb.VacancySkill) ([]domain.SkillRequirement, error) {
+func skills(input []*pb.VacancySkillInput) ([]domain.SkillRequirement, error) {
 	result := make([]domain.SkillRequirement, 0, len(input))
 	for _, item := range input {
 		if item == nil {
@@ -103,24 +96,24 @@ func skills(input []*pb.VacancySkill) ([]domain.SkillRequirement, error) {
 	return result, nil
 }
 
-func details(input *pb.VacancyDetails) (domain.JobDescription, error) {
+func details(input *pb.VacancyDetailsInput) (domain.JobDescription, error) {
 	if input == nil {
 		return domain.JobDescription{}, status.Error(codes.InvalidArgument, "details are required")
 	}
 
 	work, err := workFormat(input.WorkFormat)
 	if err != nil {
-		return domain.JobDescription{}, err
+		return domain.JobDescription{}, apperr.Wrap("converter.details", err)
 	}
 
 	comp, err := compensation(input.Compensation)
 	if err != nil {
-		return domain.JobDescription{}, err
+		return domain.JobDescription{}, apperr.Wrap("converter.details", err)
 	}
 
 	skillSet, err := skills(input.Skills)
 	if err != nil {
-		return domain.JobDescription{}, err
+		return domain.JobDescription{}, apperr.Wrap("converter.details", err)
 	}
 
 	return domain.JobDescription{
@@ -136,16 +129,9 @@ func details(input *pb.VacancyDetails) (domain.JobDescription, error) {
 }
 
 func statusValue(value domain.Status) pb.VacancyStatus {
-	switch value {
-	case domain.StatusDraft:
-		return pb.VacancyStatus_VACANCY_STATUS_DRAFT
-	case domain.StatusPublished:
-		return pb.VacancyStatus_VACANCY_STATUS_PUBLISHED
-	case domain.StatusArchived:
-		return pb.VacancyStatus_VACANCY_STATUS_ARCHIVED
-	case domain.StatusClosed:
-		return pb.VacancyStatus_VACANCY_STATUS_CLOSED
-	default:
+	result, ok := pb.VacancyStatus_value["VACANCY_STATUS_"+string(value)]
+	if !ok {
 		panic(fmt.Sprintf("unknown vacancy status %q", value))
 	}
+	return pb.VacancyStatus(result)
 }

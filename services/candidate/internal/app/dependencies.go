@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	openfga "github.com/krackl1n/careeria/authz/openfga/grpc"
+	"github.com/krackl1n/careeria/closer"
 	grpcclient "github.com/krackl1n/careeria/grpc/client"
 	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/candidate/internal/config"
@@ -13,6 +14,7 @@ import (
 )
 
 type Dependencies struct {
+	Closer                  *closer.Closer
 	Config                  config.Config
 	Postgres                *postgres.Client
 	Authorization           *openfga.Client
@@ -25,7 +27,10 @@ func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependenci
 		return nil, err
 	}
 
-	d := &Dependencies{Config: cfg}
+	d := &Dependencies{
+		Config: cfg,
+		Closer: closer.New(),
+	}
 	defer func() {
 		if err != nil {
 			err = errors.Join(err, d.Close())
@@ -36,10 +41,14 @@ func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependenci
 		return nil, fmt.Errorf("connect candidate postgres: %w", err)
 	}
 
+	d.Closer.Add(d.Postgres)
+
 	d.AuthorizationConnection, err = grpcclient.New(cfg.AuthorizationClient)
 	if err != nil {
 		return nil, fmt.Errorf("create authorization connection: %w", err)
 	}
+
+	d.Closer.Add(d.AuthorizationConnection)
 
 	d.Authorization, err = openfga.New(cfg.Authorization, d.AuthorizationConnection)
 	if err != nil {
@@ -55,26 +64,13 @@ func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependenci
 		return nil, fmt.Errorf("create file connection: %w", err)
 	}
 
+	d.Closer.Add(d.FileConnection)
 	return d, nil
 }
 
 func (d *Dependencies) Close() error {
-	if d == nil {
+	if d == nil || d.Closer == nil {
 		return nil
 	}
-
-	var errs []error
-	if d.FileConnection != nil {
-		errs = append(errs, d.FileConnection.Close())
-	}
-
-	if d.AuthorizationConnection != nil {
-		errs = append(errs, d.AuthorizationConnection.Close())
-	}
-
-	if d.Postgres != nil {
-		d.Postgres.Close()
-	}
-
-	return errors.Join(errs...)
+	return d.Closer.Close()
 }

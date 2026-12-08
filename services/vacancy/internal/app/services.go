@@ -1,6 +1,9 @@
 package app
 
 import (
+	"github.com/krackl1n/careeria/services/vacancy/internal/integrations/events"
+	"github.com/krackl1n/careeria/services/vacancy/internal/integrations/fingerprint"
+	"github.com/krackl1n/careeria/services/vacancy/internal/service/creation"
 	commands "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancy"
 	queries "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancyquery"
 )
@@ -10,7 +13,13 @@ func (a *App) Vacancy() (*commands.Service, error) {
 		return a.vacancy, nil
 	}
 
-	service, err := commands.NewService(a.Vacancies(), a.Outbox(), a.Transactions(), a.clock, a.ids)
+	service, err := commands.NewService(a.Vacancies(), &events.Recorder{
+		IDs:    a.ids,
+		Outbox: a.Outbox(),
+	}, a.Transactions(), a.clock, a.ids, creation.Reader{
+		Index:     a.CreationRequests(),
+		Vacancies: a.Vacancies(),
+	}, fingerprint.Fingerprints{})
 	if err != nil {
 		return nil, err
 	}

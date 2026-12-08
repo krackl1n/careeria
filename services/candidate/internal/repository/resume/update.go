@@ -3,12 +3,14 @@ package resume
 import (
 	"context"
 
+	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-const updateQuery = `
+func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Resume, expected int64) error {
+	const updateQuery = `
 UPDATE public.resumes
 SET title = $3,
     LANGUAGE = $4,
@@ -23,29 +25,31 @@ WHERE id = $1
     AND lifecycle = 'ACTIVE'
 `
 
-func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Resume, expected int64) error {
 	if entity == nil || expected < 1 {
-		return errorsdomain.ErrInvalid
+		return apperr.Wrap("resume.Update", errorsdomain.ErrInvalid)
 	}
 
 	s := (*entity)
 	if s.Version-1 != expected {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("resume.Update", errorsdomain.ErrConflict)
 	}
 
-	args, err := values(s)
-	if err != nil {
-		return err
-	}
-
-	args = append(args, expected)
-	tag, err := r.client.Executor(ctx).Exec(ctx, updateQuery, args...)
+	tag, err := r.client.Executor(ctx).Exec(ctx, updateQuery, s.ID,
+		s.CandidateID,
+		s.Title,
+		s.Language,
+		s.Lifecycle,
+		s.ActiveVersionID,
+		s.Version,
+		s.CreatedAt,
+		s.UpdatedAt,
+		expected)
 	if err != nil {
 		return pgutil.Error("update resume", err)
 	}
 
 	if tag.RowsAffected() != 1 {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("resume.Update", errorsdomain.ErrConflict)
 	}
 
 	return nil

@@ -33,8 +33,6 @@ var (
 	_ = sort.Sort
 )
 
-var _vacancy_uuidPattern = regexp.MustCompile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
-
 func (m *Compensation) Validate() error {
 	return m.validate(false)
 }
@@ -50,74 +48,19 @@ func (m *Compensation) validate(all bool) error {
 
 	var errors []error
 
-	if _, ok := TaxBasis_name[int32(m.GetTaxBasis())]; !ok {
-		err := CompensationValidationError{
-			field:  "TaxBasis",
-			reason: "value must be one of the defined enum values",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if m.Minimum != nil {
-
-		if !_Compensation_Minimum_Pattern.MatchString(m.GetMinimum()) {
-			err := CompensationValidationError{
-				field:  "Minimum",
-				reason: "value does not match regex pattern \"^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$\"",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
 
 	}
 
 	if m.Maximum != nil {
 
-		if !_Compensation_Maximum_Pattern.MatchString(m.GetMaximum()) {
-			err := CompensationValidationError{
-				field:  "Maximum",
-				reason: "value does not match regex pattern \"^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$\"",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
 	}
 
 	if m.Currency != nil {
 
-		if !_Compensation_Currency_Pattern.MatchString(m.GetCurrency()) {
-			err := CompensationValidationError{
-				field:  "Currency",
-				reason: "value does not match regex pattern \"^[A-Z]{3}$\"",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
 	}
 
 	if m.Period != nil {
-
-		if utf8.RuneCountInString(m.GetPeriod()) < 1 {
-			err := CompensationValidationError{
-				field:  "Period",
-				reason: "value length must be at least 1 runes",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
 
 	}
 
@@ -190,12 +133,6 @@ var _ interface {
 	ErrorName() string
 } = CompensationValidationError{}
 
-var _Compensation_Minimum_Pattern = regexp.MustCompile("^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$")
-
-var _Compensation_Maximum_Pattern = regexp.MustCompile("^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$")
-
-var _Compensation_Currency_Pattern = regexp.MustCompile("^[A-Z]{3}$")
-
 func (m *VacancySkill) Validate() error {
 	return m.validate(false)
 }
@@ -210,28 +147,6 @@ func (m *VacancySkill) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if !_VacancySkill_SkillKey_Pattern.MatchString(m.GetSkillKey()) {
-		err := VacancySkillValidationError{
-			field:  "SkillKey",
-			reason: "value does not match regex pattern \"[^[:space:]]\"",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if !_VacancySkill_DisplayName_Pattern.MatchString(m.GetDisplayName()) {
-		err := VacancySkillValidationError{
-			field:  "DisplayName",
-			reason: "value does not match regex pattern \"[^[:space:]]\"",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	if len(errors) > 0 {
 		return VacancySkillMultiError(errors)
@@ -298,10 +213,6 @@ var _ interface {
 	ErrorName() string
 } = VacancySkillValidationError{}
 
-var _VacancySkill_SkillKey_Pattern = regexp.MustCompile("[^[:space:]]")
-
-var _VacancySkill_DisplayName_Pattern = regexp.MustCompile("[^[:space:]]")
-
 func (m *VacancyDetails) Validate() error {
 	return m.validate(false)
 }
@@ -316,39 +227,6 @@ func (m *VacancyDetails) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if !_VacancyDetails_Title_Pattern.MatchString(m.GetTitle()) {
-		err := VacancyDetailsValidationError{
-			field:  "Title",
-			reason: "value does not match regex pattern \"[^[:space:]]\"",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if _, ok := _VacancyDetails_WorkFormat_NotInLookup[m.GetWorkFormat()]; ok {
-		err := VacancyDetailsValidationError{
-			field:  "WorkFormat",
-			reason: "value must not be in list [WORK_FORMAT_UNSPECIFIED]",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if _, ok := WorkFormat_name[int32(m.GetWorkFormat())]; !ok {
-		err := VacancyDetailsValidationError{
-			field:  "WorkFormat",
-			reason: "value must be one of the defined enum values",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	if all {
 		switch v := interface{}(m.GetCompensation()).(type) {
@@ -490,12 +368,6 @@ var _ interface {
 	ErrorName() string
 } = VacancyDetailsValidationError{}
 
-var _VacancyDetails_Title_Pattern = regexp.MustCompile("[^[:space:]]")
-
-var _VacancyDetails_WorkFormat_NotInLookup = map[WorkFormat]struct{}{
-	0: {},
-}
-
 func (m *VacancyCard) Validate() error {
 	return m.validate(false)
 }
@@ -510,41 +382,6 @@ func (m *VacancyCard) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if err := m._validateUuid(m.GetVacancyId()); err != nil {
-		err = VacancyCardValidationError{
-			field:  "VacancyId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if err := m._validateUuid(m.GetCompanyId()); err != nil {
-		err = VacancyCardValidationError{
-			field:  "CompanyId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if m.GetDetails() == nil {
-		err := VacancyCardValidationError{
-			field:  "Details",
-			reason: "value is required",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	if all {
 		switch v := interface{}(m.GetDetails()).(type) {
@@ -606,14 +443,6 @@ func (m *VacancyCard) validate(all bool) error {
 
 	if len(errors) > 0 {
 		return VacancyCardMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *VacancyCard) _validateUuid(uuid string) error {
-	if matched := _vacancy_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -692,17 +521,6 @@ func (m *CompanyVacancy) validate(all bool) error {
 
 	var errors []error
 
-	if m.GetCard() == nil {
-		err := CompanyVacancyValidationError{
-			field:  "Card",
-			reason: "value is required",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if all {
 		switch v := interface{}(m.GetCard()).(type) {
 		case interface{ ValidateAll() error }:
@@ -730,51 +548,6 @@ func (m *CompanyVacancy) validate(all bool) error {
 				cause:  err,
 			}
 		}
-	}
-
-	if err := m._validateUuid(m.GetAuthorId()); err != nil {
-		err = CompanyVacancyValidationError{
-			field:  "AuthorId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if _, ok := _CompanyVacancy_Status_NotInLookup[m.GetStatus()]; ok {
-		err := CompanyVacancyValidationError{
-			field:  "Status",
-			reason: "value must not be in list [VACANCY_STATUS_UNSPECIFIED]",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if _, ok := VacancyStatus_name[int32(m.GetStatus())]; !ok {
-		err := CompanyVacancyValidationError{
-			field:  "Status",
-			reason: "value must be one of the defined enum values",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if m.GetVersion() <= 0 {
-		err := CompanyVacancyValidationError{
-			field:  "Version",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
 	}
 
 	if all {
@@ -900,14 +673,6 @@ func (m *CompanyVacancy) validate(all bool) error {
 	return nil
 }
 
-func (m *CompanyVacancy) _validateUuid(uuid string) error {
-	if matched := _vacancy_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
-	}
-
-	return nil
-}
-
 type CompanyVacancyMultiError []error
 
 func (m CompanyVacancyMultiError) Error() string {
@@ -966,10 +731,6 @@ var _ interface {
 	ErrorName() string
 } = CompanyVacancyValidationError{}
 
-var _CompanyVacancy_Status_NotInLookup = map[VacancyStatus]struct{}{
-	0: {},
-}
-
 func (m *Vacancy) Validate() error {
 	return m.validate(false)
 }
@@ -985,7 +746,6 @@ func (m *Vacancy) validate(all bool) error {
 
 	var errors []error
 
-	oneofRepresentationPresent := false
 	switch v := m.Representation.(type) {
 	case *Vacancy_PublicVacancy:
 		if v == nil {
@@ -998,7 +758,6 @@ func (m *Vacancy) validate(all bool) error {
 			}
 			errors = append(errors, err)
 		}
-		oneofRepresentationPresent = true
 
 		if all {
 			switch v := interface{}(m.GetPublicVacancy()).(type) {
@@ -1040,7 +799,6 @@ func (m *Vacancy) validate(all bool) error {
 			}
 			errors = append(errors, err)
 		}
-		oneofRepresentationPresent = true
 
 		if all {
 			switch v := interface{}(m.GetCompanyVacancy()).(type) {
@@ -1073,16 +831,6 @@ func (m *Vacancy) validate(all bool) error {
 
 	default:
 		_ = v
-	}
-	if !oneofRepresentationPresent {
-		err := VacancyValidationError{
-			field:  "Representation",
-			reason: "value is required",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
 	}
 
 	if len(errors) > 0 {

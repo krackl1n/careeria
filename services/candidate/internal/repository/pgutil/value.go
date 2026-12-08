@@ -1,47 +1,30 @@
 package pgutil
 
 import (
-	"time"
-
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/value"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
 )
 
-func Date(d *value.Date) *time.Time {
-	if d == nil {
+func Amount(a preferences.Amount) *int64 {
+	if !a.Specified {
 		return nil
 	}
-
-	t := time.Date(d.Year, d.Month, d.Day, 0, 0, 0, 0, time.UTC)
-	return &t
+	return &a.MinorUnits
 }
 
-func DomainDate(d pgtype.Date) *value.Date {
-	if !d.Valid {
+func Relocation(v *bool) preferences.Relocation {
+	if v == nil {
+		return preferences.RelocationUnspecified
+	}
+	if *v {
+		return preferences.RelocationAllowed
+	}
+	return preferences.RelocationNotAllowed
+}
+
+func RelocationValue(v preferences.Relocation) *bool {
+	if v == preferences.RelocationUnspecified {
 		return nil
 	}
-
-	return &value.Date{
-		Year:  d.Time.Year(),
-		Month: d.Time.Month(),
-		Day:   d.Time.Day(),
-	}
-}
-
-func Strings(s []string) []string {
-	if s == nil {
-		return []string{}
-	}
-
-	return s
-}
-
-func UUID(v pgtype.UUID) *uuid.UUID {
-	if !v.Valid {
-		return nil
-	}
-
-	id := uuid.UUID(v.Bytes)
-	return &id
+	willing := v == preferences.RelocationAllowed
+	return &willing
 }

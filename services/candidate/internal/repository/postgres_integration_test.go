@@ -12,16 +12,15 @@ import (
 	"github.com/krackl1n/careeria/services/candidate/internal/app"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/education"
+	event "github.com/krackl1n/careeria/services/candidate/internal/domain/event"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/experience"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
+	cleanup "github.com/krackl1n/careeria/services/candidate/internal/domain/resumecleanup"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumepreference"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/value"
-	event "github.com/krackl1n/careeria/services/candidate/internal/event"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/testutil"
 )
 
@@ -54,13 +53,15 @@ func TestPostgresRepositories(t *testing.T) {
 	must(t, err)
 	requestID := uuid.New()
 	must(t, repos.Profiles().Create(ctx, p, requestID, "profile-hash"))
-	stored, hash, err := repos.Profiles().GetByCreateRequest(ctx, requestID)
+	stored, err := repos.Profiles().Get(ctx, cid)
+	must(t, err)
+	_, hash, err := repos.CreationRequests().Get(ctx, "profile", requestID)
 	must(t, err)
 	if hash != "profile-hash" || stored.ID != cid {
 		t.Fatal("profile idempotency metadata lost")
 	}
 
-	if err := repos.Profiles().Create(ctx, p, uuid.New(), "different"); !errors.Is(err, domain.ErrConflict) {
+	if err := repos.Profiles().Create(ctx, p, uuid.New(), "different"); !errors.Is(err, domain.ErrAlreadyExists) {
 		t.Fatalf("duplicate identity: %v", err)
 	}
 
@@ -123,12 +124,22 @@ func TestPostgresRepositories(t *testing.T) {
 	pref, err := preferences.New(cid, now)
 	must(t, err)
 	must(t, repos.Preferences().Create(ctx, pref))
-	zero, maximum := preferences.Amount(0), preferences.Amount(12345)
+	zero, maximum := preferences.Amount{
+		MinorUnits: 0,
+		Specified:  true,
+	}, preferences.Amount{
+		MinorUnits: 12345,
+		Specified:  true,
+	}
 	must(t, pref.ReviseCareerPlan(preferences.CareerPlan{
-		DesiredRoles: []string{"Engineer"},
+		DesiredRoles:    []string{"Engineer"},
+		SeniorityLevels: []preferences.SeniorityLevel{preferences.SenioritySenior},
+		EmploymentTypes: []preferences.EmploymentType{preferences.EmploymentFullTime},
+		WorkFormats:     []preferences.WorkFormat{preferences.WorkRemote},
+		Relocation:      preferences.RelocationNotAllowed,
 		Compensation: preferences.Compensation{
-			Minimum:  &zero,
-			Maximum:  &maximum,
+			Minimum:  zero,
+			Maximum:  maximum,
 			Currency: "USD",
 			Period:   "MONTH",
 		},
@@ -136,18 +147,14 @@ func TestPostgresRepositories(t *testing.T) {
 	must(t, repos.Preferences().Update(ctx, pref, 1))
 	pr, err := repos.Preferences().Get(ctx, cid)
 	must(t, err)
-	if pr.CareerPlan.Compensation.Minimum == nil || *pr.CareerPlan.Compensation.Maximum != 12345 {
+	if !pr.CareerPlan.Compensation.Minimum.Specified || pr.CareerPlan.Compensation.Maximum.MinorUnits != 12345 || len(pr.CareerPlan.SeniorityLevels) != 1 || pr.CareerPlan.SeniorityLevels[0] != preferences.SenioritySenior || pr.CareerPlan.Relocation != preferences.RelocationNotAllowed {
 		t.Fatal("decimal compensation lost")
 	}
 
 	rp, err := resumepreference.New(cid, now)
 	must(t, err)
 	must(t, repos.ResumePreferences().Create(ctx, rp))
-	start := value.Date{
-		Year:  2020,
-		Month: time.February,
-		Day:   29,
-	}
+	start := time.Date(2020, time.February, 29, 0, 0, 0, 0, time.UTC)
 	exp, err := experience.New(uuid.New(), cid, experience.Employment{
 		CompanyName: "Company",
 		Title:       "Engineer",
@@ -156,31 +163,31 @@ func TestPostgresRepositories(t *testing.T) {
 	must(t, err)
 	expRequest := uuid.New()
 	must(t, repos.Experiences().Create(ctx, exp, expRequest, "experience-hash"))
-	expStored, h, err := repos.Experiences().GetByCreateRequest(ctx, expRequest)
+	expStored, err := repos.Experiences().Get(ctx, exp.ID)
+	must(t, err)
+	_, h, err := repos.CreationRequests().Get(ctx, "experience", expRequest)
 	must(t, err)
 	if h != "experience-hash" || expStored.Employment.StartedOn != start {
 		t.Fatal("experience date/idempotency lost")
 	}
 
-	end := value.Date{
-		Year:  2022,
-		Month: time.March,
-		Day:   1,
-	}
+	end := time.Date(2022, time.March, 1, 0, 0, 0, 0, time.UTC)
 	expDetails := exp.Employment
-	expDetails.EndedOn = &end
+	expDetails.EndedOn = end
 	must(t, exp.CorrectEmployment(expDetails, now))
 	must(t, repos.Experiences().Update(ctx, exp, 1))
 	edu, err := education.New(uuid.New(), cid, education.Studies{
 		Institution: "University",
-		StartedOn:   &start,
+		StartedOn:   start,
 	}, now)
 	must(t, err)
 	eduRequest := uuid.New()
 	must(t, repos.Educations().Create(ctx, edu, eduRequest, "education-hash"))
-	ed, hash, err := repos.Educations().GetByCreateRequest(ctx, eduRequest)
+	ed, err := repos.Educations().Get(ctx, edu.ID)
 	must(t, err)
-	if hash != "education-hash" || ed.Studies.EndedOn != nil {
+	_, hash, err = repos.CreationRequests().Get(ctx, "education", eduRequest)
+	must(t, err)
+	if hash != "education-hash" || !ed.Studies.EndedOn.IsZero() {
 		t.Fatal("nullable dates lost")
 	}
 
@@ -188,17 +195,17 @@ func TestPostgresRepositories(t *testing.T) {
 	must(t, repos.Educations().Update(ctx, edu, 1))
 	own, err := repos.Reader().GetOwn(ctx, identityID)
 	must(t, err)
-	if own.Profile.ID != cid || len(own.Experiences) != 1 || len(own.Educations) != 1 || own.Skills.Version != 3 || own.Preferences.CareerPlan.Compensation.Minimum == nil {
+	if own.Profile.ID != cid || len(own.Experiences) != 1 || len(own.Educations) != 1 || own.Skills.Version != 3 || !own.Preferences.CareerPlan.Compensation.Minimum.Specified {
 		t.Fatalf("own projection incomplete: %+v", own)
 	}
 
-	if own.Experiences[0].Employment.Title != exp.Employment.Title || own.Experiences[0].Employment.StartedOn != start || own.Experiences[0].Employment.EndedOn == nil || *own.Experiences[0].Employment.EndedOn != end {
+	if own.Experiences[0].Employment.Title != exp.Employment.Title || own.Experiences[0].Employment.StartedOn != start || own.Experiences[0].Employment.EndedOn.IsZero() || own.Experiences[0].Employment.EndedOn != end {
 		t.Fatal("experience projection lost employment details")
 	}
-	if own.Educations[0].Studies.Institution != edu.Studies.Institution || own.Educations[0].Studies.StartedOn != nil {
+	if own.Educations[0].Studies.Institution != edu.Studies.Institution || !own.Educations[0].Studies.StartedOn.IsZero() {
 		t.Fatal("education projection lost nullable study details")
 	}
-	if own.Preferences.CareerPlan.Compensation.Maximum == nil || *own.Preferences.CareerPlan.Compensation.Minimum != 0 || *own.Preferences.CareerPlan.Compensation.Maximum != 12345 {
+	if !own.Preferences.CareerPlan.Compensation.Maximum.Specified || own.Preferences.CareerPlan.Compensation.Minimum.MinorUnits != 0 || own.Preferences.CareerPlan.Compensation.Maximum.MinorUnits != 12345 {
 		t.Fatal("preference projection changed compensation units or nullability")
 	}
 
@@ -229,7 +236,9 @@ func TestPostgresRepositories(t *testing.T) {
 	must(t, err)
 	rrid := uuid.New()
 	must(t, repos.Resumes().Create(ctx, res, rrid, "resume-hash"))
-	_, _, err = repos.Resumes().GetByCreateRequest(ctx, rrid)
+	_, err = repos.Resumes().Get(ctx, res.ID)
+	must(t, err)
+	_, _, err = repos.CreationRequests().Get(ctx, "resume", rrid)
 	must(t, err)
 	ver, err := resumeversion.New(uuid.New(), res.ID, uuid.New(), 1, "upload-hash", "cv.pdf", now)
 	must(t, err)
@@ -333,36 +342,49 @@ func TestPostgresRepositories(t *testing.T) {
 		t.Fatal("outbox survived rollback")
 	}
 
-	job := view.CleanupJob{
-		ID:              uuid.New(),
-		ResumeVersionID: ver.ID,
-		OperationID:     uuid.New(),
-		FileID:          &fileID,
-		Reason:          "DELETED",
-		CreatedAt:       now,
-	}
-	must(t, repos.Transactions().Do(ctx, func(tx context.Context) error { return repos.CleanupJobs().Enqueue(tx, job) }))
-	jobs, err := repos.CleanupJobs().Claim(ctx, 10, now, time.Second)
+	job, err := cleanup.New(uuid.New(), ver.ID, uuid.New(), ver.OperationID, &fileID, "DELETED", now)
 	must(t, err)
+	must(t, repos.CleanupJobs().Create(ctx, job))
+	claim := func(at time.Time, lease time.Duration) []*cleanup.Job {
+		var jobs []*cleanup.Job
+		must(t, repos.Transactions().Do(ctx, func(tx context.Context) error {
+			var err error
+			jobs, err = repos.CleanupJobs().LockPending(tx, 10, at)
+			if err != nil {
+				return err
+			}
+			for _, job := range jobs {
+				expected := job.Version
+				if err := job.Claim(uuid.New(), at, lease); err != nil {
+					return err
+				}
+				if err := repos.CleanupJobs().Update(tx, job, expected); err != nil {
+					return err
+				}
+			}
+			return nil
+		}))
+		return jobs
+	}
+	jobs := claim(now, time.Second)
 	if len(jobs) != 1 || jobs[0].UploadOperationID != ver.OperationID {
 		t.Fatal("cleanup claim lost operation")
 	}
-
 	oldToken := *jobs[0].LeaseToken
-	jobs, err = repos.CleanupJobs().Claim(ctx, 10, now.Add(2*time.Second), time.Minute)
-	must(t, err)
+	jobs = claim(now.Add(2*time.Second), time.Minute)
 	if len(jobs) != 1 || *jobs[0].LeaseToken == oldToken {
 		t.Fatal("expired lease not reclaimed")
 	}
-
-	if err := repos.CleanupJobs().Complete(ctx, job.ID, oldToken, now.Add(3*time.Second)); !errors.Is(err, domain.ErrConflict) {
+	if err := jobs[0].Complete(oldToken, now.Add(3*time.Second)); !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("stale cleanup token: %v", err)
 	}
-
-	must(t, repos.CleanupJobs().Retry(ctx, job.ID, *jobs[0].LeaseToken, now.Add(3*time.Second), now.Add(4*time.Second), "FILE_UNAVAILABLE"))
-	jobs, err = repos.CleanupJobs().Claim(ctx, 10, now.Add(4*time.Second), time.Minute)
-	must(t, err)
-	must(t, repos.CleanupJobs().Complete(ctx, job.ID, *jobs[0].LeaseToken, now.Add(5*time.Second)))
+	expected := jobs[0].Version
+	must(t, jobs[0].Retry(*jobs[0].LeaseToken, now.Add(3*time.Second), now.Add(4*time.Second), "FILE_UNAVAILABLE"))
+	must(t, repos.CleanupJobs().Update(ctx, jobs[0], expected))
+	jobs = claim(now.Add(4*time.Second), time.Minute)
+	expected = jobs[0].Version
+	must(t, jobs[0].Complete(*jobs[0].LeaseToken, now.Add(5*time.Second)))
+	must(t, repos.CleanupJobs().Update(ctx, jobs[0], expected))
 
 	if err := repos.Educations().Delete(ctx, edu.ID, cid, 1); !errors.Is(err, domain.ErrConflict) {
 		t.Fatal("stale delete accepted")

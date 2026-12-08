@@ -2,6 +2,7 @@ go 1.26.5
 
 use (
 	./contracts/authentication-policy
+	./packages/go/apperr
 	./packages/go/authz
 	./packages/go/clock
 	./packages/go/closer
@@ -25,8 +26,8 @@ use (
 	./packages/go/shutdown
 	./packages/go/tracing
 	./packages/go/txmanager
-	./services/candidate
 	./services/api-gateway
+	./services/candidate
 	./services/hiring
 	./services/identity
 	./services/vacancy

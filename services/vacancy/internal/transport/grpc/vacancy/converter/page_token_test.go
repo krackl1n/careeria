@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/vacancy/internal/dto"
-	"github.com/krackl1n/careeria/services/vacancy/internal/readmodel"
+	"github.com/krackl1n/careeria/services/vacancy/internal/domain/readmodel"
+	querycase "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancyquery"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -17,12 +17,12 @@ func TestPageToken(t *testing.T) {
 		ID:   uuid.New(),
 		Time: time.Now().UTC().Truncate(time.Microsecond),
 	}
-	token, err := encodePageToken(cursor, companyID, dto.ViewPublic)
+	token, err := encodePageToken(cursor, companyID, querycase.ViewPublic)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	got, err := decodePageToken(token, companyID, dto.ViewPublic)
+	got, err := decodePageToken(token, companyID, querycase.ViewPublic)
 	if err != nil || got.ID != cursor.ID || !got.Time.Equal(cursor.Time) {
 		t.Fatalf("round trip: %+v, %v", got, err)
 	}
@@ -30,11 +30,11 @@ func TestPageToken(t *testing.T) {
 	for _, tc := range []struct {
 		token     string
 		companyID uuid.UUID
-		view      dto.View
+		view      querycase.View
 	}{
-		{"invalid!", companyID, dto.ViewPublic},
-		{token, uuid.New(), dto.ViewPublic},
-		{token, companyID, dto.ViewCompany},
+		{"invalid!", companyID, querycase.ViewPublic},
+		{token, uuid.New(), querycase.ViewPublic},
+		{token, companyID, querycase.ViewCompany},
 	} {
 		if _, err := decodePageToken(tc.token, tc.companyID, tc.view); status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("invalid token: %v", err)

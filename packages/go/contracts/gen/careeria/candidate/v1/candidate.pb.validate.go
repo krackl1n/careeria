@@ -33,8 +33,6 @@ var (
 	_ = sort.Sort
 )
 
-var _candidate_uuidPattern = regexp.MustCompile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
-
 func (m *ProfileLink) Validate() error {
 	return m.validate(false)
 }
@@ -49,49 +47,6 @@ func (m *ProfileLink) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if l := utf8.RuneCountInString(m.GetLabel()); l < 1 || l > 100 {
-		err := ProfileLinkValidationError{
-			field:  "Label",
-			reason: "value length must be between 1 and 100 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if utf8.RuneCountInString(m.GetUrl()) > 2048 {
-		err := ProfileLinkValidationError{
-			field:  "Url",
-			reason: "value length must be at most 2048 runes",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if uri, err := url.Parse(m.GetUrl()); err != nil {
-		err = ProfileLinkValidationError{
-			field:  "Url",
-			reason: "value must be a valid URI",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	} else if !uri.IsAbs() {
-		err := ProfileLinkValidationError{
-			field:  "Url",
-			reason: "value must be absolute",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	if len(errors) > 0 {
 		return ProfileLinkMultiError(errors)
@@ -172,72 +127,6 @@ func (m *ProfileDetails) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if l := utf8.RuneCountInString(m.GetDisplayName()); l < 1 || l > 200 {
-		err := ProfileDetailsValidationError{
-			field:  "DisplayName",
-			reason: "value length must be between 1 and 200 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetHeadline()); l < 0 || l > 300 {
-		err := ProfileDetailsValidationError{
-			field:  "Headline",
-			reason: "value length must be between 0 and 300 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetAbout()); l < 0 || l > 10000 {
-		err := ProfileDetailsValidationError{
-			field:  "About",
-			reason: "value length must be between 0 and 10000 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetLocation()); l < 0 || l > 300 {
-		err := ProfileDetailsValidationError{
-			field:  "Location",
-			reason: "value length must be between 0 and 300 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetTimezone()); l < 0 || l > 100 {
-		err := ProfileDetailsValidationError{
-			field:  "Timezone",
-			reason: "value length must be between 0 and 100 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if len(m.GetLinks()) > 10 {
-		err := ProfileDetailsValidationError{
-			field:  "Links",
-			reason: "value must contain no more than 10 item(s)",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	for idx, item := range m.GetLinks() {
 		_, _ = idx, item
@@ -338,208 +227,6 @@ var _ interface {
 	ErrorName() string
 } = ProfileDetailsValidationError{}
 
-func (m *ProfileDetailsUpdate) Validate() error {
-	return m.validate(false)
-}
-
-func (m *ProfileDetailsUpdate) ValidateAll() error {
-	return m.validate(true)
-}
-
-func (m *ProfileDetailsUpdate) validate(all bool) error {
-	if m == nil {
-		return nil
-	}
-
-	var errors []error
-
-	if len(m.GetLinks()) > 10 {
-		err := ProfileDetailsUpdateValidationError{
-			field:  "Links",
-			reason: "value must contain no more than 10 item(s)",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	for idx, item := range m.GetLinks() {
-		_, _ = idx, item
-
-		if all {
-			switch v := interface{}(item).(type) {
-			case interface{ ValidateAll() error }:
-				if err := v.ValidateAll(); err != nil {
-					errors = append(errors, ProfileDetailsUpdateValidationError{
-						field:  fmt.Sprintf("Links[%v]", idx),
-						reason: "embedded message failed validation",
-						cause:  err,
-					})
-				}
-			case interface{ Validate() error }:
-				if err := v.Validate(); err != nil {
-					errors = append(errors, ProfileDetailsUpdateValidationError{
-						field:  fmt.Sprintf("Links[%v]", idx),
-						reason: "embedded message failed validation",
-						cause:  err,
-					})
-				}
-			}
-		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
-			if err := v.Validate(); err != nil {
-				return ProfileDetailsUpdateValidationError{
-					field:  fmt.Sprintf("Links[%v]", idx),
-					reason: "embedded message failed validation",
-					cause:  err,
-				}
-			}
-		}
-
-	}
-
-	if m.DisplayName != nil {
-
-		if l := utf8.RuneCountInString(m.GetDisplayName()); l < 1 || l > 200 {
-			err := ProfileDetailsUpdateValidationError{
-				field:  "DisplayName",
-				reason: "value length must be between 1 and 200 runes, inclusive",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-	}
-
-	if m.Headline != nil {
-
-		if l := utf8.RuneCountInString(m.GetHeadline()); l < 0 || l > 300 {
-			err := ProfileDetailsUpdateValidationError{
-				field:  "Headline",
-				reason: "value length must be between 0 and 300 runes, inclusive",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-	}
-
-	if m.About != nil {
-
-		if l := utf8.RuneCountInString(m.GetAbout()); l < 0 || l > 10000 {
-			err := ProfileDetailsUpdateValidationError{
-				field:  "About",
-				reason: "value length must be between 0 and 10000 runes, inclusive",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-	}
-
-	if m.Location != nil {
-
-		if l := utf8.RuneCountInString(m.GetLocation()); l < 0 || l > 300 {
-			err := ProfileDetailsUpdateValidationError{
-				field:  "Location",
-				reason: "value length must be between 0 and 300 runes, inclusive",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-	}
-
-	if m.Timezone != nil {
-
-		if l := utf8.RuneCountInString(m.GetTimezone()); l < 0 || l > 100 {
-			err := ProfileDetailsUpdateValidationError{
-				field:  "Timezone",
-				reason: "value length must be between 0 and 100 runes, inclusive",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-	}
-
-	if len(errors) > 0 {
-		return ProfileDetailsUpdateMultiError(errors)
-	}
-
-	return nil
-}
-
-type ProfileDetailsUpdateMultiError []error
-
-func (m ProfileDetailsUpdateMultiError) Error() string {
-	msgs := make([]string, 0, len(m))
-	for _, err := range m {
-		msgs = append(msgs, err.Error())
-	}
-	return strings.Join(msgs, "; ")
-}
-
-func (m ProfileDetailsUpdateMultiError) AllErrors() []error { return m }
-
-type ProfileDetailsUpdateValidationError struct {
-	field  string
-	reason string
-	cause  error
-	key    bool
-}
-
-func (e ProfileDetailsUpdateValidationError) Field() string { return e.field }
-
-func (e ProfileDetailsUpdateValidationError) Reason() string { return e.reason }
-
-func (e ProfileDetailsUpdateValidationError) Cause() error { return e.cause }
-
-func (e ProfileDetailsUpdateValidationError) Key() bool { return e.key }
-
-func (e ProfileDetailsUpdateValidationError) ErrorName() string {
-	return "ProfileDetailsUpdateValidationError"
-}
-
-func (e ProfileDetailsUpdateValidationError) Error() string {
-	cause := ""
-	if e.cause != nil {
-		cause = fmt.Sprintf(" | caused by: %v", e.cause)
-	}
-
-	key := ""
-	if e.key {
-		key = "key for "
-	}
-
-	return fmt.Sprintf(
-		"invalid %sProfileDetailsUpdate.%s: %s%s",
-		key,
-		e.field,
-		e.reason,
-		cause)
-}
-
-var _ error = ProfileDetailsUpdateValidationError{}
-
-var _ interface {
-	Field() string
-	Reason() string
-	Key() bool
-	Cause() error
-	ErrorName() string
-} = ProfileDetailsUpdateValidationError{}
-
 func (m *CandidateProfile) Validate() error {
 	return m.validate(false)
 }
@@ -554,30 +241,6 @@ func (m *CandidateProfile) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if err := m._validateUuid(m.GetCandidateId()); err != nil {
-		err = CandidateProfileValidationError{
-			field:  "CandidateId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if err := m._validateUuid(m.GetIdentityId()); err != nil {
-		err = CandidateProfileValidationError{
-			field:  "IdentityId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	if all {
 		switch v := interface{}(m.GetDetails()).(type) {
@@ -606,17 +269,6 @@ func (m *CandidateProfile) validate(all bool) error {
 				cause:  err,
 			}
 		}
-	}
-
-	if m.GetVersion() <= 0 {
-		err := CandidateProfileValidationError{
-			field:  "Version",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
 	}
 
 	if all {
@@ -679,14 +331,6 @@ func (m *CandidateProfile) validate(all bool) error {
 
 	if len(errors) > 0 {
 		return CandidateProfileMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *CandidateProfile) _validateUuid(uuid string) error {
-	if matched := _candidate_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -765,50 +409,6 @@ func (m *ExperienceDetails) validate(all bool) error {
 
 	var errors []error
 
-	if l := utf8.RuneCountInString(m.GetCompanyName()); l < 1 || l > 300 {
-		err := ExperienceDetailsValidationError{
-			field:  "CompanyName",
-			reason: "value length must be between 1 and 300 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetTitle()); l < 1 || l > 300 {
-		err := ExperienceDetailsValidationError{
-			field:  "Title",
-			reason: "value length must be between 1 and 300 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetDescription()); l < 0 || l > 10000 {
-		err := ExperienceDetailsValidationError{
-			field:  "Description",
-			reason: "value length must be between 0 and 10000 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if m.GetStartedOn() == nil {
-		err := ExperienceDetailsValidationError{
-			field:  "StartedOn",
-			reason: "value is required",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if all {
 		switch v := interface{}(m.GetStartedOn()).(type) {
 		case interface{ ValidateAll() error }:
@@ -869,30 +469,10 @@ func (m *ExperienceDetails) validate(all bool) error {
 
 	if m.CompanyId != nil {
 
-		if err := m._validateUuid(m.GetCompanyId()); err != nil {
-			err = ExperienceDetailsValidationError{
-				field:  "CompanyId",
-				reason: "value must be a valid UUID",
-				cause:  err,
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
 	}
 
 	if len(errors) > 0 {
 		return ExperienceDetailsMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *ExperienceDetails) _validateUuid(uuid string) error {
-	if matched := _candidate_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -973,30 +553,6 @@ func (m *WorkExperience) validate(all bool) error {
 
 	var errors []error
 
-	if err := m._validateUuid(m.GetExperienceId()); err != nil {
-		err = WorkExperienceValidationError{
-			field:  "ExperienceId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if err := m._validateUuid(m.GetCandidateId()); err != nil {
-		err = WorkExperienceValidationError{
-			field:  "CandidateId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if all {
 		switch v := interface{}(m.GetDetails()).(type) {
 		case interface{ ValidateAll() error }:
@@ -1024,17 +580,6 @@ func (m *WorkExperience) validate(all bool) error {
 				cause:  err,
 			}
 		}
-	}
-
-	if m.GetVersion() <= 0 {
-		err := WorkExperienceValidationError{
-			field:  "Version",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
 	}
 
 	if all {
@@ -1097,14 +642,6 @@ func (m *WorkExperience) validate(all bool) error {
 
 	if len(errors) > 0 {
 		return WorkExperienceMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *WorkExperience) _validateUuid(uuid string) error {
-	if matched := _candidate_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -1182,50 +719,6 @@ func (m *EducationDetails) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if l := utf8.RuneCountInString(m.GetInstitution()); l < 1 || l > 300 {
-		err := EducationDetailsValidationError{
-			field:  "Institution",
-			reason: "value length must be between 1 and 300 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetProgram()); l < 0 || l > 300 {
-		err := EducationDetailsValidationError{
-			field:  "Program",
-			reason: "value length must be between 0 and 300 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetDegree()); l < 0 || l > 200 {
-		err := EducationDetailsValidationError{
-			field:  "Degree",
-			reason: "value length must be between 0 and 200 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetFieldOfStudy()); l < 0 || l > 300 {
-		err := EducationDetailsValidationError{
-			field:  "FieldOfStudy",
-			reason: "value length must be between 0 and 300 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	if all {
 		switch v := interface{}(m.GetStartedOn()).(type) {
@@ -1365,30 +858,6 @@ func (m *Education) validate(all bool) error {
 
 	var errors []error
 
-	if err := m._validateUuid(m.GetEducationId()); err != nil {
-		err = EducationValidationError{
-			field:  "EducationId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if err := m._validateUuid(m.GetCandidateId()); err != nil {
-		err = EducationValidationError{
-			field:  "CandidateId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if all {
 		switch v := interface{}(m.GetDetails()).(type) {
 		case interface{ ValidateAll() error }:
@@ -1416,17 +885,6 @@ func (m *Education) validate(all bool) error {
 				cause:  err,
 			}
 		}
-	}
-
-	if m.GetVersion() <= 0 {
-		err := EducationValidationError{
-			field:  "Version",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
 	}
 
 	if all {
@@ -1489,14 +947,6 @@ func (m *Education) validate(all bool) error {
 
 	if len(errors) > 0 {
 		return EducationMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *Education) _validateUuid(uuid string) error {
-	if matched := _candidate_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -1574,39 +1024,6 @@ func (m *CandidateSkill) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if l := utf8.RuneCountInString(m.GetSkillKey()); l < 1 || l > 100 {
-		err := CandidateSkillValidationError{
-			field:  "SkillKey",
-			reason: "value length must be between 1 and 100 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetDisplayName()); l < 1 || l > 200 {
-		err := CandidateSkillValidationError{
-			field:  "DisplayName",
-			reason: "value length must be between 1 and 200 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if _, ok := SkillLevel_name[int32(m.GetSelfAssessedLevel())]; !ok {
-		err := CandidateSkillValidationError{
-			field:  "SelfAssessedLevel",
-			reason: "value must be one of the defined enum values",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	if len(errors) > 0 {
 		return CandidateSkillMultiError(errors)
@@ -1688,29 +1105,6 @@ func (m *CandidateSkillSet) validate(all bool) error {
 
 	var errors []error
 
-	if err := m._validateUuid(m.GetCandidateId()); err != nil {
-		err = CandidateSkillSetValidationError{
-			field:  "CandidateId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if len(m.GetSkills()) > 100 {
-		err := CandidateSkillSetValidationError{
-			field:  "Skills",
-			reason: "value must contain no more than 100 item(s)",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	for idx, item := range m.GetSkills() {
 		_, _ = idx, item
 
@@ -1745,17 +1139,6 @@ func (m *CandidateSkillSet) validate(all bool) error {
 
 	}
 
-	if m.GetVersion() <= 0 {
-		err := CandidateSkillSetValidationError{
-			field:  "Version",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if all {
 		switch v := interface{}(m.GetUpdatedAt()).(type) {
 		case interface{ ValidateAll() error }:
@@ -1787,14 +1170,6 @@ func (m *CandidateSkillSet) validate(all bool) error {
 
 	if len(errors) > 0 {
 		return CandidateSkillSetMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *CandidateSkillSet) _validateUuid(uuid string) error {
-	if matched := _candidate_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -1875,59 +1250,15 @@ func (m *CompensationExpectation) validate(all bool) error {
 
 	var errors []error
 
-	if _, ok := CompensationPeriod_name[int32(m.GetPeriod())]; !ok {
-		err := CompensationExpectationValidationError{
-			field:  "Period",
-			reason: "value must be one of the defined enum values",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if m.Minimum != nil {
-
-		if !_CompensationExpectation_Minimum_Pattern.MatchString(m.GetMinimum()) {
-			err := CompensationExpectationValidationError{
-				field:  "Minimum",
-				reason: "value does not match regex pattern \"^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$\"",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
 
 	}
 
 	if m.Maximum != nil {
 
-		if !_CompensationExpectation_Maximum_Pattern.MatchString(m.GetMaximum()) {
-			err := CompensationExpectationValidationError{
-				field:  "Maximum",
-				reason: "value does not match regex pattern \"^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$\"",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
 	}
 
 	if m.Currency != nil {
-
-		if !_CompensationExpectation_Currency_Pattern.MatchString(m.GetCurrency()) {
-			err := CompensationExpectationValidationError{
-				field:  "Currency",
-				reason: "value does not match regex pattern \"^[A-Z]{3}$\"",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
 
 	}
 
@@ -1998,12 +1329,6 @@ var _ interface {
 	ErrorName() string
 } = CompensationExpectationValidationError{}
 
-var _CompensationExpectation_Minimum_Pattern = regexp.MustCompile("^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$")
-
-var _CompensationExpectation_Maximum_Pattern = regexp.MustCompile("^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$")
-
-var _CompensationExpectation_Currency_Pattern = regexp.MustCompile("^[A-Z]{3}$")
-
 func (m *CareerPreferenceDetails) Validate() error {
 	return m.validate(false)
 }
@@ -2018,219 +1343,6 @@ func (m *CareerPreferenceDetails) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if len(m.GetDesiredRoles()) > 20 {
-		err := CareerPreferenceDetailsValidationError{
-			field:  "DesiredRoles",
-			reason: "value must contain no more than 20 item(s)",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	for idx, item := range m.GetDesiredRoles() {
-		_, _ = idx, item
-
-		if l := utf8.RuneCountInString(item); l < 1 || l > 200 {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("DesiredRoles[%v]", idx),
-				reason: "value length must be between 1 and 200 runes, inclusive",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-	}
-
-	if len(m.GetSeniorityLevels()) > 20 {
-		err := CareerPreferenceDetailsValidationError{
-			field:  "SeniorityLevels",
-			reason: "value must contain no more than 20 item(s)",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	_CareerPreferenceDetails_SeniorityLevels_Unique := make(map[SeniorityLevel]struct{}, len(m.GetSeniorityLevels()))
-
-	for idx, item := range m.GetSeniorityLevels() {
-		_, _ = idx, item
-
-		if _, exists := _CareerPreferenceDetails_SeniorityLevels_Unique[item]; exists {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("SeniorityLevels[%v]", idx),
-				reason: "repeated value must contain unique items",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		} else {
-			_CareerPreferenceDetails_SeniorityLevels_Unique[item] = struct{}{}
-		}
-
-		if _, ok := _CareerPreferenceDetails_SeniorityLevels_NotInLookup[item]; ok {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("SeniorityLevels[%v]", idx),
-				reason: "value must not be in list [0]",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-		if _, ok := SeniorityLevel_name[int32(item)]; !ok {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("SeniorityLevels[%v]", idx),
-				reason: "value must be one of the defined enum values",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-	}
-
-	if len(m.GetEmploymentTypes()) > 20 {
-		err := CareerPreferenceDetailsValidationError{
-			field:  "EmploymentTypes",
-			reason: "value must contain no more than 20 item(s)",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	_CareerPreferenceDetails_EmploymentTypes_Unique := make(map[EmploymentType]struct{}, len(m.GetEmploymentTypes()))
-
-	for idx, item := range m.GetEmploymentTypes() {
-		_, _ = idx, item
-
-		if _, exists := _CareerPreferenceDetails_EmploymentTypes_Unique[item]; exists {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("EmploymentTypes[%v]", idx),
-				reason: "repeated value must contain unique items",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		} else {
-			_CareerPreferenceDetails_EmploymentTypes_Unique[item] = struct{}{}
-		}
-
-		if _, ok := _CareerPreferenceDetails_EmploymentTypes_NotInLookup[item]; ok {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("EmploymentTypes[%v]", idx),
-				reason: "value must not be in list [0]",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-		if _, ok := EmploymentType_name[int32(item)]; !ok {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("EmploymentTypes[%v]", idx),
-				reason: "value must be one of the defined enum values",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-	}
-
-	if len(m.GetWorkFormats()) > 20 {
-		err := CareerPreferenceDetailsValidationError{
-			field:  "WorkFormats",
-			reason: "value must contain no more than 20 item(s)",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	_CareerPreferenceDetails_WorkFormats_Unique := make(map[WorkFormat]struct{}, len(m.GetWorkFormats()))
-
-	for idx, item := range m.GetWorkFormats() {
-		_, _ = idx, item
-
-		if _, exists := _CareerPreferenceDetails_WorkFormats_Unique[item]; exists {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("WorkFormats[%v]", idx),
-				reason: "repeated value must contain unique items",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		} else {
-			_CareerPreferenceDetails_WorkFormats_Unique[item] = struct{}{}
-		}
-
-		if _, ok := _CareerPreferenceDetails_WorkFormats_NotInLookup[item]; ok {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("WorkFormats[%v]", idx),
-				reason: "value must not be in list [0]",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-		if _, ok := WorkFormat_name[int32(item)]; !ok {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("WorkFormats[%v]", idx),
-				reason: "value must be one of the defined enum values",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-	}
-
-	if len(m.GetPreferredLocations()) > 20 {
-		err := CareerPreferenceDetailsValidationError{
-			field:  "PreferredLocations",
-			reason: "value must contain no more than 20 item(s)",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	for idx, item := range m.GetPreferredLocations() {
-		_, _ = idx, item
-
-		if l := utf8.RuneCountInString(item); l < 1 || l > 200 {
-			err := CareerPreferenceDetailsValidationError{
-				field:  fmt.Sprintf("PreferredLocations[%v]", idx),
-				reason: "value length must be between 1 and 200 runes, inclusive",
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
-	}
 
 	if all {
 		switch v := interface{}(m.GetCompensation()).(type) {
@@ -2332,18 +1444,6 @@ var _ interface {
 	ErrorName() string
 } = CareerPreferenceDetailsValidationError{}
 
-var _CareerPreferenceDetails_SeniorityLevels_NotInLookup = map[SeniorityLevel]struct{}{
-	0: {},
-}
-
-var _CareerPreferenceDetails_EmploymentTypes_NotInLookup = map[EmploymentType]struct{}{
-	0: {},
-}
-
-var _CareerPreferenceDetails_WorkFormats_NotInLookup = map[WorkFormat]struct{}{
-	0: {},
-}
-
 func (m *CareerPreferences) Validate() error {
 	return m.validate(false)
 }
@@ -2358,18 +1458,6 @@ func (m *CareerPreferences) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if err := m._validateUuid(m.GetCandidateId()); err != nil {
-		err = CareerPreferencesValidationError{
-			field:  "CandidateId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	if all {
 		switch v := interface{}(m.GetDetails()).(type) {
@@ -2398,17 +1486,6 @@ func (m *CareerPreferences) validate(all bool) error {
 				cause:  err,
 			}
 		}
-	}
-
-	if m.GetVersion() <= 0 {
-		err := CareerPreferencesValidationError{
-			field:  "Version",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
 	}
 
 	if all {
@@ -2442,14 +1519,6 @@ func (m *CareerPreferences) validate(all bool) error {
 
 	if len(errors) > 0 {
 		return CareerPreferencesMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *CareerPreferences) _validateUuid(uuid string) error {
-	if matched := _candidate_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -2530,63 +1599,6 @@ func (m *Resume) validate(all bool) error {
 
 	var errors []error
 
-	if err := m._validateUuid(m.GetResumeId()); err != nil {
-		err = ResumeValidationError{
-			field:  "ResumeId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if err := m._validateUuid(m.GetCandidateId()); err != nil {
-		err = ResumeValidationError{
-			field:  "CandidateId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetTitle()); l < 1 || l > 200 {
-		err := ResumeValidationError{
-			field:  "Title",
-			reason: "value length must be between 1 and 200 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetLanguage()); l < 0 || l > 35 {
-		err := ResumeValidationError{
-			field:  "Language",
-			reason: "value length must be between 0 and 35 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if m.GetVersion() <= 0 {
-		err := ResumeValidationError{
-			field:  "Version",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if all {
 		switch v := interface{}(m.GetCreatedAt()).(type) {
 		case interface{ ValidateAll() error }:
@@ -2647,30 +1659,10 @@ func (m *Resume) validate(all bool) error {
 
 	if m.ActiveVersionId != nil {
 
-		if err := m._validateUuid(m.GetActiveVersionId()); err != nil {
-			err = ResumeValidationError{
-				field:  "ActiveVersionId",
-				reason: "value must be a valid UUID",
-				cause:  err,
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
 	}
 
 	if len(errors) > 0 {
 		return ResumeMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *Resume) _validateUuid(uuid string) error {
-	if matched := _candidate_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -2748,39 +1740,6 @@ func (m *VerifiedFileMetadata) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if l := utf8.RuneCountInString(m.GetMimeType()); l < 1 || l > 255 {
-		err := VerifiedFileMetadataValidationError{
-			field:  "MimeType",
-			reason: "value length must be between 1 and 255 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if m.GetSizeBytes() <= 0 {
-		err := VerifiedFileMetadataValidationError{
-			field:  "SizeBytes",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetChecksum()); l < 1 || l > 256 {
-		err := VerifiedFileMetadataValidationError{
-			field:  "Checksum",
-			reason: "value length must be between 1 and 256 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	if len(errors) > 0 {
 		return VerifiedFileMetadataMultiError(errors)
@@ -2864,64 +1823,6 @@ func (m *ResumeVersion) validate(all bool) error {
 
 	var errors []error
 
-	if err := m._validateUuid(m.GetResumeVersionId()); err != nil {
-		err = ResumeVersionValidationError{
-			field:  "ResumeVersionId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if err := m._validateUuid(m.GetResumeId()); err != nil {
-		err = ResumeVersionValidationError{
-			field:  "ResumeId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if m.GetOrdinal() <= 0 {
-		err := ResumeVersionValidationError{
-			field:  "Ordinal",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if err := m._validateUuid(m.GetOperationId()); err != nil {
-		err = ResumeVersionValidationError{
-			field:  "OperationId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if l := utf8.RuneCountInString(m.GetOriginalFilename()); l < 1 || l > 255 {
-		err := ResumeVersionValidationError{
-			field:  "OriginalFilename",
-			reason: "value length must be between 1 and 255 runes, inclusive",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if all {
 		switch v := interface{}(m.GetVerifiedMetadata()).(type) {
 		case interface{ ValidateAll() error }:
@@ -2949,17 +1850,6 @@ func (m *ResumeVersion) validate(all bool) error {
 				cause:  err,
 			}
 		}
-	}
-
-	if m.GetVersion() <= 0 {
-		err := ResumeVersionValidationError{
-			field:  "Version",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
 	}
 
 	if all {
@@ -3051,30 +1941,10 @@ func (m *ResumeVersion) validate(all bool) error {
 
 	if m.FileId != nil {
 
-		if err := m._validateUuid(m.GetFileId()); err != nil {
-			err = ResumeVersionValidationError{
-				field:  "FileId",
-				reason: "value must be a valid UUID",
-				cause:  err,
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
 	}
 
 	if len(errors) > 0 {
 		return ResumeVersionMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *ResumeVersion) _validateUuid(uuid string) error {
-	if matched := _candidate_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -3153,29 +2023,6 @@ func (m *CandidateResumePreference) validate(all bool) error {
 
 	var errors []error
 
-	if err := m._validateUuid(m.GetCandidateId()); err != nil {
-		err = CandidateResumePreferenceValidationError{
-			field:  "CandidateId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
-	if m.GetVersion() <= 0 {
-		err := CandidateResumePreferenceValidationError{
-			field:  "Version",
-			reason: "value must be greater than 0",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if all {
 		switch v := interface{}(m.GetUpdatedAt()).(type) {
 		case interface{ ValidateAll() error }:
@@ -3207,30 +2054,10 @@ func (m *CandidateResumePreference) validate(all bool) error {
 
 	if m.PrimaryResumeId != nil {
 
-		if err := m._validateUuid(m.GetPrimaryResumeId()); err != nil {
-			err = CandidateResumePreferenceValidationError{
-				field:  "PrimaryResumeId",
-				reason: "value must be a valid UUID",
-				cause:  err,
-			}
-			if !all {
-				return err
-			}
-			errors = append(errors, err)
-		}
-
 	}
 
 	if len(errors) > 0 {
 		return CandidateResumePreferenceMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *CandidateResumePreference) _validateUuid(uuid string) error {
-	if matched := _candidate_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -3575,18 +2402,6 @@ func (m *CandidateCard) validate(all bool) error {
 
 	var errors []error
 
-	if err := m._validateUuid(m.GetCandidateId()); err != nil {
-		err = CandidateCardValidationError{
-			field:  "CandidateId",
-			reason: "value must be a valid UUID",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
-
 	if all {
 		switch v := interface{}(m.GetDetails()).(type) {
 		case interface{ ValidateAll() error }:
@@ -3681,14 +2496,6 @@ func (m *CandidateCard) validate(all bool) error {
 
 	if len(errors) > 0 {
 		return CandidateCardMultiError(errors)
-	}
-
-	return nil
-}
-
-func (m *CandidateCard) _validateUuid(uuid string) error {
-	if matched := _candidate_uuidPattern.MatchString(uuid); !matched {
-		return errors.New("invalid uuid format")
 	}
 
 	return nil
@@ -3945,27 +2752,6 @@ func (m *UploadInstructions) validate(all bool) error {
 	}
 
 	var errors []error
-
-	if uri, err := url.Parse(m.GetUrl()); err != nil {
-		err = UploadInstructionsValidationError{
-			field:  "Url",
-			reason: "value must be a valid URI",
-			cause:  err,
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	} else if !uri.IsAbs() {
-		err := UploadInstructionsValidationError{
-			field:  "Url",
-			reason: "value must be absolute",
-		}
-		if !all {
-			return err
-		}
-		errors = append(errors, err)
-	}
 
 	if all {
 		switch v := interface{}(m.GetExpiresAt()).(type) {

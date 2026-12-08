@@ -3,10 +3,12 @@
 package candidatev1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
+	date "google.golang.org/genproto/googleapis/type/date"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
@@ -24,7 +26,7 @@ const (
 type CreateProfileRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	CreateRequestId string                 `protobuf:"bytes,1,opt,name=create_request_id,json=createRequestId,proto3" json:"create_request_id,omitempty"`
-	Details         *ProfileDetails        `protobuf:"bytes,2,opt,name=details,proto3" json:"details,omitempty"`
+	Details         *ProfileDetailsInput   `protobuf:"bytes,2,opt,name=details,proto3" json:"details,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -65,7 +67,7 @@ func (x *CreateProfileRequest) GetCreateRequestId() string {
 	return ""
 }
 
-func (x *CreateProfileRequest) GetDetails() *ProfileDetails {
+func (x *CreateProfileRequest) GetDetails() *ProfileDetailsInput {
 	if x != nil {
 		return x.Details
 	}
@@ -626,11 +628,11 @@ func (x *RestoreProfileResponse) GetProfile() *CandidateProfile {
 }
 
 type AddExperienceRequest struct {
-	state                  protoimpl.MessageState `protogen:"open.v1"`
-	CandidateId            string                 `protobuf:"bytes,1,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
-	ExpectedProfileVersion int64                  `protobuf:"varint,2,opt,name=expected_profile_version,json=expectedProfileVersion,proto3" json:"expected_profile_version,omitempty"`
-	CreateRequestId        string                 `protobuf:"bytes,3,opt,name=create_request_id,json=createRequestId,proto3" json:"create_request_id,omitempty"`
-	Details                *ExperienceDetails     `protobuf:"bytes,4,opt,name=details,proto3" json:"details,omitempty"`
+	state                  protoimpl.MessageState  `protogen:"open.v1"`
+	CandidateId            string                  `protobuf:"bytes,1,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
+	ExpectedProfileVersion int64                   `protobuf:"varint,2,opt,name=expected_profile_version,json=expectedProfileVersion,proto3" json:"expected_profile_version,omitempty"`
+	CreateRequestId        string                  `protobuf:"bytes,3,opt,name=create_request_id,json=createRequestId,proto3" json:"create_request_id,omitempty"`
+	Details                *ExperienceDetailsInput `protobuf:"bytes,4,opt,name=details,proto3" json:"details,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -685,7 +687,7 @@ func (x *AddExperienceRequest) GetCreateRequestId() string {
 	return ""
 }
 
-func (x *AddExperienceRequest) GetDetails() *ExperienceDetails {
+func (x *AddExperienceRequest) GetDetails() *ExperienceDetailsInput {
 	if x != nil {
 		return x.Details
 	}
@@ -744,12 +746,12 @@ func (x *AddExperienceResponse) GetProfileVersion() int64 {
 }
 
 type UpdateExperienceRequest struct {
-	state                  protoimpl.MessageState `protogen:"open.v1"`
-	CandidateId            string                 `protobuf:"bytes,1,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
-	ExpectedProfileVersion int64                  `protobuf:"varint,2,opt,name=expected_profile_version,json=expectedProfileVersion,proto3" json:"expected_profile_version,omitempty"`
-	ExperienceId           string                 `protobuf:"bytes,3,opt,name=experience_id,json=experienceId,proto3" json:"experience_id,omitempty"`
-	ExpectedVersion        int64                  `protobuf:"varint,4,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
-	Details                *ExperienceDetails     `protobuf:"bytes,5,opt,name=details,proto3" json:"details,omitempty"`
+	state                  protoimpl.MessageState  `protogen:"open.v1"`
+	CandidateId            string                  `protobuf:"bytes,1,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
+	ExpectedProfileVersion int64                   `protobuf:"varint,2,opt,name=expected_profile_version,json=expectedProfileVersion,proto3" json:"expected_profile_version,omitempty"`
+	ExperienceId           string                  `protobuf:"bytes,3,opt,name=experience_id,json=experienceId,proto3" json:"experience_id,omitempty"`
+	ExpectedVersion        int64                   `protobuf:"varint,4,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	Details                *ExperienceDetailsInput `protobuf:"bytes,5,opt,name=details,proto3" json:"details,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -811,7 +813,7 @@ func (x *UpdateExperienceRequest) GetExpectedVersion() int64 {
 	return 0
 }
 
-func (x *UpdateExperienceRequest) GetDetails() *ExperienceDetails {
+func (x *UpdateExperienceRequest) GetDetails() *ExperienceDetailsInput {
 	if x != nil {
 		return x.Details
 	}
@@ -984,7 +986,7 @@ type AddEducationRequest struct {
 	CandidateId            string                 `protobuf:"bytes,1,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
 	ExpectedProfileVersion int64                  `protobuf:"varint,2,opt,name=expected_profile_version,json=expectedProfileVersion,proto3" json:"expected_profile_version,omitempty"`
 	CreateRequestId        string                 `protobuf:"bytes,3,opt,name=create_request_id,json=createRequestId,proto3" json:"create_request_id,omitempty"`
-	Details                *EducationDetails      `protobuf:"bytes,4,opt,name=details,proto3" json:"details,omitempty"`
+	Details                *EducationDetailsInput `protobuf:"bytes,4,opt,name=details,proto3" json:"details,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -1039,7 +1041,7 @@ func (x *AddEducationRequest) GetCreateRequestId() string {
 	return ""
 }
 
-func (x *AddEducationRequest) GetDetails() *EducationDetails {
+func (x *AddEducationRequest) GetDetails() *EducationDetailsInput {
 	if x != nil {
 		return x.Details
 	}
@@ -1103,7 +1105,7 @@ type UpdateEducationRequest struct {
 	ExpectedProfileVersion int64                  `protobuf:"varint,2,opt,name=expected_profile_version,json=expectedProfileVersion,proto3" json:"expected_profile_version,omitempty"`
 	EducationId            string                 `protobuf:"bytes,3,opt,name=education_id,json=educationId,proto3" json:"education_id,omitempty"`
 	ExpectedVersion        int64                  `protobuf:"varint,4,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
-	Details                *EducationDetails      `protobuf:"bytes,5,opt,name=details,proto3" json:"details,omitempty"`
+	Details                *EducationDetailsInput `protobuf:"bytes,5,opt,name=details,proto3" json:"details,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -1165,7 +1167,7 @@ func (x *UpdateEducationRequest) GetExpectedVersion() int64 {
 	return 0
 }
 
-func (x *UpdateEducationRequest) GetDetails() *EducationDetails {
+func (x *UpdateEducationRequest) GetDetails() *EducationDetailsInput {
 	if x != nil {
 		return x.Details
 	}
@@ -1338,7 +1340,7 @@ type SetSkillsRequest struct {
 	CandidateId            string                 `protobuf:"bytes,1,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
 	ExpectedProfileVersion int64                  `protobuf:"varint,2,opt,name=expected_profile_version,json=expectedProfileVersion,proto3" json:"expected_profile_version,omitempty"`
 	ExpectedVersion        int64                  `protobuf:"varint,3,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
-	Skills                 []*CandidateSkill      `protobuf:"bytes,4,rep,name=skills,proto3" json:"skills,omitempty"`
+	Skills                 []*CandidateSkillInput `protobuf:"bytes,4,rep,name=skills,proto3" json:"skills,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -1393,7 +1395,7 @@ func (x *SetSkillsRequest) GetExpectedVersion() int64 {
 	return 0
 }
 
-func (x *SetSkillsRequest) GetSkills() []*CandidateSkill {
+func (x *SetSkillsRequest) GetSkills() []*CandidateSkillInput {
 	if x != nil {
 		return x.Skills
 	}
@@ -1452,11 +1454,11 @@ func (x *SetSkillsResponse) GetProfileVersion() int64 {
 }
 
 type UpdatePreferencesRequest struct {
-	state                  protoimpl.MessageState   `protogen:"open.v1"`
-	CandidateId            string                   `protobuf:"bytes,1,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
-	ExpectedProfileVersion int64                    `protobuf:"varint,2,opt,name=expected_profile_version,json=expectedProfileVersion,proto3" json:"expected_profile_version,omitempty"`
-	ExpectedVersion        int64                    `protobuf:"varint,3,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
-	Details                *CareerPreferenceDetails `protobuf:"bytes,4,opt,name=details,proto3" json:"details,omitempty"`
+	state                  protoimpl.MessageState        `protogen:"open.v1"`
+	CandidateId            string                        `protobuf:"bytes,1,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
+	ExpectedProfileVersion int64                         `protobuf:"varint,2,opt,name=expected_profile_version,json=expectedProfileVersion,proto3" json:"expected_profile_version,omitempty"`
+	ExpectedVersion        int64                         `protobuf:"varint,3,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	Details                *CareerPreferenceDetailsInput `protobuf:"bytes,4,opt,name=details,proto3" json:"details,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -1511,7 +1513,7 @@ func (x *UpdatePreferencesRequest) GetExpectedVersion() int64 {
 	return 0
 }
 
-func (x *UpdatePreferencesRequest) GetDetails() *CareerPreferenceDetails {
+func (x *UpdatePreferencesRequest) GetDetails() *CareerPreferenceDetailsInput {
 	if x != nil {
 		return x.Details
 	}
@@ -1569,22 +1571,624 @@ func (x *UpdatePreferencesResponse) GetProfileVersion() int64 {
 	return 0
 }
 
+type ProfileDetailsUpdate struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DisplayName   *string                `protobuf:"bytes,1,opt,name=display_name,json=displayName,proto3,oneof" json:"display_name,omitempty"`
+	Headline      *string                `protobuf:"bytes,2,opt,name=headline,proto3,oneof" json:"headline,omitempty"`
+	About         *string                `protobuf:"bytes,3,opt,name=about,proto3,oneof" json:"about,omitempty"`
+	Location      *string                `protobuf:"bytes,4,opt,name=location,proto3,oneof" json:"location,omitempty"`
+	Timezone      *string                `protobuf:"bytes,5,opt,name=timezone,proto3,oneof" json:"timezone,omitempty"`
+	Links         []*ProfileLinkInput    `protobuf:"bytes,6,rep,name=links,proto3" json:"links,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProfileDetailsUpdate) Reset() {
+	*x = ProfileDetailsUpdate{}
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProfileDetailsUpdate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProfileDetailsUpdate) ProtoMessage() {}
+
+func (x *ProfileDetailsUpdate) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*ProfileDetailsUpdate) Descriptor() ([]byte, []int) {
+	return file_careeria_candidate_v1_candidate_profile_service_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ProfileDetailsUpdate) GetDisplayName() string {
+	if x != nil && x.DisplayName != nil {
+		return *x.DisplayName
+	}
+	return ""
+}
+
+func (x *ProfileDetailsUpdate) GetHeadline() string {
+	if x != nil && x.Headline != nil {
+		return *x.Headline
+	}
+	return ""
+}
+
+func (x *ProfileDetailsUpdate) GetAbout() string {
+	if x != nil && x.About != nil {
+		return *x.About
+	}
+	return ""
+}
+
+func (x *ProfileDetailsUpdate) GetLocation() string {
+	if x != nil && x.Location != nil {
+		return *x.Location
+	}
+	return ""
+}
+
+func (x *ProfileDetailsUpdate) GetTimezone() string {
+	if x != nil && x.Timezone != nil {
+		return *x.Timezone
+	}
+	return ""
+}
+
+func (x *ProfileDetailsUpdate) GetLinks() []*ProfileLinkInput {
+	if x != nil {
+		return x.Links
+	}
+	return nil
+}
+
+type ProfileLinkInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Label         string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
+	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProfileLinkInput) Reset() {
+	*x = ProfileLinkInput{}
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProfileLinkInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProfileLinkInput) ProtoMessage() {}
+
+func (x *ProfileLinkInput) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*ProfileLinkInput) Descriptor() ([]byte, []int) {
+	return file_careeria_candidate_v1_candidate_profile_service_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ProfileLinkInput) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *ProfileLinkInput) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+type ProfileDetailsInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DisplayName   string                 `protobuf:"bytes,1,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	Headline      string                 `protobuf:"bytes,2,opt,name=headline,proto3" json:"headline,omitempty"`
+	About         string                 `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
+	Location      string                 `protobuf:"bytes,4,opt,name=location,proto3" json:"location,omitempty"`
+	Timezone      string                 `protobuf:"bytes,5,opt,name=timezone,proto3" json:"timezone,omitempty"`
+	Links         []*ProfileLinkInput    `protobuf:"bytes,6,rep,name=links,proto3" json:"links,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProfileDetailsInput) Reset() {
+	*x = ProfileDetailsInput{}
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProfileDetailsInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProfileDetailsInput) ProtoMessage() {}
+
+func (x *ProfileDetailsInput) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*ProfileDetailsInput) Descriptor() ([]byte, []int) {
+	return file_careeria_candidate_v1_candidate_profile_service_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ProfileDetailsInput) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *ProfileDetailsInput) GetHeadline() string {
+	if x != nil {
+		return x.Headline
+	}
+	return ""
+}
+
+func (x *ProfileDetailsInput) GetAbout() string {
+	if x != nil {
+		return x.About
+	}
+	return ""
+}
+
+func (x *ProfileDetailsInput) GetLocation() string {
+	if x != nil {
+		return x.Location
+	}
+	return ""
+}
+
+func (x *ProfileDetailsInput) GetTimezone() string {
+	if x != nil {
+		return x.Timezone
+	}
+	return ""
+}
+
+func (x *ProfileDetailsInput) GetLinks() []*ProfileLinkInput {
+	if x != nil {
+		return x.Links
+	}
+	return nil
+}
+
+type ExperienceDetailsInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyName   string                 `protobuf:"bytes,1,opt,name=company_name,json=companyName,proto3" json:"company_name,omitempty"`
+	CompanyId     *string                `protobuf:"bytes,2,opt,name=company_id,json=companyId,proto3,oneof" json:"company_id,omitempty"`
+	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	StartedOn     *date.Date             `protobuf:"bytes,5,opt,name=started_on,json=startedOn,proto3" json:"started_on,omitempty"`
+	EndedOn       *date.Date             `protobuf:"bytes,6,opt,name=ended_on,json=endedOn,proto3" json:"ended_on,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExperienceDetailsInput) Reset() {
+	*x = ExperienceDetailsInput{}
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExperienceDetailsInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExperienceDetailsInput) ProtoMessage() {}
+
+func (x *ExperienceDetailsInput) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*ExperienceDetailsInput) Descriptor() ([]byte, []int) {
+	return file_careeria_candidate_v1_candidate_profile_service_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ExperienceDetailsInput) GetCompanyName() string {
+	if x != nil {
+		return x.CompanyName
+	}
+	return ""
+}
+
+func (x *ExperienceDetailsInput) GetCompanyId() string {
+	if x != nil && x.CompanyId != nil {
+		return *x.CompanyId
+	}
+	return ""
+}
+
+func (x *ExperienceDetailsInput) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ExperienceDetailsInput) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *ExperienceDetailsInput) GetStartedOn() *date.Date {
+	if x != nil {
+		return x.StartedOn
+	}
+	return nil
+}
+
+func (x *ExperienceDetailsInput) GetEndedOn() *date.Date {
+	if x != nil {
+		return x.EndedOn
+	}
+	return nil
+}
+
+type EducationDetailsInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Institution   string                 `protobuf:"bytes,1,opt,name=institution,proto3" json:"institution,omitempty"`
+	Program       string                 `protobuf:"bytes,2,opt,name=program,proto3" json:"program,omitempty"`
+	Degree        string                 `protobuf:"bytes,3,opt,name=degree,proto3" json:"degree,omitempty"`
+	FieldOfStudy  string                 `protobuf:"bytes,4,opt,name=field_of_study,json=fieldOfStudy,proto3" json:"field_of_study,omitempty"`
+	StartedOn     *date.Date             `protobuf:"bytes,5,opt,name=started_on,json=startedOn,proto3" json:"started_on,omitempty"`
+	EndedOn       *date.Date             `protobuf:"bytes,6,opt,name=ended_on,json=endedOn,proto3" json:"ended_on,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EducationDetailsInput) Reset() {
+	*x = EducationDetailsInput{}
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EducationDetailsInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EducationDetailsInput) ProtoMessage() {}
+
+func (x *EducationDetailsInput) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*EducationDetailsInput) Descriptor() ([]byte, []int) {
+	return file_careeria_candidate_v1_candidate_profile_service_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *EducationDetailsInput) GetInstitution() string {
+	if x != nil {
+		return x.Institution
+	}
+	return ""
+}
+
+func (x *EducationDetailsInput) GetProgram() string {
+	if x != nil {
+		return x.Program
+	}
+	return ""
+}
+
+func (x *EducationDetailsInput) GetDegree() string {
+	if x != nil {
+		return x.Degree
+	}
+	return ""
+}
+
+func (x *EducationDetailsInput) GetFieldOfStudy() string {
+	if x != nil {
+		return x.FieldOfStudy
+	}
+	return ""
+}
+
+func (x *EducationDetailsInput) GetStartedOn() *date.Date {
+	if x != nil {
+		return x.StartedOn
+	}
+	return nil
+}
+
+func (x *EducationDetailsInput) GetEndedOn() *date.Date {
+	if x != nil {
+		return x.EndedOn
+	}
+	return nil
+}
+
+type CandidateSkillInput struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	SkillKey          string                 `protobuf:"bytes,1,opt,name=skill_key,json=skillKey,proto3" json:"skill_key,omitempty"`
+	DisplayName       string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	SelfAssessedLevel SkillLevel             `protobuf:"varint,3,opt,name=self_assessed_level,json=selfAssessedLevel,proto3,enum=careeria.candidate.v1.SkillLevel" json:"self_assessed_level,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *CandidateSkillInput) Reset() {
+	*x = CandidateSkillInput{}
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CandidateSkillInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CandidateSkillInput) ProtoMessage() {}
+
+func (x *CandidateSkillInput) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*CandidateSkillInput) Descriptor() ([]byte, []int) {
+	return file_careeria_candidate_v1_candidate_profile_service_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *CandidateSkillInput) GetSkillKey() string {
+	if x != nil {
+		return x.SkillKey
+	}
+	return ""
+}
+
+func (x *CandidateSkillInput) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *CandidateSkillInput) GetSelfAssessedLevel() SkillLevel {
+	if x != nil {
+		return x.SelfAssessedLevel
+	}
+	return SkillLevel_SKILL_LEVEL_UNSPECIFIED
+}
+
+type CompensationExpectationInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Minimum       *string                `protobuf:"bytes,1,opt,name=minimum,proto3,oneof" json:"minimum,omitempty"`
+	Maximum       *string                `protobuf:"bytes,2,opt,name=maximum,proto3,oneof" json:"maximum,omitempty"`
+	Currency      *string                `protobuf:"bytes,3,opt,name=currency,proto3,oneof" json:"currency,omitempty"`
+	Period        CompensationPeriod     `protobuf:"varint,4,opt,name=period,proto3,enum=careeria.candidate.v1.CompensationPeriod" json:"period,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompensationExpectationInput) Reset() {
+	*x = CompensationExpectationInput{}
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompensationExpectationInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompensationExpectationInput) ProtoMessage() {}
+
+func (x *CompensationExpectationInput) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*CompensationExpectationInput) Descriptor() ([]byte, []int) {
+	return file_careeria_candidate_v1_candidate_profile_service_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *CompensationExpectationInput) GetMinimum() string {
+	if x != nil && x.Minimum != nil {
+		return *x.Minimum
+	}
+	return ""
+}
+
+func (x *CompensationExpectationInput) GetMaximum() string {
+	if x != nil && x.Maximum != nil {
+		return *x.Maximum
+	}
+	return ""
+}
+
+func (x *CompensationExpectationInput) GetCurrency() string {
+	if x != nil && x.Currency != nil {
+		return *x.Currency
+	}
+	return ""
+}
+
+func (x *CompensationExpectationInput) GetPeriod() CompensationPeriod {
+	if x != nil {
+		return x.Period
+	}
+	return CompensationPeriod_COMPENSATION_PERIOD_UNSPECIFIED
+}
+
+type CareerPreferenceDetailsInput struct {
+	state              protoimpl.MessageState        `protogen:"open.v1"`
+	DesiredRoles       []string                      `protobuf:"bytes,1,rep,name=desired_roles,json=desiredRoles,proto3" json:"desired_roles,omitempty"`
+	SeniorityLevels    []SeniorityLevel              `protobuf:"varint,2,rep,packed,name=seniority_levels,json=seniorityLevels,proto3,enum=careeria.candidate.v1.SeniorityLevel" json:"seniority_levels,omitempty"`
+	EmploymentTypes    []EmploymentType              `protobuf:"varint,3,rep,packed,name=employment_types,json=employmentTypes,proto3,enum=careeria.candidate.v1.EmploymentType" json:"employment_types,omitempty"`
+	WorkFormats        []WorkFormat                  `protobuf:"varint,4,rep,packed,name=work_formats,json=workFormats,proto3,enum=careeria.candidate.v1.WorkFormat" json:"work_formats,omitempty"`
+	PreferredLocations []string                      `protobuf:"bytes,5,rep,name=preferred_locations,json=preferredLocations,proto3" json:"preferred_locations,omitempty"`
+	WillingToRelocate  *bool                         `protobuf:"varint,6,opt,name=willing_to_relocate,json=willingToRelocate,proto3,oneof" json:"willing_to_relocate,omitempty"`
+	Compensation       *CompensationExpectationInput `protobuf:"bytes,7,opt,name=compensation,proto3" json:"compensation,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *CareerPreferenceDetailsInput) Reset() {
+	*x = CareerPreferenceDetailsInput{}
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CareerPreferenceDetailsInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CareerPreferenceDetailsInput) ProtoMessage() {}
+
+func (x *CareerPreferenceDetailsInput) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*CareerPreferenceDetailsInput) Descriptor() ([]byte, []int) {
+	return file_careeria_candidate_v1_candidate_profile_service_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *CareerPreferenceDetailsInput) GetDesiredRoles() []string {
+	if x != nil {
+		return x.DesiredRoles
+	}
+	return nil
+}
+
+func (x *CareerPreferenceDetailsInput) GetSeniorityLevels() []SeniorityLevel {
+	if x != nil {
+		return x.SeniorityLevels
+	}
+	return nil
+}
+
+func (x *CareerPreferenceDetailsInput) GetEmploymentTypes() []EmploymentType {
+	if x != nil {
+		return x.EmploymentTypes
+	}
+	return nil
+}
+
+func (x *CareerPreferenceDetailsInput) GetWorkFormats() []WorkFormat {
+	if x != nil {
+		return x.WorkFormats
+	}
+	return nil
+}
+
+func (x *CareerPreferenceDetailsInput) GetPreferredLocations() []string {
+	if x != nil {
+		return x.PreferredLocations
+	}
+	return nil
+}
+
+func (x *CareerPreferenceDetailsInput) GetWillingToRelocate() bool {
+	if x != nil && x.WillingToRelocate != nil {
+		return *x.WillingToRelocate
+	}
+	return false
+}
+
+func (x *CareerPreferenceDetailsInput) GetCompensation() *CompensationExpectationInput {
+	if x != nil {
+		return x.Compensation
+	}
+	return nil
+}
+
 var File_careeria_candidate_v1_candidate_profile_service_proto protoreflect.FileDescriptor
 
 const file_careeria_candidate_v1_candidate_profile_service_proto_rawDesc = "" +
 	"\n" +
-	"5careeria/candidate/v1/candidate_profile_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xaf\x02\n" +
+	"5careeria/candidate/v1/candidate_profile_service.proto\x12\x15careeria.candidate.v1\x1a\x1bbuf/validate/validate.proto\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a\x16google/type/date.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xb4\x02\n" +
 	"\x14CreateProfileRequest\x12\xc8\x01\n" +
-	"\x11create_request_id\x18\x01 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12L\n" +
-	"\adetails\x18\x02 \x01(\v2%.careeria.candidate.v1.ProfileDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"Z\n" +
+	"\x11create_request_id\x18\x01 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12Q\n" +
+	"\adetails\x18\x02 \x01(\v2*.careeria.candidate.v1.ProfileDetailsInputB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"Z\n" +
 	"\x15CreateProfileResponse\x12A\n" +
-	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\x80\x04\n" +
+	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xc4\a\n" +
 	"\x14UpdateProfileRequest\x12p\n" +
 	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12i\n" +
 	"\x10expected_version\x18\x02 \x01(\x03B>\x92A12/Ожидаемая версия профиля.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12\xb6\x01\n" +
 	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskBy\x92Ak2iЦелые поля для изменения через запятую, например headline,links.\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\n" +
 	"updateMask\x12R\n" +
-	"\adetails\x18\x04 \x01(\v2+.careeria.candidate.v1.ProfileDetailsUpdateB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"Z\n" +
+	"\adetails\x18\x04 \x01(\v2+.careeria.candidate.v1.ProfileDetailsUpdateB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails:\xc1\x03\xbaH\xbd\x03\x1a\xa9\x02\n" +
+	"\x11update_mask.paths\x126update mask must contain unique supported whole fields\x1a\xdb\x01has(this.update_mask) && this.update_mask.paths.size() > 0 && this.update_mask.paths.all(p, p in ['display_name','headline','about','location','timezone','links'] && this.update_mask.paths.filter(q, q == p).size() == 1)\x1a\x8e\x01\n" +
+	"\x1dprofile.display_name_presence\x12\x1edisplay_name cannot be cleared\x1aM!('display_name' in this.update_mask.paths) || has(this.details.display_name)\"Z\n" +
 	"\x15UpdateProfileResponse\x12A\n" +
 	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xd7\x02\n" +
 	"\x1cChangeJobSearchStatusRequest\x12p\n" +
@@ -1611,23 +2215,23 @@ const file_careeria_candidate_v1_candidate_profile_service_proto_rawDesc = "" +
 	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12i\n" +
 	"\x10expected_version\x18\x02 \x01(\x03B>\x92A12/Ожидаемая версия профиля.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"[\n" +
 	"\x16RestoreProfileResponse\x12A\n" +
-	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xe2\x04\n" +
+	"\aprofile\x18\x01 \x01(\v2'.careeria.candidate.v1.CandidateProfileR\aprofile\"\xe7\x04\n" +
 	"\x14AddExperienceRequest\x12p\n" +
 	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
 	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\xc8\x01\n" +
-	"\x11create_request_id\x18\x03 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12O\n" +
-	"\adetails\x18\x04 \x01(\v2(.careeria.candidate.v1.ExperienceDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xdb\x01\n" +
+	"\x11create_request_id\x18\x03 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12T\n" +
+	"\adetails\x18\x04 \x01(\v2-.careeria.candidate.v1.ExperienceDetailsInputB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xdb\x01\n" +
 	"\x15AddExperienceResponse\x12E\n" +
 	"\n" +
 	"experience\x18\x01 \x01(\v2%.careeria.candidate.v1.WorkExperienceR\n" +
 	"experience\x12{\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\x9d\x05\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xa2\x05\n" +
 	"\x17UpdateExperienceRequest\x12p\n" +
 	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
 	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12z\n" +
 	"\rexperience_id\x18\x03 \x01(\tBU\x92AG2EИдентификатор записи об опыте работы.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\fexperienceId\x12\x84\x01\n" +
-	"\x10expected_version\x18\x04 \x01(\x03BY\x92AL2JОжидаемая версия записи об опыте работы.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12O\n" +
-	"\adetails\x18\x05 \x01(\v2(.careeria.candidate.v1.ExperienceDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xde\x01\n" +
+	"\x10expected_version\x18\x04 \x01(\x03BY\x92AL2JОжидаемая версия записи об опыте работы.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12T\n" +
+	"\adetails\x18\x05 \x01(\v2-.careeria.candidate.v1.ExperienceDetailsInputB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xde\x01\n" +
 	"\x18UpdateExperienceResponse\x12E\n" +
 	"\n" +
 	"experience\x18\x01 \x01(\v2%.careeria.candidate.v1.WorkExperienceR\n" +
@@ -1639,21 +2243,21 @@ const file_careeria_candidate_v1_candidate_profile_service_proto_rawDesc = "" +
 	"\rexperience_id\x18\x03 \x01(\tBU\x92AG2EИдентификатор записи об опыте работы.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\fexperienceId\x12\x84\x01\n" +
 	"\x10expected_version\x18\x04 \x01(\x03BY\x92AL2JОжидаемая версия записи об опыте работы.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\x97\x01\n" +
 	"\x18RemoveExperienceResponse\x12{\n" +
-	"\x0fprofile_version\x18\x01 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xe0\x04\n" +
+	"\x0fprofile_version\x18\x01 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xe5\x04\n" +
 	"\x13AddEducationRequest\x12p\n" +
 	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
 	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\xc8\x01\n" +
-	"\x11create_request_id\x18\x03 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12N\n" +
-	"\adetails\x18\x04 \x01(\v2'.careeria.candidate.v1.EducationDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xd3\x01\n" +
+	"\x11create_request_id\x18\x03 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12S\n" +
+	"\adetails\x18\x04 \x01(\v2,.careeria.candidate.v1.EducationDetailsInputB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xd3\x01\n" +
 	"\x14AddEducationResponse\x12>\n" +
 	"\teducation\x18\x01 \x01(\v2 .careeria.candidate.v1.EducationR\teducation\x12{\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\x97\x05\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\x9c\x05\n" +
 	"\x16UpdateEducationRequest\x12p\n" +
 	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
 	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12w\n" +
 	"\feducation_id\x18\x03 \x01(\tBT\x92AF2DИдентификатор записи об образовании.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\veducationId\x12\x83\x01\n" +
-	"\x10expected_version\x18\x04 \x01(\x03BX\x92AK2IОжидаемая версия записи об образовании.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12N\n" +
-	"\adetails\x18\x05 \x01(\v2'.careeria.candidate.v1.EducationDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xd6\x01\n" +
+	"\x10expected_version\x18\x04 \x01(\x03BX\x92AK2IОжидаемая версия записи об образовании.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12S\n" +
+	"\adetails\x18\x05 \x01(\v2,.careeria.candidate.v1.EducationDetailsInputB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xd6\x01\n" +
 	"\x17UpdateEducationResponse\x12>\n" +
 	"\teducation\x18\x01 \x01(\v2 .careeria.candidate.v1.EducationR\teducation\x12{\n" +
 	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xc7\x04\n" +
@@ -1663,23 +2267,108 @@ const file_careeria_candidate_v1_candidate_profile_service_proto_rawDesc = "" +
 	"\feducation_id\x18\x03 \x01(\tBT\x92AF2DИдентификатор записи об образовании.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\veducationId\x12\x83\x01\n" +
 	"\x10expected_version\x18\x04 \x01(\x03BX\x92AK2IОжидаемая версия записи об образовании.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\"\x96\x01\n" +
 	"\x17RemoveEducationResponse\x12{\n" +
-	"\x0fprofile_version\x18\x01 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\x83\x04\n" +
+	"\x0fprofile_version\x18\x01 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\x88\x04\n" +
 	"\x10SetSkillsRequest\x12p\n" +
 	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
 	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12v\n" +
-	"\x10expected_version\x18\x03 \x01(\x03BK\x92A>2<Ожидаемая версия набора навыков.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12G\n" +
-	"\x06skills\x18\x04 \x03(\v2%.careeria.candidate.v1.CandidateSkillB\b\xfaB\x05\x92\x01\x02\x10dR\x06skills\"\xd2\x01\n" +
+	"\x10expected_version\x18\x03 \x01(\x03BK\x92A>2<Ожидаемая версия набора навыков.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12L\n" +
+	"\x06skills\x18\x04 \x03(\v2*.careeria.candidate.v1.CandidateSkillInputB\b\xfaB\x05\x92\x01\x02\x10dR\x06skills\"\xd2\x01\n" +
 	"\x11SetSkillsResponse\x12@\n" +
 	"\x06skills\x18\x01 \x01(\v2(.careeria.candidate.v1.CandidateSkillSetR\x06skills\x12{\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xaa\x04\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xaf\x04\n" +
 	"\x18UpdatePreferencesRequest\x12p\n" +
 	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
 	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\x86\x01\n" +
-	"\x10expected_version\x18\x03 \x01(\x03B[\x92AN2LОжидаемая версия карьерных предпочтений.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12U\n" +
-	"\adetails\x18\x04 \x01(\v2..careeria.candidate.v1.CareerPreferenceDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xe4\x01\n" +
+	"\x10expected_version\x18\x03 \x01(\x03B[\x92AN2LОжидаемая версия карьерных предпочтений.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12Z\n" +
+	"\adetails\x18\x04 \x01(\v23.careeria.candidate.v1.CareerPreferenceDetailsInputB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xe4\x01\n" +
 	"\x19UpdatePreferencesResponse\x12J\n" +
 	"\vpreferences\x18\x01 \x01(\v2(.careeria.candidate.v1.CareerPreferencesR\vpreferences\x12{\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion2\xdc2\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xd8\x04\n" +
+	"\x14ProfileDetailsUpdate\x122\n" +
+	"\fdisplay_name\x18\x01 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x01\x18\xc8\x01H\x00R\vdisplayName\x88\x01\x01\x12+\n" +
+	"\bheadline\x18\x02 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x00\x18\xac\x02H\x01R\bheadline\x88\x01\x01\x12%\n" +
+	"\x05about\x18\x03 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x00\x18\x90NH\x02R\x05about\x88\x01\x01\x12+\n" +
+	"\blocation\x18\x04 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x00\x18\xac\x02H\x03R\blocation\x88\x01\x01\x12\x8b\x01\n" +
+	"\btimezone\x18\x05 \x01(\tBj\x92A^2\\Идентификатор часового пояса IANA, например Europe/Moscow.\xfaB\x06r\x04\x10\x00\x18dH\x04R\btimezone\x88\x01\x01\x12G\n" +
+	"\x05links\x18\x06 \x03(\v2'.careeria.candidate.v1.ProfileLinkInputB\b\xfaB\x05\x92\x01\x02\x10\n" +
+	"R\x05links:r\x92Ao\n" +
+	"m2kЗначения полей профиля для частичного изменения по update_mask.B\x0f\n" +
+	"\r_display_nameB\v\n" +
+	"\t_headlineB\b\n" +
+	"\x06_aboutB\v\n" +
+	"\t_locationB\v\n" +
+	"\t_timezone\"\xed\x01\n" +
+	"\x10ProfileLinkInput\x12\"\n" +
+	"\x05label\x18\x01 \x01(\tB\f\xe0A\x02\xfaB\x06r\x04\x10\x01\x18dR\x05label\x12c\n" +
+	"\x03url\x18\x02 \x01(\tBQ\x92AC2AHTTP- или HTTPS-ссылка на внешний ресурс.\xfaB\br\x06\x18\x80\x10\x88\x01\x01R\x03url:P\x92AM\n" +
+	"K2IСсылка, добавленная владельцем профиля.\"\xe0\x03\n" +
+	"\x13ProfileDetailsInput\x120\n" +
+	"\fdisplay_name\x18\x01 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xc8\x01R\vdisplayName\x12&\n" +
+	"\bheadline\x18\x02 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x00\x18\xac\x02R\bheadline\x12 \n" +
+	"\x05about\x18\x03 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x00\x18\x90NR\x05about\x12&\n" +
+	"\blocation\x18\x04 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x00\x18\xac\x02R\blocation\x12\x86\x01\n" +
+	"\btimezone\x18\x05 \x01(\tBj\x92A^2\\Идентификатор часового пояса IANA, например Europe/Moscow.\xfaB\x06r\x04\x10\x00\x18dR\btimezone\x12G\n" +
+	"\x05links\x18\x06 \x03(\v2'.careeria.candidate.v1.ProfileLinkInputB\b\xfaB\x05\x92\x01\x02\x10\n" +
+	"R\x05links:S\x92AP\n" +
+	"N2LОтображаемые сведения профиля кандидата.\"\xcc\x04\n" +
+	"\x16ExperienceDetailsInput\x120\n" +
+	"\fcompany_name\x18\x01 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xac\x02R\vcompanyName\x12\xc9\x01\n" +
+	"\n" +
+	"company_id\x18\x02 \x01(\tB\xa4\x01\x92A\x98\x012\x95\x01Необязательный идентификатор компании, с которой связана запись об опыте работы.\xfaB\x05r\x03\xb0\x01\x01H\x00R\tcompanyId\x88\x01\x01\x12#\n" +
+	"\x05title\x18\x03 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xac\x02R\x05title\x12,\n" +
+	"\vdescription\x18\x04 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x00\x18\x90NR\vdescription\x12=\n" +
+	"\n" +
+	"started_on\x18\x05 \x01(\v2\x11.google.type.DateB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\tstartedOn\x12,\n" +
+	"\bended_on\x18\x06 \x01(\v2\x11.google.type.DateR\aendedOn:e\x92Ab\n" +
+	"`2^Сведения об одном месте работы и периоде занятости.B\r\n" +
+	"\v_company_id\"\x9a\x03\n" +
+	"\x15EducationDetailsInput\x12/\n" +
+	"\vinstitution\x18\x01 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xac\x02R\vinstitution\x12$\n" +
+	"\aprogram\x18\x02 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x00\x18\xac\x02R\aprogram\x12\"\n" +
+	"\x06degree\x18\x03 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x00\x18\xc8\x01R\x06degree\x120\n" +
+	"\x0efield_of_study\x18\x04 \x01(\tB\n" +
+	"\xfaB\ar\x05\x10\x00\x18\xac\x02R\ffieldOfStudy\x120\n" +
+	"\n" +
+	"started_on\x18\x05 \x01(\v2\x11.google.type.DateR\tstartedOn\x12,\n" +
+	"\bended_on\x18\x06 \x01(\v2\x11.google.type.DateR\aendedOn:t\x92Aq\n" +
+	"o2mСведения об образовании и необязательном периоде обучения.\"\xb8\x02\n" +
+	"\x13CandidateSkillInput\x12)\n" +
+	"\tskill_key\x18\x01 \x01(\tB\f\xe0A\x02\xfaB\x06r\x04\x10\x01\x18dR\bskillKey\x120\n" +
+	"\fdisplay_name\x18\x02 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\xc8\x01R\vdisplayName\x12[\n" +
+	"\x13self_assessed_level\x18\x03 \x01(\x0e2!.careeria.candidate.v1.SkillLevelB\b\xfaB\x05\x82\x01\x02\x10\x01R\x11selfAssessedLevel:g\x92Ad\n" +
+	"b2`Навык кандидата и необязательная самооценка уровня.\"\xd0\a\n" +
+	"\x1cCompensationExpectationInput\x12\xf2\x01\n" +
+	"\aminimum\x18\x01 \x01(\tB\xd2\x01\x92A\xa1\x012\x9e\x01Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.\xfaB*r(2&^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$H\x00R\aminimum\x88\x01\x01\x12\xf4\x01\n" +
+	"\amaximum\x18\x02 \x01(\tB\xd4\x01\x92A\xa3\x012\xa0\x01Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.\xfaB*r(2&^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$H\x01R\amaximum\x88\x01\x01\x12\x9f\x01\n" +
+	"\bcurrency\x18\x03 \x01(\tB~\x92Aj2hТрёхбуквенный код валюты в верхнем регистре, например RUB.\xfaB\x0er\f2\n" +
+	"^[A-Z]{3}$H\x02R\bcurrency\x88\x01\x01\x12K\n" +
+	"\x06period\x18\x04 \x01(\x0e2).careeria.candidate.v1.CompensationPeriodB\b\xfaB\x05\x82\x01\x02\x10\x01R\x06period:\xaf\x01\x92A\xab\x01\n" +
+	"\xa8\x012\xa5\x01Ожидаемая компенсация; суммы передаются десятичными строками в основных единицах валюты.B\n" +
+	"\n" +
+	"\b_minimumB\n" +
+	"\n" +
+	"\b_maximumB\v\n" +
+	"\t_currency\"\xcf\x05\n" +
+	"\x1cCareerPreferenceDetailsInput\x126\n" +
+	"\rdesired_roles\x18\x01 \x03(\tB\x11\xfaB\x0e\x92\x01\v\x10\x14\"\ar\x05\x10\x01\x18\xc8\x01R\fdesiredRoles\x12e\n" +
+	"\x10seniority_levels\x18\x02 \x03(\x0e2%.careeria.candidate.v1.SeniorityLevelB\x13\xfaB\x10\x92\x01\r\x10\x14\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\x0fseniorityLevels\x12e\n" +
+	"\x10employment_types\x18\x03 \x03(\x0e2%.careeria.candidate.v1.EmploymentTypeB\x13\xfaB\x10\x92\x01\r\x10\x14\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\x0femploymentTypes\x12Y\n" +
+	"\fwork_formats\x18\x04 \x03(\x0e2!.careeria.candidate.v1.WorkFormatB\x13\xfaB\x10\x92\x01\r\x10\x14\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\vworkFormats\x12B\n" +
+	"\x13preferred_locations\x18\x05 \x03(\tB\x11\xfaB\x0e\x92\x01\v\x10\x14\"\ar\x05\x10\x01\x18\xc8\x01R\x12preferredLocations\x123\n" +
+	"\x13willing_to_relocate\x18\x06 \x01(\bH\x00R\x11willingToRelocate\x88\x01\x01\x12W\n" +
+	"\fcompensation\x18\a \x01(\v23.careeria.candidate.v1.CompensationExpectationInputR\fcompensation:d\x92Aa\n" +
+	"_2]Желаемые роли, условия работы, места и компенсация.B\x16\n" +
+	"\x14_willing_to_relocate2\xdc2\n" +
 	"\x17CandidateProfileService\x12\xfd\x03\n" +
 	"\rCreateProfile\x12+.careeria.candidate.v1.CreateProfileRequest\x1a,.careeria.candidate.v1.CreateProfileResponse\"\x90\x03\x92A\xeb\x02\n" +
 	"\x12Candidate Profiles\x120Создать профиль кандидата\x1a\x93\x02Создаёт профиль для текущего пользователя и начальные наборы навыков и предпочтений. Повторный create_request_id с теми же данными не создаёт второй профиль.*\rCreateProfile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/api/v1/candidates\x12\x94\x04\n" +
@@ -1722,7 +2411,7 @@ func file_careeria_candidate_v1_candidate_profile_service_proto_rawDescGZIP() []
 	return file_careeria_candidate_v1_candidate_profile_service_proto_rawDescData
 }
 
-var file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_careeria_candidate_v1_candidate_profile_service_proto_goTypes = []any{
 	(*CreateProfileRequest)(nil),
 	(*CreateProfileResponse)(nil),
@@ -1752,47 +2441,67 @@ var file_careeria_candidate_v1_candidate_profile_service_proto_goTypes = []any{
 	(*SetSkillsResponse)(nil),
 	(*UpdatePreferencesRequest)(nil),
 	(*UpdatePreferencesResponse)(nil),
-	(*ProfileDetails)(nil),
+	(*ProfileDetailsUpdate)(nil),
+	(*ProfileLinkInput)(nil),
+	(*ProfileDetailsInput)(nil),
+	(*ExperienceDetailsInput)(nil),
+	(*EducationDetailsInput)(nil),
+	(*CandidateSkillInput)(nil),
+	(*CompensationExpectationInput)(nil),
+	(*CareerPreferenceDetailsInput)(nil),
 	(*CandidateProfile)(nil),
 	(*fieldmaskpb.FieldMask)(nil),
-	(*ProfileDetailsUpdate)(nil),
 	(JobSearchStatus)(0),
 	(ProfileVisibility)(0),
 	(ContactVisibility)(0),
-	(*ExperienceDetails)(nil),
 	(*WorkExperience)(nil),
-	(*EducationDetails)(nil),
 	(*Education)(nil),
-	(*CandidateSkill)(nil),
 	(*CandidateSkillSet)(nil),
-	(*CareerPreferenceDetails)(nil),
 	(*CareerPreferences)(nil),
+	(*date.Date)(nil),
+	(SkillLevel)(0),
+	(CompensationPeriod)(0),
+	(SeniorityLevel)(0),
+	(EmploymentType)(0),
+	(WorkFormat)(0),
 }
 var file_careeria_candidate_v1_candidate_profile_service_proto_depIdxs = []int32{
-	28,
-	29,
 	30,
-	31,
-	29,
-	32,
-	29,
-	33,
-	34,
-	29,
-	29,
-	29,
-	35,
-	36,
-	35,
 	36,
 	37,
+	28,
+	36,
 	38,
-	37,
-	38,
+	36,
 	39,
 	40,
+	36,
+	36,
+	36,
+	31,
 	41,
+	31,
+	41,
+	32,
 	42,
+	32,
+	42,
+	33,
+	43,
+	35,
+	44,
+	29,
+	29,
+	45,
+	45,
+	45,
+	45,
+	46,
+	47,
+	48,
+	49,
+	50,
+	34,
 	0,
 	2,
 	4,
@@ -1821,10 +2530,10 @@ var file_careeria_candidate_v1_candidate_profile_service_proto_depIdxs = []int32
 	23,
 	25,
 	27,
-	38,
-	24,
-	24,
-	24,
+	50,
+	36,
+	36,
+	36,
 	0,
 }
 
@@ -1834,13 +2543,17 @@ func file_careeria_candidate_v1_candidate_profile_service_proto_init() {
 		return
 	}
 	file_careeria_candidate_v1_candidate_proto_init()
+	file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[28].OneofWrappers = []any{}
+	file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[31].OneofWrappers = []any{}
+	file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[34].OneofWrappers = []any{}
+	file_careeria_candidate_v1_candidate_profile_service_proto_msgTypes[35].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_careeria_candidate_v1_candidate_profile_service_proto_rawDesc), len(file_careeria_candidate_v1_candidate_profile_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   28,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

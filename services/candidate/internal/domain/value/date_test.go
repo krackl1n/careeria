@@ -5,15 +5,22 @@ import (
 	"time"
 )
 
-func TestCalendarDates(t *testing.T) {
-	for _, d := range []Date{{2025, time.February, 29}, {2024, time.April, 31}, {0, time.January, 1}} {
-		if err := d.Validate(); err == nil {
-			t.Fatalf("invalid date accepted: %+v", d)
-		}
-	}
-
-	start, end := Date{2024, time.February, 29}, Date{2023, time.January, 1}
-	if start.Validate() != nil || Dates(&start, &end) == nil {
-		t.Fatal("date/range validation")
+func TestDates(t *testing.T) {
+	start := time.Date(2024, time.January, 1, 0, 0, 0, 0, time.UTC)
+	for _, tt := range []struct {
+		name  string
+		start time.Time
+		end   time.Time
+		valid bool
+	}{
+		{"missing dates", time.Time{}, time.Time{}, true},
+		{"valid range", start, start.AddDate(1, 0, 0), true},
+		{"inverted range", start, start.AddDate(-1, 0, 0), false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := Dates(tt.start, tt.end); (err == nil) != tt.valid {
+				t.Fatalf("unexpected date range: %v", err)
+			}
+		})
 	}
 }

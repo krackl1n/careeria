@@ -4,10 +4,12 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
 )
 
-const getByIdentityQuery = `
+func (r *PostgresRepository) GetByIdentity(ctx context.Context, id uuid.UUID) (*domain.Profile, error) {
+	const getByIdentityQuery = `
 SELECT t.id,
        t.identity_id,
        t.display_name,
@@ -36,11 +38,10 @@ FROM public.candidate_profiles t
 WHERE t.identity_id = $1
 `
 
-func (r *PostgresRepository) GetByIdentity(ctx context.Context, id uuid.UUID) (*domain.Profile, error) {
 	source := r.client.Executor(ctx).QueryRow(ctx, getByIdentityQuery, id)
 	m, err := scan(source)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("profile.GetByIdentity", err)
 	}
 
 	return toDomain(m)

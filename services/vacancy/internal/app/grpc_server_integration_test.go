@@ -115,7 +115,7 @@ func TestGRPCServer(t *testing.T) {
 	_, err = command.CreateDraftVacancy(ctx, &pb.CreateDraftVacancyRequest{
 		CreateRequestId: uuid.NewString(),
 		CompanyId:       uuid.NewString(),
-		Details: &pb.VacancyDetails{
+		Details: &pb.VacancyDetailsInput{
 			Title:      "",
 			WorkFormat: pb.WorkFormat_WORK_FORMAT_UNSPECIFIED,
 		},

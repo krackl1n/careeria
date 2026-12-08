@@ -2,7 +2,6 @@ package profile
 
 import (
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/value"
 )
 
 func toDomain(m row) (*domain.Profile, error) {
@@ -21,11 +20,11 @@ func toDomain(m row) (*domain.Profile, error) {
 		SearchStatus:      domain.SearchStatus(m.SearchStatus),
 		Visibility:        domain.Visibility(m.Visibility),
 		ContactVisibility: domain.ContactVisibility(m.ContactVisibility),
-		Revision: value.Revision{
-			Version:   m.Version,
-			CreatedAt: m.CreatedAt,
-			UpdatedAt: m.UpdatedAt,
-		},
+
+		Version:   m.Version,
+		CreatedAt: m.CreatedAt,
+		UpdatedAt: m.UpdatedAt,
+
 		Presentation: domain.Presentation{
 			DisplayName: m.DisplayName,
 			Headline:    m.Headline,

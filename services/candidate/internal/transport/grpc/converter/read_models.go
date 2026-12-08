@@ -4,7 +4,7 @@ import (
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/education"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/experience"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 )
 
 func OwnProfile(p view.OwnProfile) *pb.MyProfile {
@@ -42,7 +42,9 @@ func Document(d view.Document) *pb.CandidateDocument {
 			ID:          e.ID,
 			CandidateID: e.CandidateID,
 			Employment:  e.Details,
-			Revision:    e.Revision,
+			Version:     e.Version,
+			CreatedAt:   e.CreatedAt,
+			UpdatedAt:   e.UpdatedAt,
 		}))
 	}
 
@@ -51,7 +53,9 @@ func Document(d view.Document) *pb.CandidateDocument {
 			ID:          e.ID,
 			CandidateID: e.CandidateID,
 			Studies:     e.Details,
-			Revision:    e.Revision,
+			Version:     e.Version,
+			CreatedAt:   e.CreatedAt,
+			UpdatedAt:   e.UpdatedAt,
 		}))
 	}
 

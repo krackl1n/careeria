@@ -12,16 +12,20 @@ import (
 	"github.com/krackl1n/careeria/services/candidate/internal/app"
 	"github.com/krackl1n/careeria/services/candidate/internal/config"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/event"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/experience"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+	file "github.com/krackl1n/careeria/services/candidate/internal/domain/resumefile"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/value"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
-	"github.com/krackl1n/careeria/services/candidate/internal/event"
-	file "github.com/krackl1n/careeria/services/candidate/internal/file"
-	"github.com/krackl1n/careeria/services/candidate/internal/policy"
+	"github.com/krackl1n/careeria/services/candidate/internal/integrations/cleanupretry"
+	eventadapter "github.com/krackl1n/careeria/services/candidate/internal/integrations/events"
+	fileclient "github.com/krackl1n/careeria/services/candidate/internal/integrations/file"
+	"github.com/krackl1n/careeria/services/candidate/internal/integrations/fingerprint"
+	"github.com/krackl1n/careeria/services/candidate/internal/service/candidateaccess"
+	creationservice "github.com/krackl1n/careeria/services/candidate/internal/service/creation"
 	"github.com/krackl1n/careeria/services/candidate/internal/testutil"
+	inputdto "github.com/krackl1n/careeria/services/candidate/internal/transport/grpc/converter"
 	"github.com/krackl1n/careeria/services/candidate/internal/usecase/candidateprofile"
 	"github.com/krackl1n/careeria/services/candidate/internal/usecase/candidatequery"
 	"github.com/krackl1n/careeria/services/candidate/internal/usecase/resume"
@@ -45,12 +49,12 @@ type accessStub struct {
 	fail bool
 }
 
-func (a *accessStub) Check(_ context.Context, r candidatequery.Request) (bool, error) {
+func (a *accessStub) Check(_ context.Context, _ uuid.UUID, candidateID uuid.UUID, _ uuid.UUID, _ profile.Permission) (bool, error) {
 	if a.fail {
 		return false, errors.New("authorization offline")
 	}
 
-	return !a.deny[r.CandidateID], nil
+	return !a.deny[candidateID], nil
 }
 
 type fileStub struct {
@@ -70,9 +74,9 @@ func noTransaction(ctx context.Context) error {
 	return nil
 }
 
-func (f *fileStub) Begin(ctx context.Context, r file.UploadRequest) (file.BeginResult, error) {
+func (f *fileStub) Begin(ctx context.Context, r fileclient.UploadRequest) (file.UploadResult, error) {
 	if err := noTransaction(ctx); err != nil {
-		return file.BeginResult{}, err
+		return file.UploadResult{}, err
 	}
 
 	o, ok := f.observations[r.OperationID]
@@ -93,10 +97,10 @@ func (f *fileStub) Begin(ctx context.Context, r file.UploadRequest) (file.BeginR
 
 	if f.lostBegin {
 		f.lostBegin = false
-		return file.BeginResult{}, errors.New("lost response")
+		return file.UploadResult{}, errors.New("lost response")
 	}
 
-	return file.BeginResult{
+	return file.UploadResult{
 		Observation: o,
 		Upload: &file.UploadInstructions{
 			URL:       "https://files.example/upload",
@@ -149,7 +153,7 @@ func (f *fileStub) Lookup(ctx context.Context, op uuid.UUID) (file.Observation, 
 	return o, nil
 }
 
-func (f *fileStub) Release(ctx context.Context, r file.ReleaseRequest) error {
+func (f *fileStub) Release(ctx context.Context, r fileclient.ReleaseRequest) error {
 	if err := noTransaction(ctx); err != nil {
 		return err
 	}
@@ -159,7 +163,7 @@ func (f *fileStub) Release(ctx context.Context, r file.ReleaseRequest) error {
 	return nil
 }
 
-func (f *fileStub) Download(ctx context.Context, _ file.DownloadRequest) (file.Download, error) {
+func (f *fileStub) Download(ctx context.Context, _ fileclient.DownloadRequest) (file.Download, error) {
 	if err := noTransaction(ctx); err != nil {
 		return file.Download{}, err
 	}
@@ -189,16 +193,21 @@ func setup(t *testing.T) (*testServices, *app.App, *fileStub, *fixedClock, *acce
 	auth := &accessStub{deny: map[uuid.UUID]bool{}}
 	application, err := app.New(&app.Dependencies{
 		Postgres: client,
-		Config: config.Config{Limits: policy.Limits{
-			ResumeMaxBytes:   10485760,
-			ResumeMediaTypes: []string{"application/pdf"},
-			DownloadTTL:      5 * time.Minute,
-		}},
-	}, app.WithCleanupPolicy(resumecleanup.Policy{
-		BatchSize:  100,
-		Lease:      time.Minute,
-		RetryDelay: time.Second,
-	}), app.WithFiles(files), app.WithAuthorization(auth), app.WithProviders(clock, idgen.NewUUID()))
+		Config: config.Config{
+			CleanupRetry: cleanupretry.Config{
+				InitialDelay: time.Second,
+				MaxDelay:     1024 * time.Second,
+			},
+			Files: fileclient.Config{
+				ResumeMaxBytes:   10485760,
+				ResumeMediaTypes: []string{"application/pdf"},
+				DownloadTTL:      5 * time.Minute,
+			},
+		},
+	}, app.WithCleanupOptions(resumecleanup.Options{
+		BatchSize: 100,
+		Lease:     time.Minute,
+	}), app.WithFileProvider(files), app.WithAuthorization(auth), app.WithProviders(clock, idgen.NewUUID()))
 	must(t, err)
 	profiles, err := application.Profile()
 	must(t, err)
@@ -217,23 +226,23 @@ func setup(t *testing.T) (*testServices, *app.App, *fileStub, *fixedClock, *acce
 	return services, application, files, clock, auth
 }
 
-func create(t *testing.T, s *testServices) dto.Target {
+func create(t *testing.T, s *testServices) inputdto.ProfileTarget {
 	t.Helper()
 	actor := uuid.New()
-	p, err := s.Profile.CreateProfile(context.Background(), dto.CreateProfile{
-		ActorID:   actor,
-		RequestID: uuid.New(),
-		Details:   profile.Presentation{DisplayName: "Candidate"},
-	})
+	p, err := s.Profile.CreateProfile(context.Background(),
+		actor,
+		uuid.New(),
+		profile.Presentation{DisplayName: "Candidate"},
+	)
 	must(t, err)
-	return dto.Target{
+	return inputdto.ProfileTarget{
 		ActorID:                actor,
 		CandidateID:            p.ID,
 		ExpectedProfileVersion: 1,
 	}
 }
 
-func current(t *testing.T, r *app.App, target dto.Target) dto.Target {
+func current(t *testing.T, r *app.App, target inputdto.ProfileTarget) inputdto.ProfileTarget {
 	t.Helper()
 	p, err := r.Profiles().Get(context.Background(), target.CandidateID)
 	must(t, err)
@@ -253,50 +262,46 @@ func TestProfileUseCases(t *testing.T) {
 
 	foreign := target
 	foreign.ActorID = uuid.New()
-	_, err = s.Profile.SetSkills(ctx, dto.SetSkills{
-		Target:          foreign,
-		ExpectedVersion: 1,
-	})
+	_, err = s.Profile.SetSkills(ctx,
+		foreign.ActorID, foreign.CandidateID, foreign.ExpectedProfileVersion,
+		1, nil,
+	)
 	if !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("ownership bypass: %v", err)
 	}
 
-	request := dto.AddExperience{
-		Target:    target,
-		RequestID: uuid.New(),
+	request := inputdto.ProfileAddExperience{
+		ProfileTarget: target,
+		RequestID:     uuid.New(),
 		Details: experience.Employment{
 			CompanyName: "Company",
 			Title:       "Engineer",
-			StartedOn: value.Date{
-				Year:  2020,
-				Month: time.January,
-				Day:   1,
-			},
+			StartedOn:   time.Date(2020, time.January, 1, 0, 0, 0, 0, time.UTC),
 		},
 	}
-	added, err := s.Profile.AddExperience(ctx, request)
+	added, err := s.Profile.AddExperience(ctx, request.ActorID, request.CandidateID, request.ExpectedProfileVersion, request.RequestID, request.Details)
 	must(t, err)
-	again, err := s.Profile.AddExperience(ctx, request)
+	again, err := s.Profile.AddExperience(ctx, request.ActorID, request.CandidateID, request.ExpectedProfileVersion, request.RequestID, request.Details)
 	must(t, err)
 	if again.Experience.ID != added.Experience.ID || again.ProfileVersion != added.ProfileVersion {
 		t.Fatal("retry duplicated child or guard")
 	}
 
 	request.Details.Title = "Other"
-	_, err = s.Profile.AddExperience(ctx, request)
+	_, err = s.Profile.AddExperience(ctx, request.ActorID, request.CandidateID, request.ExpectedProfileVersion, request.RequestID, request.Details)
 	if !errors.Is(err, domain.ErrIdempotencyConflict) {
 		t.Fatalf("key mismatch: %v", err)
 	}
 
 	target = current(t, repos, target)
-	_, err = s.Profile.SetSkills(ctx, dto.SetSkills{
-		Target:          target,
-		ExpectedVersion: 2,
-		Skills: []skillset.Skill{{
+	_, err = s.Profile.SetSkills(ctx,
+		target.ActorID, target.CandidateID, target.ExpectedProfileVersion,
+		2,
+		[]skillset.Skill{{
 			Key:         "go",
 			DisplayName: "Go",
 		}},
-	})
+	)
 	if !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("expected child conflict: %v", err)
 	}
@@ -305,37 +310,35 @@ func TestProfileUseCases(t *testing.T) {
 		t.Fatal("failed child CAS advanced profile")
 	}
 
-	p, err := s.Profile.ChangeJobSearchStatus(ctx, dto.ChangeSearchStatus{
-		Target: target,
-		Status: profile.OpenToWork,
-	})
+	p, err := s.Profile.ChangeJobSearchStatus(ctx,
+		target.ActorID, target.CandidateID, target.ExpectedProfileVersion,
+		profile.OpenToWork,
+	)
 	must(t, err)
 	target.ExpectedProfileVersion = p.Version
-	p, err = s.Profile.UpdateProfile(ctx, dto.UpdateProfile{
-		Target: target,
-		Patch: dto.ProfilePatch{Headline: dto.Field[string]{
-			Set:   true,
-			Value: "Engineer",
-		}},
-	})
+	p, err = s.Profile.UpdateProfile(ctx,
+		target.ActorID, target.CandidateID, target.ExpectedProfileVersion,
+		[]profile.PresentationField{profile.HeadlineField},
+		profile.Presentation{Headline: "Engineer"},
+	)
 	must(t, err)
 	if p.SearchStatus != profile.OpenToWork {
 		t.Fatal("editing changed search status")
 	}
 
 	target.ExpectedProfileVersion = p.Version
-	p, err = s.Profile.ArchiveProfile(ctx, target)
+	p, err = s.Profile.ArchiveProfile(ctx, target.ActorID, target.CandidateID, target.ExpectedProfileVersion)
 	must(t, err)
 	target.ExpectedProfileVersion = p.Version
-	_, err = s.Profile.SetSkills(ctx, dto.SetSkills{
-		Target:          target,
-		ExpectedVersion: 1,
-	})
+	_, err = s.Profile.SetSkills(ctx,
+		target.ActorID, target.CandidateID, target.ExpectedProfileVersion,
+		1, nil,
+	)
 	if !errors.Is(err, domain.ErrState) {
 		t.Fatal("archived mutation accepted")
 	}
 
-	p, err = s.Profile.RestoreProfile(ctx, target)
+	p, err = s.Profile.ReactivateProfile(ctx, target.ActorID, target.CandidateID, target.ExpectedProfileVersion)
 	must(t, err)
 	if p.Visibility != profile.Private || p.SearchStatus != profile.NotLooking {
 		t.Fatal("restore republished profile")
@@ -347,31 +350,30 @@ func TestResumeUseCases(t *testing.T) {
 	ctx := context.Background()
 	target := create(t, s)
 	operation := uuid.New()
-	begin := dto.BeginResumeUpload{
-		Target:           target,
+	begin := inputdto.ResumeBeginResumeUpload{
+		ResumeTarget:     inputdto.ResumeTarget(target),
 		OperationID:      operation,
 		Title:            "CV",
 		Language:         "en",
 		OriginalFilename: "cv.pdf",
 	}
 	files.lostBegin = true
-	_, err := s.Resume.BeginResumeUpload(ctx, begin)
+	_, err := s.Resume.BeginResumeUpload(ctx, begin.ActorID, begin.CandidateID, begin.ExpectedProfileVersion, begin.OperationID, begin.Title, begin.Language, begin.OriginalFilename)
 	if !errors.Is(err, domain.ErrDependency) {
 		t.Fatalf("lost Begin: %v", err)
 	}
 
-	upload, err := s.Resume.BeginResumeUpload(ctx, begin)
+	upload, err := s.Resume.BeginResumeUpload(ctx, begin.ActorID, begin.CandidateID, begin.ExpectedProfileVersion, begin.OperationID, begin.Title, begin.Language, begin.OriginalFilename)
 	must(t, err)
 	if len(files.observations) != 1 {
 		t.Fatal("Begin retry duplicated external operation")
 	}
 
 	target = current(t, repos, target)
-	ready, err := s.Resume.CompleteResumeUpload(ctx, dto.CompleteUpload{
-		Target:          target,
-		VersionID:       upload.Version.ID,
-		ExpectedVersion: upload.Version.Version,
-	})
+	ready, err := s.Resume.CompleteResumeUpload(ctx, inputdto.ResumeTarget(target).ActorID, inputdto.ResumeTarget(target).CandidateID, inputdto.ResumeTarget(target).ExpectedProfileVersion,
+		upload.Version.ID,
+		upload.Version.Version,
+	)
 	must(t, err)
 	if ready.Version.Status != resumeversion.Ready || ready.Resume.ActiveVersionID == nil {
 		t.Fatal("first ready not activated")
@@ -384,20 +386,19 @@ func TestResumeUseCases(t *testing.T) {
 	}
 
 	target = current(t, repos, target)
-	next, err := s.Resume.BeginResumeVersionUpload(ctx, dto.BeginVersionUpload{
-		Target:           target,
-		ResumeID:         ready.Resume.ID,
-		ExpectedVersion:  ready.Resume.Version,
-		OperationID:      uuid.New(),
-		OriginalFilename: "new.pdf",
-	})
+	next, err := s.Resume.BeginResumeVersionUpload(ctx, inputdto.ResumeTarget(target).ActorID, inputdto.ResumeTarget(target).CandidateID, inputdto.ResumeTarget(target).ExpectedProfileVersion,
+		ready.Resume.ID,
+
+		uuid.New(), ready.Resume.Version,
+
+		"new.pdf",
+	)
 	must(t, err)
 	target = current(t, repos, target)
-	next, err = s.Resume.CompleteResumeUpload(ctx, dto.CompleteUpload{
-		Target:          target,
-		VersionID:       next.Version.ID,
-		ExpectedVersion: next.Version.Version,
-	})
+	next, err = s.Resume.CompleteResumeUpload(ctx, inputdto.ResumeTarget(target).ActorID, inputdto.ResumeTarget(target).CandidateID, inputdto.ResumeTarget(target).ExpectedProfileVersion,
+		next.Version.ID,
+		next.Version.Version,
+	)
 	must(t, err)
 	if *next.Resume.ActiveVersionID != ready.Version.ID {
 		t.Fatal("new upload replaced active version")
@@ -405,22 +406,20 @@ func TestResumeUseCases(t *testing.T) {
 
 	target = current(t, repos, target)
 	id := ready.Resume.ID
-	primary, err := s.Resume.SetPrimaryResume(ctx, dto.SetPrimaryResume{
-		Target:                  target,
-		ResumeID:                &id,
-		ExpectedVersion:         1,
-		ExpectedResumeVersion:   next.Resume.Version,
-		ExpectedDocumentVersion: ready.Version.Version,
-	})
+	primary, err := s.Resume.SetPrimaryResume(ctx, inputdto.ResumeTarget(target).ActorID, inputdto.ResumeTarget(target).CandidateID, inputdto.ResumeTarget(target).ExpectedProfileVersion,
+		&id,
+		1,
+		next.Resume.Version,
+		ready.Version.Version,
+	)
 	must(t, err)
 	target = current(t, repos, target)
-	_, err = s.Resume.SetPrimaryResume(ctx, dto.SetPrimaryResume{
-		Target:                  target,
-		ResumeID:                &id,
-		ExpectedVersion:         1,
-		ExpectedResumeVersion:   next.Resume.Version,
-		ExpectedDocumentVersion: ready.Version.Version,
-	})
+	_, err = s.Resume.SetPrimaryResume(ctx, inputdto.ResumeTarget(target).ActorID, inputdto.ResumeTarget(target).CandidateID, inputdto.ResumeTarget(target).ExpectedProfileVersion,
+		&id,
+		1,
+		next.Resume.Version,
+		ready.Version.Version,
+	)
 	if !errors.Is(err, domain.ErrConflict) {
 		t.Fatalf("stale no-op primary selection: %v", err)
 	}
@@ -429,12 +428,11 @@ func TestResumeUseCases(t *testing.T) {
 		t.Fatal("stale primary selection changed profile version")
 	}
 
-	deleted, err := s.Resume.DeleteResume(ctx, dto.DeleteResume{
-		Target:                    target,
-		ResumeID:                  id,
-		ExpectedVersion:           next.Resume.Version,
-		ExpectedPreferenceVersion: primary.Preference.Version,
-	})
+	deleted, err := s.Resume.DeleteResume(ctx, inputdto.ResumeTarget(target).ActorID, inputdto.ResumeTarget(target).CandidateID, inputdto.ResumeTarget(target).ExpectedProfileVersion,
+		id,
+		next.Resume.Version,
+		primary.Preference.Version,
+	)
 	must(t, err)
 	if deleted.Preference.PrimaryResumeID != nil {
 		t.Fatal("deleted primary pointer survived")
@@ -455,29 +453,28 @@ func TestLateCompleteAfterCancel(t *testing.T) {
 	s, repos, files, _, _ := setup(t)
 	ctx := context.Background()
 	target := create(t, s)
-	upload, err := s.Resume.BeginResumeUpload(ctx, dto.BeginResumeUpload{
-		Target:           target,
-		OperationID:      uuid.New(),
-		Title:            "CV",
-		OriginalFilename: "cv.pdf",
-	})
+	upload, err := s.Resume.BeginResumeUpload(ctx, inputdto.ResumeTarget(target).ActorID, inputdto.ResumeTarget(target).CandidateID, inputdto.ResumeTarget(target).ExpectedProfileVersion,
+		uuid.New(),
+		"CV", "",
+
+		"cv.pdf",
+	)
 	must(t, err)
 	target = current(t, repos, target)
 	vid := upload.Version.ID
 	files.completeHook = func() {
-		_, err := s.Resume.CancelResumeUpload(ctx, dto.CancelUpload{
-			ActorID:         target.ActorID,
-			CandidateID:     target.CandidateID,
-			VersionID:       vid,
-			ExpectedVersion: upload.Version.Version,
-		})
+		_, err := s.Resume.CancelResumeUpload(ctx,
+			target.ActorID,
+			target.CandidateID,
+			vid,
+			upload.Version.Version,
+		)
 		must(t, err)
 	}
-	_, err = s.Resume.CompleteResumeUpload(ctx, dto.CompleteUpload{
-		Target:          target,
-		VersionID:       vid,
-		ExpectedVersion: upload.Version.Version,
-	})
+	_, err = s.Resume.CompleteResumeUpload(ctx, inputdto.ResumeTarget(target).ActorID, inputdto.ResumeTarget(target).CandidateID, inputdto.ResumeTarget(target).ExpectedProfileVersion,
+		vid,
+		upload.Version.Version,
+	)
 	if !errors.Is(err, domain.ErrState) {
 		t.Fatalf("late complete: %v", err)
 	}
@@ -495,15 +492,15 @@ func TestArchivedReconciliationAndUnknownCleanup(t *testing.T) {
 	s, repos, files, clock, _ := setup(t)
 	ctx := context.Background()
 	target := create(t, s)
-	upload, err := s.Resume.BeginResumeUpload(ctx, dto.BeginResumeUpload{
-		Target:           target,
-		OperationID:      uuid.New(),
-		Title:            "CV",
-		OriginalFilename: "cv.pdf",
-	})
+	upload, err := s.Resume.BeginResumeUpload(ctx, inputdto.ResumeTarget(target).ActorID, inputdto.ResumeTarget(target).CandidateID, inputdto.ResumeTarget(target).ExpectedProfileVersion,
+		uuid.New(),
+		"CV", "",
+
+		"cv.pdf",
+	)
 	must(t, err)
 	target = current(t, repos, target)
-	_, err = s.Profile.ArchiveProfile(ctx, target)
+	_, err = s.Profile.ArchiveProfile(ctx, target.ActorID, target.CandidateID, target.ExpectedProfileVersion)
 	must(t, err)
 	_, err = files.Complete(ctx, upload.Version.OperationID)
 	must(t, err)
@@ -521,19 +518,19 @@ func TestArchivedReconciliationAndUnknownCleanup(t *testing.T) {
 	}
 
 	target = create(t, s)
-	upload, err = s.Resume.BeginResumeUpload(ctx, dto.BeginResumeUpload{
-		Target:           target,
-		OperationID:      uuid.New(),
-		Title:            "CV",
-		OriginalFilename: "cv.pdf",
-	})
+	upload, err = s.Resume.BeginResumeUpload(ctx, inputdto.ResumeTarget(target).ActorID, inputdto.ResumeTarget(target).CandidateID, inputdto.ResumeTarget(target).ExpectedProfileVersion,
+		uuid.New(),
+		"CV", "",
+
+		"cv.pdf",
+	)
 	must(t, err)
-	_, err = s.Resume.CancelResumeUpload(ctx, dto.CancelUpload{
-		ActorID:         target.ActorID,
-		CandidateID:     target.CandidateID,
-		VersionID:       upload.Version.ID,
-		ExpectedVersion: upload.Version.Version,
-	})
+	_, err = s.Resume.CancelResumeUpload(ctx,
+		target.ActorID,
+		target.CandidateID,
+		upload.Version.ID,
+		upload.Version.Version,
+	)
 	must(t, err)
 	files.unknown = true
 	if err := s.Cleanup.RunBatch(ctx); !errors.Is(err, domain.ErrDependency) {
@@ -558,11 +555,11 @@ func TestRecruiterPrivacyAndFailClosed(t *testing.T) {
 		t.Fatalf("private profile exposed: %v", err)
 	}
 
-	_, err = s.Profile.ChangeVisibility(ctx, dto.ChangeVisibility{
-		Target:     target,
-		Visibility: profile.Recruiters,
-		Contacts:   profile.Hidden,
-	})
+	_, err = s.Profile.ChangeVisibility(ctx,
+		target.ActorID, target.CandidateID, target.ExpectedProfileVersion,
+		profile.Recruiters,
+		profile.Hidden,
+	)
 	must(t, err)
 	auth.deny[target.CandidateID] = true
 	_, err = s.Query.GetCandidateProfile(ctx, recruiter, target.CandidateID)
@@ -599,7 +596,7 @@ func TestRecruiterPrivacyAndFailClosed(t *testing.T) {
 	must(t, err)
 	auth.fail = false
 	target = current(t, repos, target)
-	_, err = s.Profile.ArchiveProfile(ctx, target)
+	_, err = s.Profile.ArchiveProfile(ctx, target.ActorID, target.CandidateID, target.ExpectedProfileVersion)
 	must(t, err)
 	_, err = s.Query.GetCandidateProfile(ctx, recruiter, target.CandidateID)
 	if !errors.Is(err, domain.ErrNotFound) {
@@ -616,6 +613,10 @@ func TestOutboxFailureRollsBackAggregateAndProfileGuard(t *testing.T) {
 	target := create(t, services)
 	expectedError := errors.New("outbox unavailable")
 	service, err := candidateprofile.NewService(candidateprofile.Dependencies{
+		Access:            candidateaccess.New(repositories.Profiles(), repositories.Resumes(), repositories.ResumeVersions(), clock),
+		Events:            eventadapter.NewProfileRecorder(idgen.NewUUID(), clock, failedOutbox{err: expectedError}),
+		Creations:         creationservice.New(repositories.CreationRequests(), repositories.Profiles(), repositories.Experiences(), repositories.Educations()),
+		Fingerprints:      fingerprint.Fingerprint{},
 		Profiles:          repositories.Profiles(),
 		Experiences:       repositories.Experiences(),
 		Educations:        repositories.Educations(),
@@ -623,17 +624,20 @@ func TestOutboxFailureRollsBackAggregateAndProfileGuard(t *testing.T) {
 		Preferences:       repositories.Preferences(),
 		ResumePreferences: repositories.ResumePreferences(),
 		Transactions:      repositories.Transactions(),
-		Outbox:            failedOutbox{err: expectedError},
-		Clock:             clock,
-		IDs:               idgen.NewUUID(),
+
+		Clock: clock,
+		IDs:   idgen.NewUUID(),
 	})
 	must(t, err)
 	ctx := context.Background()
-	_, err = service.SetSkills(ctx, dto.SetSkills{
-		Target:          target,
-		ExpectedVersion: 1,
-		Skills:          []skillset.Skill{{Key: "go", DisplayName: "Go"}},
-	})
+	_, err = service.SetSkills(ctx,
+		target.ActorID, target.CandidateID, target.ExpectedProfileVersion,
+		1,
+		[]skillset.Skill{{
+			Key:         "go",
+			DisplayName: "Go",
+		}},
+	)
 	if !errors.Is(err, expectedError) {
 		t.Fatalf("unexpected result: %v", err)
 	}

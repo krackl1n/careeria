@@ -2,6 +2,7 @@ package app
 
 import (
 	"github.com/jackc/pgx/v5"
+	creationrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/creationrequest"
 	outboxrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/outbox"
 	vacancyrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/vacancy"
 	"github.com/krackl1n/careeria/txmanager"
@@ -29,4 +30,11 @@ func (a *App) Transactions() *txmanager.Manager[pgx.Tx] {
 	}
 
 	return a.transactions
+}
+
+func (a *App) CreationRequests() *creationrepo.PostgresRepository {
+	if a.requests == nil {
+		a.requests = creationrepo.NewPostgresRepository(a.dependencies.Postgres)
+	}
+	return a.requests
 }

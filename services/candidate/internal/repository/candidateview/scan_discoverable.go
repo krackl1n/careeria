@@ -5,13 +5,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	"github.com/krackl1n/careeria/apperr"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
 func (r *PostgresReader) ScanDiscoverable(ctx context.Context, limit int, cursor *view.Cursor) (view.Page, error) {
 	if err := pgutil.Page(limit, cursor); err != nil {
-		return view.Page{}, err
+		return view.Page{}, apperr.Wrap("candidateview.ScanDiscoverable", err)
 	}
 
 	var beforeTime *time.Time
@@ -22,8 +23,7 @@ func (r *PostgresReader) ScanDiscoverable(ctx context.Context, limit int, cursor
 	}
 
 	result := view.Page{Candidates: []view.Card{}}
-	err := r.transactions.Do(ctx, func(txCtx context.Context) error {
-		const query = `
+	const query = `
 SELECT p.id,
        p.created_at,
        p.display_name,
@@ -54,37 +54,38 @@ ORDER BY p.created_at DESC,
          p.id DESC
 LIMIT $3
 `
-		rows, err := r.client.Executor(txCtx).Query(txCtx, query, beforeTime, beforeID, limit+1)
+	rows, err := r.client.Executor(ctx).Query(ctx, query, beforeTime, beforeID, limit+1)
+	if err != nil {
+		return view.Page{}, pgutil.Error("scan candidates", err)
+	}
+
+	for rows.Next() {
+		row, err := scanCard(rows)
 		if err != nil {
-			return pgutil.Error("scan candidates", err)
+			rows.Close()
+			return view.Page{}, apperr.Wrap("candidateview.ScanDiscoverable", err)
 		}
 
-		for rows.Next() {
-			row, err := scanCard(rows)
-			if err != nil {
-				rows.Close()
-				return err
+		if len(result.Candidates) == limit {
+			last := result.Candidates[limit-1]
+			result.Next = &view.Cursor{
+				CreatedAt: last.CreatedAt,
+				ID:        last.CandidateID,
 			}
-
-			if len(result.Candidates) == limit {
-				last := result.Candidates[limit-1]
-				result.Next = &view.Cursor{
-					CreatedAt: last.CreatedAt,
-					ID:        last.CandidateID,
-				}
-				break
-			}
-
-			result.Candidates = append(result.Candidates, toCard(row))
+			break
 		}
 
-		err = rows.Err()
-		rows.Close()
-		if err != nil {
-			return pgutil.Error("scan candidates", err)
-		}
+		result.Candidates = append(result.Candidates, toCard(row))
+	}
 
-		return r.loadCardCollections(txCtx, result.Candidates)
-	})
-	return result, err
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return view.Page{}, pgutil.Error("scan candidates", err)
+	}
+
+	if err := r.loadCardCollections(ctx, result.Candidates); err != nil {
+		return view.Page{}, apperr.Wrap("candidateview.ScanDiscoverable", err)
+	}
+	return result, nil
 }

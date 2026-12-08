@@ -2,20 +2,19 @@ package candidatequery
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/clock"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
+	file "github.com/krackl1n/careeria/services/candidate/internal/domain/resumefile"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	file "github.com/krackl1n/careeria/services/candidate/internal/file"
-	policy "github.com/krackl1n/careeria/services/candidate/internal/policy"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
 )
 
 type FileService interface {
-	Download(context.Context, file.DownloadRequest) (file.Download, error)
+	Download(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID) (file.Download, error)
 }
 
 type ProfileReader interface {
@@ -39,32 +38,48 @@ type VersionRepository interface {
 	Get(context.Context, uuid.UUID) (*resumeversion.Version, error)
 }
 
+type TransactionManager interface {
+	Do(context.Context, func(context.Context) error) error
+}
+
 type Dependencies struct {
-	Profiles   ProfileRepository
-	Resumes    ResumeRepository
-	Versions   VersionRepository
-	Reader     ProfileReader
-	Authorizer Authorizer
-	Files      FileService
-	Clock      clock.Clock
+	Transactions TransactionManager
+	Profiles     ProfileRepository
+	Resumes      ResumeRepository
+	Versions     VersionRepository
+	Reader       ProfileReader
+	Access       Access
+	Files        FileService
 }
 
 type Service struct {
-	deps   Dependencies
-	limits policy.Limits
+	deps Dependencies
 }
 
-func NewService(deps Dependencies, limits policy.Limits) (*Service, error) {
-	if deps.Profiles == nil || deps.Resumes == nil || deps.Versions == nil || deps.Reader == nil || deps.Authorizer == nil || deps.Files == nil || deps.Clock == nil {
-		return nil, domain.ErrInvalid
+func NewService(deps Dependencies) (*Service, error) {
+	if deps.Transactions == nil {
+		return nil, fmt.Errorf("initialize candidatequery: %w: Transactions is required", domain.ErrInvalid)
 	}
-
-	if err := limits.Validate(); err != nil {
-		return nil, err
+	if deps.Profiles == nil {
+		return nil, fmt.Errorf("initialize candidatequery: %w: Profiles is required", domain.ErrInvalid)
+	}
+	if deps.Resumes == nil {
+		return nil, fmt.Errorf("initialize candidatequery: %w: Resumes is required", domain.ErrInvalid)
+	}
+	if deps.Versions == nil {
+		return nil, fmt.Errorf("initialize candidatequery: %w: Versions is required", domain.ErrInvalid)
+	}
+	if deps.Reader == nil {
+		return nil, fmt.Errorf("initialize candidatequery: %w: Reader is required", domain.ErrInvalid)
+	}
+	if deps.Access == nil {
+		return nil, fmt.Errorf("initialize candidatequery: %w: access facade is required", domain.ErrInvalid)
+	}
+	if deps.Files == nil {
+		return nil, fmt.Errorf("initialize candidatequery: %w: Files is required", domain.ErrInvalid)
 	}
 
 	return &Service{
-		deps:   deps,
-		limits: limits,
+		deps: deps,
 	}, nil
 }

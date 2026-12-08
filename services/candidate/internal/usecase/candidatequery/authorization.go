@@ -4,24 +4,10 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
 )
 
-type Permission string
-
-const (
-	Search         Permission = "search_candidates"
-	ViewProfile    Permission = "view_candidate_profile"
-	ViewResume     Permission = "view_candidate_resume"
-	DownloadResume Permission = "download_candidate_resume"
-)
-
-type Request struct {
-	ActorID         uuid.UUID
-	CandidateID     uuid.UUID
-	ResumeVersionID uuid.UUID
-	Permission      Permission
-}
-
-type Authorizer interface {
-	Check(context.Context, Request) (bool, error)
+type Access interface {
+	Check(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, profile.Permission) (bool, error)
+	Readable(context.Context, uuid.UUID, uuid.UUID) (bool, error)
 }

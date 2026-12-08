@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 )
 
 type Service interface {

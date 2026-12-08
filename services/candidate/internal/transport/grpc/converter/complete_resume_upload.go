@@ -2,33 +2,39 @@ package converter
 
 import (
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	upload "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeupload"
 )
 
-func ToCompleteResumeUploadInput(actor uuid.UUID, req *pb.CompleteResumeUploadRequest) (dto.CompleteUpload, error) {
-	var out dto.CompleteUpload
+type ResumeCompleteUpload struct {
+	ResumeTarget
+	VersionID       uuid.UUID
+	ExpectedVersion int64
+}
+
+func ToCompleteResumeUploadInput(actor uuid.UUID, req *pb.CompleteResumeUploadRequest) (ResumeCompleteUpload, error) {
+	var out ResumeCompleteUpload
 	if req == nil {
-		return out, domain.ErrInvalid
+		return out, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	var err error
-	out.Target, err = target(actor, req.CandidateId, req.ExpectedProfileVersion)
+	out.ResumeTarget, err = resumeTarget(actor, req.CandidateId, req.ExpectedProfileVersion)
 	if err != nil {
-		return out, err
+		return out, apperr.Wrap("converter.ToCompleteResumeUploadInput", err)
 	}
 
 	out.VersionID, err = UUID(req.ResumeVersionId)
 	if err != nil {
-		return out, err
+		return out, apperr.Wrap("converter.ToCompleteResumeUploadInput", err)
 	}
 
 	out.ExpectedVersion = req.ExpectedVersion
 	return out, nil
 }
 
-func ToCompleteResumeUploadResponse(result dto.UploadResult) *pb.CompleteResumeUploadResponse {
+func ToCompleteResumeUploadResponse(result upload.Upload) *pb.CompleteResumeUploadResponse {
 	return &pb.CompleteResumeUploadResponse{
 		Resume:         Resume(result.Resume),
 		ResumeVersion:  Version(result.Version),

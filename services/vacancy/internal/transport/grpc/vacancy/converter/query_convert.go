@@ -5,21 +5,29 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
+	"github.com/krackl1n/careeria/services/vacancy/internal/domain/readmodel"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/dto"
-	"github.com/krackl1n/careeria/services/vacancy/internal/readmodel"
+	querycase "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancyquery"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func view(value pb.VacancyView) (dto.View, error) {
+type QueryListInput struct {
+	CompanyID uuid.UUID
+	View      querycase.View
+	PageSize  int
+	Cursor    *readmodel.Cursor
+}
+
+func view(value pb.VacancyView) (querycase.View, error) {
 	switch value {
 	case pb.VacancyView_VACANCY_VIEW_UNSPECIFIED, pb.VacancyView_VACANCY_VIEW_PUBLIC:
-		return dto.ViewPublic, nil
+		return querycase.ViewPublic, nil
 	case pb.VacancyView_VACANCY_VIEW_COMPANY:
-		return dto.ViewCompany, nil
+		return querycase.ViewCompany, nil
 	default:
 		return 0, status.Error(codes.InvalidArgument, "invalid view")
 	}
@@ -50,14 +58,7 @@ func toProtoDetails(d domain.JobDescription) *pb.VacancyDetails {
 		RequiredExperience: d.RequiredExperience,
 		EmploymentType:     d.EmploymentType,
 	}
-	switch d.WorkFormat {
-	case domain.WorkOffice:
-		result.WorkFormat = pb.WorkFormat_WORK_FORMAT_OFFICE
-	case domain.WorkRemote:
-		result.WorkFormat = pb.WorkFormat_WORK_FORMAT_REMOTE
-	case domain.WorkHybrid:
-		result.WorkFormat = pb.WorkFormat_WORK_FORMAT_HYBRID
-	}
+	result.WorkFormat = pb.WorkFormat(pb.WorkFormat_value["WORK_FORMAT_"+string(d.WorkFormat)])
 
 	for _, skill := range d.Skills {
 		result.Skills = append(result.Skills, &pb.VacancySkill{
@@ -80,12 +81,7 @@ func toProtoDetails(d domain.JobDescription) *pb.VacancyDetails {
 			comp.Period = &c.Period
 		}
 
-		switch c.TaxBasis {
-		case domain.TaxGross:
-			comp.TaxBasis = pb.TaxBasis_TAX_BASIS_GROSS
-		case domain.TaxNet:
-			comp.TaxBasis = pb.TaxBasis_TAX_BASIS_NET
-		}
+		comp.TaxBasis = pb.TaxBasis(pb.TaxBasis_value["TAX_BASIS_"+string(c.TaxBasis)])
 
 		result.Compensation = comp
 	}
@@ -93,13 +89,13 @@ func toProtoDetails(d domain.JobDescription) *pb.VacancyDetails {
 	return result
 }
 
-func vacancy(entity *domain.Vacancy, mode dto.View) *pb.Vacancy {
+func vacancy(entity *domain.Vacancy, mode querycase.View) *pb.Vacancy {
 	if entity == nil {
 		return nil
 	}
 
 	s := entity
-	if mode == dto.ViewPublic {
+	if mode == querycase.ViewPublic {
 		return &pb.Vacancy{Representation: &pb.Vacancy_PublicVacancy{PublicVacancy: &pb.VacancyCard{
 			VacancyId:   s.ID.String(),
 			CompanyId:   s.CompanyID.String(),
@@ -137,29 +133,29 @@ func vacancy(entity *domain.Vacancy, mode dto.View) *pb.Vacancy {
 	}}}
 }
 
-func ToGetVacancyInput(req *pb.GetVacancyByIDRequest) (uuid.UUID, dto.View, error) {
+func ToGetVacancyInput(req *pb.GetVacancyByIDRequest) (uuid.UUID, querycase.View, error) {
 	id, err := ParseVacancyID(req.GetVacancyId())
 	if err != nil {
-		return uuid.Nil, 0, err
+		return uuid.Nil, 0, apperr.Wrap("converter.ToGetVacancyInput", err)
 	}
 
 	mode, err := view(req.GetView())
 	if err != nil {
-		return uuid.Nil, 0, err
+		return uuid.Nil, 0, apperr.Wrap("converter.ToGetVacancyInput", err)
 	}
 
 	return id, mode, nil
 }
 
-func ToListCompanyInput(req *pb.ListCompanyVacanciesRequest) (dto.ListInput, error) {
+func ToListCompanyInput(req *pb.ListCompanyVacanciesRequest) (QueryListInput, error) {
 	id, err := uuid.Parse(req.GetCompanyId())
 	if err != nil {
-		return dto.ListInput{}, status.Error(codes.InvalidArgument, "invalid company id")
+		return QueryListInput{}, status.Error(codes.InvalidArgument, "invalid company id")
 	}
 
 	mode, err := view(req.GetView())
 	if err != nil {
-		return dto.ListInput{}, err
+		return QueryListInput{}, apperr.Wrap("converter.ToListCompanyInput", err)
 	}
 
 	pageSize := int(req.GetPageSize())
@@ -169,10 +165,10 @@ func ToListCompanyInput(req *pb.ListCompanyVacanciesRequest) (dto.ListInput, err
 
 	cursor, err := decodePageToken(req.GetPageToken(), id, mode)
 	if err != nil {
-		return dto.ListInput{}, err
+		return QueryListInput{}, apperr.Wrap("converter.ToListCompanyInput", err)
 	}
 
-	return dto.ListInput{
+	return QueryListInput{
 		CompanyID: id,
 		View:      mode,
 		PageSize:  pageSize,
@@ -180,10 +176,10 @@ func ToListCompanyInput(req *pb.ListCompanyVacanciesRequest) (dto.ListInput, err
 	}, nil
 }
 
-func ToListCompanyResponse(result readmodel.Page, input dto.ListInput) (*pb.ListCompanyVacanciesResponse, error) {
+func ToListCompanyResponse(result readmodel.Page, input QueryListInput) (*pb.ListCompanyVacanciesResponse, error) {
 	nextPageToken, err := encodePageToken(result.Next, input.CompanyID, input.View)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("converter.ToListCompanyResponse", err)
 	}
 
 	response := &pb.ListCompanyVacanciesResponse{NextPageToken: nextPageToken}
@@ -194,6 +190,6 @@ func ToListCompanyResponse(result readmodel.Page, input dto.ListInput) (*pb.List
 	return response, nil
 }
 
-func ToGetVacancyResponse(entity *domain.Vacancy, mode dto.View) *pb.GetVacancyByIDResponse {
+func ToGetVacancyResponse(entity *domain.Vacancy, mode querycase.View) *pb.GetVacancyByIDResponse {
 	return &pb.GetVacancyByIDResponse{Vacancy: vacancy(entity, mode)}
 }

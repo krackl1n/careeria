@@ -2,19 +2,17 @@ package converter
 
 import (
 	"encoding/base64"
-	"errors"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/education"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/experience"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/value"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 	datepb "google.golang.org/genproto/googleapis/type/date"
 )
 
@@ -25,12 +23,12 @@ func TestPreferencesPreservePresenceAndExactAmount(t *testing.T) {
 		CandidateId:            uuid.NewString(),
 		ExpectedProfileVersion: 11,
 		ExpectedVersion:        3,
-		Details: &pb.CareerPreferenceDetails{
+		Details: &pb.CareerPreferenceDetailsInput{
 			WillingToRelocate: &relocate,
 			SeniorityLevels:   []pb.SeniorityLevel{pb.SeniorityLevel_SENIORITY_LEVEL_SENIOR},
 			EmploymentTypes:   []pb.EmploymentType{pb.EmploymentType_EMPLOYMENT_TYPE_FULL_TIME},
 			WorkFormats:       []pb.WorkFormat{pb.WorkFormat_WORK_FORMAT_REMOTE},
-			Compensation: &pb.CompensationExpectation{
+			Compensation: &pb.CompensationExpectationInput{
 				Minimum:  &zero,
 				Maximum:  &max,
 				Currency: &currency,
@@ -44,13 +42,13 @@ func TestPreferencesPreservePresenceAndExactAmount(t *testing.T) {
 	}
 
 	d := input.Details
-	if input.ExpectedProfileVersion != 11 || input.ExpectedVersion != 3 || d.Compensation.Minimum == nil || *d.Compensation.Minimum != 0 || *d.Compensation.Maximum != 12345 || d.Compensation.Period != "MONTH" || d.WillingToRelocate == nil || *d.WillingToRelocate {
+	if input.ExpectedProfileVersion != 11 || input.ExpectedVersion != 3 || !d.Compensation.Minimum.Specified || d.Compensation.Minimum.MinorUnits != 0 || d.Compensation.Maximum.MinorUnits != 12345 || d.Compensation.Period != "MONTH" || d.Relocation != preferences.RelocationNotAllowed {
 		t.Fatal("optional values or amounts changed")
 	}
 
 	req.Details.WillingToRelocate = nil
 	relocate = true
-	if *input.Details.WillingToRelocate {
+	if input.Details.Relocation == preferences.RelocationAllowed {
 		t.Fatal("input alias retained")
 	}
 
@@ -63,8 +61,14 @@ func TestPreferencesPreservePresenceAndExactAmount(t *testing.T) {
 		t.Fatal("enum conversion changed semantics")
 	}
 
-	for _, raw := range []string{"-1", "1.234", "01", "10000000000000000", "1e3"} {
-		if _, err := amount(&raw); !errors.Is(err, domain.ErrInvalid) {
+	for _, raw := range []string{
+		"-1",
+		"1.234",
+		"01",
+		"10000000000000000",
+		"1e3",
+	} {
+		if _, err := amount(&raw); !apperr.IsType(err, apperr.TypeInvalidArgument) {
 			t.Fatalf("accepted amount %q", raw)
 		}
 	}
@@ -81,7 +85,7 @@ func TestCalendarDatesAndIndependentVersions(t *testing.T) {
 		CandidateId:            candidate.String(),
 		CreateRequestId:        request.String(),
 		ExpectedProfileVersion: 5,
-		Details: &pb.ExperienceDetails{
+		Details: &pb.ExperienceDetailsInput{
 			CompanyName: "Company",
 			Title:       "Engineer",
 			StartedOn: &datepb.Date{
@@ -96,17 +100,17 @@ func TestCalendarDatesAndIndependentVersions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if in.ActorID != actor || in.CandidateID != candidate || in.RequestID != request || in.ExpectedProfileVersion != 5 || in.Details.EndedOn != nil || in.Details.StartedOn.Day != 29 {
+	if in.ActorID != actor || in.CandidateID != candidate || in.RequestID != request || in.ExpectedProfileVersion != 5 || !in.Details.EndedOn.IsZero() || in.Details.StartedOn.Day() != 29 {
 		t.Fatal("date or request mapping failed")
 	}
 
 	req.Details.StartedOn.Year = 2025
-	if _, err := ToAddExperienceInput(actor, req); !errors.Is(err, domain.ErrInvalid) {
+	if _, err := ToAddExperienceInput(actor, req); !apperr.IsType(err, apperr.TypeInvalidArgument) {
 		t.Fatal("invalid leap date accepted")
 	}
 
 	req.Details.StartedOn = &datepb.Date{Year: 2024}
-	if _, err := ToAddExperienceInput(actor, req); !errors.Is(err, domain.ErrInvalid) {
+	if _, err := ToAddExperienceInput(actor, req); !apperr.IsType(err, apperr.TypeInvalidArgument) {
 		t.Fatal("unsupported partial date accepted")
 	}
 }
@@ -114,8 +118,7 @@ func TestCalendarDatesAndIndependentVersions(t *testing.T) {
 func TestDocumentProjectionProducesValidContract(t *testing.T) {
 	now := time.Now()
 	cid := uuid.New()
-	rev := value.NewRevision(now)
-	rev.Version = 7
+
 	d := view.Document{
 		Card: view.Card{
 			CandidateID:  cid,
@@ -125,21 +128,21 @@ func TestDocumentProjectionProducesValidContract(t *testing.T) {
 		Experiences: []view.Experience{{
 			ID:          uuid.New(),
 			CandidateID: cid,
-			Revision:    rev,
+			Version:     7,
+			CreatedAt:   now,
+			UpdatedAt:   now,
 			Details: experience.Employment{
 				CompanyName: "Company",
 				Title:       "Engineer",
-				StartedOn: value.Date{
-					Year:  2024,
-					Month: time.January,
-					Day:   1,
-				},
+				StartedOn:   time.Date(2024, time.January, 1, 0, 0, 0, 0, time.UTC),
 			},
 		}},
 		Educations: []view.Education{{
 			ID:          uuid.New(),
 			CandidateID: cid,
-			Revision:    rev,
+			Version:     7,
+			CreatedAt:   now,
+			UpdatedAt:   now,
 			Details:     education.Studies{Institution: "University"},
 		}},
 	}
@@ -172,13 +175,13 @@ func TestPageTokenRejectsMalformedAndForeignScopes(t *testing.T) {
 
 	foreign := scope
 	foreign.Kind = "resumes"
-	if _, _, err := decodePageToken(token, foreign); !errors.Is(err, domain.ErrInvalid) {
+	if _, _, err := decodePageToken(token, foreign); !apperr.IsType(err, apperr.TypeInvalidArgument) {
 		t.Fatal("foreign query token accepted")
 	}
 
 	raw, _ := base64.RawURLEncoding.DecodeString(token)
 	for _, bad := range []string{"!", base64.RawURLEncoding.EncodeToString(append(raw, []byte(`{}`)...)), base64.RawURLEncoding.EncodeToString([]byte(`{"unexpected":true}`))} {
-		if _, _, err := decodePageToken(bad, scope); !errors.Is(err, domain.ErrInvalid) {
+		if _, _, err := decodePageToken(bad, scope); !apperr.IsType(err, apperr.TypeInvalidArgument) {
 			t.Fatal("malformed token accepted")
 		}
 	}

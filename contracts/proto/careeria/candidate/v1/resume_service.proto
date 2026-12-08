@@ -3,6 +3,7 @@ syntax = "proto3";
 package careeria.candidate.v1;
 
 import "authentication/policy/v1/policy.proto";
+import "buf/validate/validate.proto";
 import "careeria/candidate/v1/candidate.proto";
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
@@ -325,6 +326,11 @@ message ActivateResumeVersionResponse {
   int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
 }
 message SetPrimaryResumeRequest {
+  option (buf.validate.message).cel = {
+    id: "primary_resume.referenced_versions"
+    message: "resume_id requires both referenced versions; versions require resume_id"
+    expression: "has(this.resume_id) == has(this.expected_resume_version) && has(this.resume_id) == has(this.expected_document_version)"
+  };
   string candidate_id = 1 [
     (validate.rules).string.uuid = true,
     (google.api.field_behavior) = REQUIRED,

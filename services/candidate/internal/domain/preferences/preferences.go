@@ -1,6 +1,7 @@
 package preferences
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -12,204 +13,216 @@ import (
 )
 
 const (
-	MaxLabelLength        = 200
-	MaxAmount      Amount = 999_999_999_999_999_999
+	MaxLabelLength = 200
 )
 
 var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
 
-const (
-	SeniorityIntern      = "INTERN"
-	SeniorityJunior      = "JUNIOR"
-	SeniorityMiddle      = "MIDDLE"
-	SenioritySenior      = "SENIOR"
-	SeniorityLead        = "LEAD"
-	EmploymentFullTime   = "FULL_TIME"
-	EmploymentPartTime   = "PART_TIME"
-	EmploymentContract   = "CONTRACT"
-	EmploymentInternship = "INTERNSHIP"
-	WorkOffice           = "OFFICE"
-	WorkRemote           = "REMOTE"
-	WorkHybrid           = "HYBRID"
-	SalaryPerHour        = "HOUR"
-	SalaryPerMonth       = "MONTH"
-	SalaryPerYear        = "YEAR"
-)
-
-var seniorityLevels = []string{SeniorityIntern, SeniorityJunior, SeniorityMiddle, SenioritySenior, SeniorityLead}
-var employmentTypes = []string{EmploymentFullTime, EmploymentPartTime, EmploymentContract, EmploymentInternship}
-var workFormats = []string{WorkOffice, WorkRemote, WorkHybrid}
-
-type Amount int64
 type Compensation struct {
-	Minimum  *Amount
-	Maximum  *Amount
+	Minimum  Amount
+	Maximum  Amount
 	Currency string
-	Period   string
+	Period   SalaryPeriod
 }
 
 type CareerPlan struct {
 	DesiredRoles       []string
-	SeniorityLevels    []string
-	EmploymentTypes    []string
-	WorkFormats        []string
+	SeniorityLevels    []SeniorityLevel
+	EmploymentTypes    []EmploymentType
+	WorkFormats        []WorkFormat
 	PreferredLocations []string
-	WillingToRelocate  *bool
+	Relocation         Relocation
 	Compensation       Compensation
 }
 
 type Preferences struct {
 	CandidateID uuid.UUID
 	CareerPlan  CareerPlan
-	value.Revision
+	Version     int64
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 func New(candidateID uuid.UUID, now time.Time) (*Preferences, error) {
 	if value.IDs(candidateID) != nil || now.IsZero() {
-		return nil, domain.ErrInvalid
+		return nil, fmt.Errorf("%w: preferences requires valid identifiers and creation data", domain.ErrInvalid)
 	}
 
 	return &Preferences{
 		CandidateID: candidateID,
-		Revision:    value.NewRevision(now),
+		Version:     1,
+		CreatedAt:   now.UTC(),
+		UpdatedAt:   now.UTC(),
 	}, nil
 }
 
-func (a *Preferences) SetCareerGoals(roles, seniority []string, now time.Time) error {
-	p := a.CareerPlan
-	p.DesiredRoles = roles
-	p.SeniorityLevels = seniority
-	return a.ReviseCareerPlan(p, now)
+func (a *Preferences) SetCareerGoals(roles []string, seniority []SeniorityLevel, now time.Time) error {
+	if err := a.checkChange(now); err != nil {
+		return err
+	}
+	if err := validateLabels(roles); err != nil {
+		return fmt.Errorf("desired roles: %w", err)
+	}
+	if err := validateChoices(seniority); err != nil {
+		return fmt.Errorf("seniority levels: %w", err)
+	}
+	a.CareerPlan.DesiredRoles = slices.Clone(roles)
+	a.CareerPlan.SeniorityLevels = slices.Clone(seniority)
+	a.advance(now)
+	return nil
 }
 
-func (a *Preferences) SetWorkingConditions(employment, formats, locations []string, relocate *bool, now time.Time) error {
-	p := a.CareerPlan
-	p.EmploymentTypes = employment
-	p.WorkFormats = formats
-	p.PreferredLocations = locations
-	p.WillingToRelocate = relocate
-	return a.ReviseCareerPlan(p, now)
+func (a *Preferences) SetWorkingConditions(employment []EmploymentType, formats []WorkFormat, locations []string, relocate Relocation, now time.Time) error {
+	if err := a.checkChange(now); err != nil {
+		return err
+	}
+	if err := validateChoices(employment); err != nil {
+		return fmt.Errorf("employment types: %w", err)
+	}
+	if err := validateChoices(formats); err != nil {
+		return fmt.Errorf("work formats: %w", err)
+	}
+	if err := validateLabels(locations); err != nil {
+		return fmt.Errorf("preferred locations: %w", err)
+	}
+	if err := relocate.Validate(); err != nil {
+		return err
+	}
+	a.CareerPlan.EmploymentTypes = slices.Clone(employment)
+	a.CareerPlan.WorkFormats = slices.Clone(formats)
+	a.CareerPlan.PreferredLocations = slices.Clone(locations)
+	a.CareerPlan.Relocation = relocate
+	a.advance(now)
+	return nil
 }
 
 func (a *Preferences) SetCompensation(compensation Compensation, now time.Time) error {
-	p := a.CareerPlan
-	p.Compensation = compensation
-	return a.ReviseCareerPlan(p, now)
+	if err := a.checkChange(now); err != nil {
+		return err
+	}
+	if err := compensation.Validate(); err != nil {
+		return err
+	}
+	a.CareerPlan.Compensation = compensation
+	a.advance(now)
+	return nil
 }
 
 func (a *Preferences) ReviseCareerPlan(details CareerPlan, now time.Time) error {
-	if err := a.CheckChange(now); err != nil {
+	if err := a.checkChange(now); err != nil {
 		return err
 	}
 
-	d, err := details.normalized()
-	if err != nil {
+	if err := details.Validate(); err != nil {
 		return err
 	}
 
-	a.CareerPlan = d
-	a.Advance(now)
+	details.DesiredRoles = slices.Clone(details.DesiredRoles)
+	details.PreferredLocations = slices.Clone(details.PreferredLocations)
+	details.SeniorityLevels = slices.Clone(details.SeniorityLevels)
+	details.EmploymentTypes = slices.Clone(details.EmploymentTypes)
+	details.WorkFormats = slices.Clone(details.WorkFormats)
+	a.CareerPlan = details
+	a.advance(now)
 	return nil
 }
 
 func (c Compensation) Validate() error {
-	for _, amount := range []*Amount{c.Minimum, c.Maximum} {
-		if amount != nil && (*amount < 0 || *amount > MaxAmount) {
-			return domain.ErrInvalid
+	for _, amount := range []Amount{c.Minimum, c.Maximum} {
+		if err := amount.Validate(); err != nil {
+			return err
 		}
 	}
 
-	if c.Minimum != nil && c.Maximum != nil && *c.Minimum > *c.Maximum {
-		return domain.ErrInvalid
+	if c.Minimum.Specified && c.Maximum.Specified && c.Minimum.MinorUnits > c.Maximum.MinorUnits {
+		return fmt.Errorf("%w: minimum compensation exceeds maximum", domain.ErrInvalid)
 	}
 
 	if c.Currency != "" && !currencyCode.MatchString(c.Currency) {
-		return domain.ErrInvalid
+		return fmt.Errorf("%w: currency must be an uppercase three-letter code", domain.ErrInvalid)
 	}
 
-	switch c.Period {
-	case "", SalaryPerHour, SalaryPerMonth, SalaryPerYear:
-	default:
-		return domain.ErrInvalid
+	if c.Period != "" {
+		if err := c.Period.Validate(); err != nil {
+			return err
+		}
 	}
 
-	if c.Minimum != nil || c.Maximum != nil {
+	if c.Minimum.Specified || c.Maximum.Specified {
 		if c.Currency == "" || c.Period == "" {
-			return domain.ErrInvalid
+			return fmt.Errorf("%w: compensation amount requires currency and period", domain.ErrInvalid)
 		}
 	}
 
 	return nil
 }
 
-func (d CareerPlan) normalized() (CareerPlan, error) {
-	var err error
-	d.DesiredRoles, err = normalizeChoices(d.DesiredRoles, nil)
-	if err != nil {
-		return CareerPlan{}, err
+func (d CareerPlan) Validate() error {
+	if err := d.Relocation.Validate(); err != nil {
+		return err
 	}
-
-	d.SeniorityLevels, err = normalizeChoices(d.SeniorityLevels, seniorityLevels)
-	if err != nil {
-		return CareerPlan{}, err
+	if err := validateLabels(d.DesiredRoles); err != nil {
+		return fmt.Errorf("desired roles: %w", err)
 	}
-
-	d.EmploymentTypes, err = normalizeChoices(d.EmploymentTypes, employmentTypes)
-	if err != nil {
-		return CareerPlan{}, err
+	if err := validateLabels(d.PreferredLocations); err != nil {
+		return fmt.Errorf("preferred locations: %w", err)
 	}
-
-	d.WorkFormats, err = normalizeChoices(d.WorkFormats, workFormats)
-	if err != nil {
-		return CareerPlan{}, err
+	if err := validateChoices(d.SeniorityLevels); err != nil {
+		return fmt.Errorf("seniority levels: %w", err)
 	}
-
-	d.PreferredLocations, err = normalizeChoices(d.PreferredLocations, nil)
-	if err != nil {
-		return CareerPlan{}, err
+	if err := validateChoices(d.EmploymentTypes); err != nil {
+		return fmt.Errorf("employment types: %w", err)
 	}
-
-	if err := d.Compensation.Validate(); err != nil {
-		return CareerPlan{}, err
+	if err := validateChoices(d.WorkFormats); err != nil {
+		return fmt.Errorf("work formats: %w", err)
 	}
-
-	d.WillingToRelocate = value.Clone(d.WillingToRelocate)
-	d.Compensation.Minimum = value.Clone(d.Compensation.Minimum)
-	d.Compensation.Maximum = value.Clone(d.Compensation.Maximum)
-	return d, nil
+	return d.Compensation.Validate()
 }
 
-func normalizeChoices(input, allowed []string) ([]string, error) {
-	result := make([]string, 0, len(input))
-	seen := make(map[string]bool, len(input))
-	for _, item := range input {
-		item = strings.TrimSpace(item)
+func validateLabels(items []string) error {
+	seen := make(map[string]bool, len(items))
+	for _, item := range items {
+		key := strings.ToLower(strings.TrimSpace(item))
 		if !value.Text(item, MaxLabelLength) {
-			return nil, domain.ErrInvalid
+			return fmt.Errorf("%w: invalid label %q", domain.ErrInvalid, item)
 		}
-
-		key := strings.ToLower(item)
 		if seen[key] {
-			return nil, domain.ErrInvalid
+			return fmt.Errorf("%w: duplicate label %q", domain.ErrInvalid, item)
 		}
-
-		if len(allowed) > 0 && !slices.Contains(allowed, item) {
-			return nil, domain.ErrInvalid
-		}
-
 		seen[key] = true
-		result = append(result, item)
 	}
-
-	return result, nil
+	return nil
 }
 
-type Config struct{ MaxItems int }
-
-func (c Config) Validate() error {
-	if c.MaxItems < 1 {
-		return domain.ErrInvalid
+func validateChoices[T interface {
+	comparable
+	Validate() error
+}](items []T) error {
+	seen := make(map[T]bool, len(items))
+	for _, item := range items {
+		if err := item.Validate(); err != nil {
+			return err
+		}
+		if seen[item] {
+			return fmt.Errorf("%w: duplicate choice %v", domain.ErrInvalid, item)
+		}
+		seen[item] = true
 	}
+	return nil
+}
 
+func (a *Preferences) checkChange(now time.Time) error {
+	return value.CheckChange(a.Version, a.UpdatedAt, now)
+}
+
+func (a *Preferences) advance(now time.Time) {
+	a.Version++
+	a.UpdatedAt = now.UTC()
+}
+
+func (a *Preferences) ExpectVersion(expected int64) error {
+	if expected < 1 || a.Version != expected {
+		return fmt.Errorf("%w: preferences version changed", domain.ErrConflict)
+	}
 	return nil
 }

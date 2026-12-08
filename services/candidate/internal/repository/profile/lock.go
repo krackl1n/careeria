@@ -5,12 +5,14 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
 	"github.com/krackl1n/careeria/txmanager"
 )
 
-const lockQuery = `
+func (r *PostgresRepository) Lock(ctx context.Context, id uuid.UUID) (*domain.Profile, error) {
+	const lockQuery = `
 SELECT t.id,
        t.identity_id,
        t.display_name,
@@ -41,15 +43,14 @@ WHERE t.id = $1
     UPDATE OF t
 `
 
-func (r *PostgresRepository) Lock(ctx context.Context, id uuid.UUID) (*domain.Profile, error) {
 	if _, ok := txmanager.TxFromContext[pgx.Tx](ctx); !ok {
-		return nil, errorsdomain.ErrTransactionRequired
+		return nil, apperr.Wrap("profile.Lock", errorsdomain.ErrTransactionRequired)
 	}
 
 	source := r.client.Executor(ctx).QueryRow(ctx, lockQuery, id)
 	m, err := scan(source)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("profile.Lock", err)
 	}
 
 	return toDomain(m)

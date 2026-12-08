@@ -3,12 +3,15 @@ package preferences
 import (
 	"context"
 
+	"github.com/krackl1n/careeria/apperr"
+	"github.com/krackl1n/careeria/postgres"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-const updateQuery = `
+func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Preferences, expected int64) error {
+	const updateQuery = `
 UPDATE public.career_preferences
 SET desired_roles = $2,
     seniority_levels = $3,
@@ -27,29 +30,36 @@ WHERE candidate_id = $1
     AND VERSION = $15
 `
 
-func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Preferences, expected int64) error {
 	if entity == nil || expected < 1 {
-		return errorsdomain.ErrInvalid
+		return apperr.Wrap("preferences.Update", errorsdomain.ErrInvalid)
 	}
 
 	s := (*entity)
 	if s.Version-1 != expected {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("preferences.Update", errorsdomain.ErrConflict)
 	}
 
-	args, err := values(s)
-	if err != nil {
-		return err
-	}
-
-	args = append(args, expected)
-	tag, err := r.client.Executor(ctx).Exec(ctx, updateQuery, args...)
+	tag, err := r.client.Executor(ctx).Exec(ctx, updateQuery, s.CandidateID,
+		postgres.Strings(s.CareerPlan.DesiredRoles),
+		postgres.Strings(s.CareerPlan.SeniorityLevels),
+		postgres.Strings(s.CareerPlan.EmploymentTypes),
+		postgres.Strings(s.CareerPlan.WorkFormats),
+		postgres.Strings(s.CareerPlan.PreferredLocations),
+		pgutil.RelocationValue(s.CareerPlan.Relocation),
+		pgutil.Amount(s.CareerPlan.Compensation.Minimum),
+		pgutil.Amount(s.CareerPlan.Compensation.Maximum),
+		s.CareerPlan.Compensation.Currency,
+		s.CareerPlan.Compensation.Period,
+		s.Version,
+		s.CreatedAt,
+		s.UpdatedAt,
+		expected)
 	if err != nil {
 		return pgutil.Error("update preferences", err)
 	}
 
 	if tag.RowsAffected() != 1 {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("preferences.Update", errorsdomain.ErrConflict)
 	}
 
 	return nil

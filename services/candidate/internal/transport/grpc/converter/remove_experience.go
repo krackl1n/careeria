@@ -2,26 +2,31 @@ package converter
 
 import (
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
 )
 
-func ToRemoveExperienceInput(actor uuid.UUID, req *pb.RemoveExperienceRequest) (dto.RemoveExperience, error) {
-	var out dto.RemoveExperience
+type ProfileRemoveExperience struct {
+	ProfileTarget
+	ID              uuid.UUID
+	ExpectedVersion int64
+}
+
+func ToRemoveExperienceInput(actor uuid.UUID, req *pb.RemoveExperienceRequest) (ProfileRemoveExperience, error) {
+	var out ProfileRemoveExperience
 	if req == nil {
-		return out, domain.ErrInvalid
+		return out, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	var err error
-	out.Target, err = target(actor, req.CandidateId, req.ExpectedProfileVersion)
+	out.ProfileTarget, err = target(actor, req.CandidateId, req.ExpectedProfileVersion)
 	if err != nil {
-		return out, err
+		return out, apperr.Wrap("converter.ToRemoveExperienceInput", err)
 	}
 
 	out.ID, err = UUID(req.ExperienceId)
 	if err != nil {
-		return out, err
+		return out, apperr.Wrap("converter.ToRemoveExperienceInput", err)
 	}
 
 	out.ExpectedVersion = req.ExpectedVersion

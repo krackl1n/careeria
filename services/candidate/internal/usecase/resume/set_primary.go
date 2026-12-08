@@ -3,84 +3,98 @@ package resume
 import (
 	"context"
 	"errors"
+	"time"
 
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
-	events "github.com/krackl1n/careeria/services/candidate/internal/event"
+	uuid "github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
+	resumepreference "github.com/krackl1n/careeria/services/candidate/internal/domain/resumepreference"
 )
 
-func (s *Service) SetPrimaryResume(ctx context.Context, in dto.SetPrimaryResume) (dto.PrimaryResult, error) {
-	var result dto.PrimaryResult
+type PrimaryResult struct {
+	Preference     *resumepreference.Preference
+	ProfileVersion int64
+}
+
+func (s *Service) SetPrimaryResume(
+	ctx context.Context,
+	actorID uuid.UUID,
+	candidateID uuid.UUID,
+	expectedProfileVersion int64,
+	resumeID *uuid.UUID,
+	expectedVersion int64,
+	expectedResumeVersion int64,
+	expectedDocumentVersion int64,
+) (PrimaryResult, error) {
+	var result PrimaryResult
 	err := s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
-		pv, err := s.guardProfile(txCtx, in.Target)
+		pv, err := s.deps.Access.Guard(txCtx, actorID, candidateID, expectedProfileVersion)
 		if err != nil {
 			return err
 		}
 
-		p, err := s.deps.Preferences.Get(txCtx, in.CandidateID)
+		p, err := s.deps.Preferences.Get(txCtx, candidateID)
 		if err != nil {
 			return err
 		}
 
 		before := p.Version
-		if before != in.ExpectedVersion {
-			return domain.ErrConflict
+		if err := p.ExpectVersion(expectedVersion); err != nil {
+			return err
 		}
 
-		if in.ResumeID == nil {
-			err = p.Clear(s.now())
+		if resumeID == nil {
+			err = p.Clear(s.deps.Clock.Now().UTC().Truncate(time.Microsecond))
 		} else {
-			r, e := s.ownedResume(txCtx, in.Target, *in.ResumeID)
+			r, e := s.deps.Access.Resume(txCtx, actorID, candidateID, *resumeID)
 			if e != nil {
 				return e
 			}
 
-			rs := (*r)
-			if rs.Version != in.ExpectedResumeVersion {
-				return domain.ErrConflict
+			if err := r.ExpectVersion(expectedResumeVersion); err != nil {
+				return err
 			}
 
-			if rs.ActiveVersionID == nil {
-				return domain.ErrState
+			activeID, e := r.ActiveVersion()
+			if e != nil {
+				return e
 			}
-
-			v, e := s.deps.Versions.Get(txCtx, *rs.ActiveVersionID)
+			v, e := s.deps.Versions.Get(txCtx, activeID)
 			if e != nil {
 				return e
 			}
 
-			if v.Version != in.ExpectedDocumentVersion {
-				return domain.ErrConflict
+			if err := v.ExpectVersion(expectedDocumentVersion); err != nil {
+				return err
 			}
 
-			err = p.SetPrimary(r, v, s.now())
+			err = p.SetPrimary(r, v, s.deps.Clock.Now().UTC().Truncate(time.Microsecond))
 		}
 
 		if err != nil {
 			return err
 		}
 
-		result = dto.PrimaryResult{
+		result = PrimaryResult{
 			Preference:     p,
 			ProfileVersion: pv,
 		}
 		if p.Version == before {
-			result.ProfileVersion = in.ExpectedProfileVersion
+			result.ProfileVersion = expectedProfileVersion
 			return errNoChange
 		}
 
-		if err := s.deps.Preferences.Update(txCtx, p, in.ExpectedVersion); err != nil {
+		if err := s.deps.Preferences.Update(txCtx, p, expectedVersion); err != nil {
 			return err
 		}
 
-		return s.recordEvent(txCtx, events.NewPrimaryResumeChanged, in.CandidateID, p.Version)
+		return s.deps.Events.Publish(txCtx, "PrimaryResumeChanged", candidateID, p.Version)
 	})
 	if errors.Is(err, errNoChange) {
 		return result, nil
 	}
 
 	if err != nil {
-		return dto.PrimaryResult{}, err
+		return PrimaryResult{}, apperr.Wrap("resume.SetPrimaryResume", err)
 	}
 
 	return result, nil

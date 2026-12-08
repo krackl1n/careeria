@@ -6,7 +6,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
+	"github.com/krackl1n/careeria/services/candidate/internal/service/candidatevisibility"
 )
 
 type pageReader struct {
@@ -23,9 +25,9 @@ type permissions struct {
 	checks int
 }
 
-func (a *permissions) Check(_ context.Context, r Request) (bool, error) {
+func (a *permissions) Check(_ context.Context, _ uuid.UUID, candidateID uuid.UUID, _ uuid.UUID, _ profile.Permission) (bool, error) {
 	a.checks++
-	return r.CandidateID != a.denied, nil
+	return candidateID != a.denied, nil
 }
 
 func TestFilteredPageContinuesAfterLastExaminedCandidate(t *testing.T) {
@@ -33,6 +35,7 @@ func TestFilteredPageContinuesAfterLastExaminedCandidate(t *testing.T) {
 	a, b, c := uuid.New(), uuid.New(), uuid.New()
 	auth := &permissions{denied: a}
 	s := &Service{deps: Dependencies{
+		Transactions: directTransactions{},
 		Reader: pageReader{page: view.Page{Candidates: []view.Card{{
 			CandidateID: a,
 			CreatedAt:   now,
@@ -43,7 +46,7 @@ func TestFilteredPageContinuesAfterLastExaminedCandidate(t *testing.T) {
 			CandidateID: c,
 			CreatedAt:   now,
 		}}}},
-		Authorizer: auth,
+		Access: candidatevisibility.Visibility{Authorizer: auth},
 	}}
 	page, err := s.ListDiscoverableCandidates(context.Background(), uuid.New(), 1, nil)
 	if err != nil {
@@ -57,4 +60,10 @@ func TestFilteredPageContinuesAfterLastExaminedCandidate(t *testing.T) {
 	if auth.checks != 3 {
 		t.Fatalf("unbounded or skipped checks: %d", auth.checks)
 	}
+}
+
+type directTransactions struct{}
+
+func (directTransactions) Do(ctx context.Context, fn func(context.Context) error) error {
+	return fn(ctx)
 }

@@ -38,8 +38,8 @@ func TestLoadEnvironment(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if cfg.Postgres.Connection.Database != "candidate" || cfg.Skills.MaxSkills != 100 || len(cfg.Limits.ResumeMediaTypes) != 2 || cfg.FileClient.Target == "" {
-		t.Fatalf("unexpected effective config: %+v", cfg.Limits)
+	if cfg.Postgres.Connection.Database != "candidate" || len(cfg.Files.ResumeMediaTypes) != 2 || cfg.FileClient.Target == "" {
+		t.Fatalf("unexpected effective config: %+v", cfg.Files)
 	}
 }
 
@@ -51,10 +51,10 @@ func TestInvalidDependenciesFailAtLoad(t *testing.T) {
 	}{
 		{"missing store", "CANDIDATE_AUTHORIZATION_STORE_ID", ""},
 		{"invalid file transport", "CANDIDATE_FILE_CLIENT_INSECURE", "false"},
-		{"nonpositive collection", "CANDIDATE_SKILLS_MAX_SKILLS", "0"},
-		{"negative upload size", "CANDIDATE_LIMITS_RESUME_MAX_BYTES", "-1"},
-		{"invalid media type", "CANDIDATE_LIMITS_RESUME_MEDIA_TYPES", "pdf"},
-		{"duplicate media type", "CANDIDATE_LIMITS_RESUME_MEDIA_TYPES", "application/pdf,application/pdf"},
+
+		{"negative upload size", "CANDIDATE_FILES_RESUME_MAX_BYTES", "-1"},
+		{"invalid media type", "CANDIDATE_FILES_RESUME_MEDIA_TYPES", "pdf"},
+		{"duplicate media type", "CANDIDATE_FILES_RESUME_MEDIA_TYPES", "application/pdf,application/pdf"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -2,28 +2,33 @@ package converter
 
 import (
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
 )
 
-func ToCreateProfileInput(actor uuid.UUID, req *pb.CreateProfileRequest) (dto.CreateProfile, error) {
-	var out dto.CreateProfile
+type ProfileCreateProfile struct {
+	ActorID   uuid.UUID
+	RequestID uuid.UUID
+	Details   profile.Presentation
+}
+
+func ToCreateProfileInput(actor uuid.UUID, req *pb.CreateProfileRequest) (ProfileCreateProfile, error) {
+	var out ProfileCreateProfile
 	if req == nil {
-		return out, domain.ErrInvalid
+		return out, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	var err error
 	out.ActorID = actor
 	out.RequestID, err = UUID(req.CreateRequestId)
 	if err != nil {
-		return out, err
+		return out, apperr.Wrap("converter.ToCreateProfileInput", err)
 	}
 
 	out.Details, err = profileInput(req.Details)
 	if err != nil {
-		return out, err
+		return out, apperr.Wrap("converter.ToCreateProfileInput", err)
 	}
 
 	return out, nil

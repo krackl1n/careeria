@@ -2,44 +2,45 @@ package candidateprofile
 
 import (
 	"context"
+	"fmt"
+	"time"
 
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
+	uuid "github.com/google/uuid"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
-	events "github.com/krackl1n/careeria/services/candidate/internal/event"
 )
 
-func (s *Service) UpdateProfile(ctx context.Context, in dto.UpdateProfile) (*profile.Profile, error) {
-	if !in.Patch.DisplayName.Set && !in.Patch.Headline.Set && !in.Patch.About.Set && !in.Patch.Location.Set && !in.Patch.Timezone.Set && !in.Patch.Links.Set {
-		return nil, domain.ErrInvalid
-	}
-
-	return s.changeProfile(ctx, in.Target, events.NewCandidateProfileChanged, func(p *profile.Profile) error {
-		d := p.Presentation
-		if in.Patch.DisplayName.Set {
-			d.DisplayName = in.Patch.DisplayName.Value
+func (s *Service) UpdateProfile(
+	ctx context.Context,
+	actorID uuid.UUID,
+	candidateID uuid.UUID,
+	expectedProfileVersion int64,
+	fields []profile.PresentationField,
+	values profile.Presentation,
+) (*profile.Profile, error) {
+	var p *profile.Profile
+	err := s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
+		var err error
+		p, err = s.deps.Profiles.Get(txCtx, candidateID)
+		if err != nil {
+			return err
+		}
+		if err := p.RequireOwner(actorID); err != nil {
+			return err
+		}
+		if err := p.ExpectVersion(expectedProfileVersion); err != nil {
+			return err
 		}
 
-		if in.Patch.Headline.Set {
-			d.Headline = in.Patch.Headline.Value
+		if err := p.ReviseFields(fields, values, s.deps.Clock.Now().UTC().Truncate(time.Microsecond)); err != nil {
+			return err
 		}
-
-		if in.Patch.About.Set {
-			d.About = in.Patch.About.Value
+		if err := s.deps.Profiles.Update(txCtx, p, expectedProfileVersion); err != nil {
+			return err
 		}
-
-		if in.Patch.Location.Set {
-			d.Location = in.Patch.Location.Value
-		}
-
-		if in.Patch.Timezone.Set {
-			d.Timezone = in.Patch.Timezone.Value
-		}
-
-		if in.Patch.Links.Set {
-			d.Links = in.Patch.Links.Value
-		}
-
-		return p.RevisePresentation(d, s.now())
+		return s.deps.Events.Publish(txCtx, "CandidateProfileChanged", p.ID, p.Version)
 	})
+	if err != nil {
+		return nil, fmt.Errorf("update profile: %w", err)
+	}
+	return p, nil
 }

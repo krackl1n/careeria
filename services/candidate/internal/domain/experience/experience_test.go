@@ -5,56 +5,43 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/value"
 )
 
 func TestExperienceDateRangeAndCopy(t *testing.T) {
 	now := time.Now()
-	start := value.Date{
-		Year:  2024,
-		Month: time.January,
-		Day:   1,
-	}
-	end := value.Date{
-		Year:  2023,
-		Month: time.January,
-		Day:   1,
-	}
+	start := time.Date(2024, time.January, 1, 0, 0, 0, 0, time.UTC)
+	end := time.Date(2023, time.January, 1, 0, 0, 0, 0, time.UTC)
 	details := Employment{
 		CompanyName: "Company",
 		Title:       "Engineer",
 		StartedOn:   start,
-		EndedOn:     &end,
+		EndedOn:     end,
 	}
 	if _, err := New(uuid.New(), uuid.New(), details, now); err == nil {
 		t.Fatal("inverted dates accepted")
 	}
 
-	details.EndedOn = nil
+	details.EndedOn = time.Time{}
 	a, err := New(uuid.New(), uuid.New(), details, now)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	end.Year = 2025
-	details.EndedOn = &end
+	end = end.AddDate(2, 0, 0)
+	details.EndedOn = end
 	if err := a.CorrectEmployment(details, now); err != nil {
 		t.Fatal(err)
 	}
 
-	end.Year = 2000
-	if a.Employment.EndedOn.Year != 2025 {
+	end = end.AddDate(-25, 0, 0)
+	if a.Employment.EndedOn.Year() != 2025 {
 		t.Fatal("input alias changes stored dates")
 	}
 }
 
 func TestEmploymentCompletionAndContinuation(t *testing.T) {
 	now := time.Now()
-	start := value.Date{
-		Year:  2024,
-		Month: time.January,
-		Day:   1,
-	}
+	start := time.Date(2024, time.January, 1, 0, 0, 0, 0, time.UTC)
 	a, err := New(uuid.New(), uuid.New(), Employment{
 		CompanyName: "Company",
 		Title:       "Engineer",
@@ -65,29 +52,21 @@ func TestEmploymentCompletionAndContinuation(t *testing.T) {
 	}
 
 	before := (*a)
-	early := value.Date{
-		Year:  2023,
-		Month: time.January,
-		Day:   1,
-	}
+	early := time.Date(2023, time.January, 1, 0, 0, 0, 0, time.UTC)
 	if err := a.Finish(early, now); err == nil {
 		t.Fatal("employment ended before it started")
 	}
 
-	if a.Version != before.Version || a.Employment.EndedOn != nil {
+	if a.Version != before.Version || !a.Employment.EndedOn.IsZero() {
 		t.Fatal("rejected completion mutated employment")
 	}
 
-	end := value.Date{
-		Year:  2025,
-		Month: time.January,
-		Day:   1,
-	}
+	end := time.Date(2025, time.January, 1, 0, 0, 0, 0, time.UTC)
 	if err := a.Finish(end, now); err != nil {
 		t.Fatal(err)
 	}
 
-	if a.Employment.EndedOn == nil {
+	if a.Employment.EndedOn.IsZero() {
 		t.Fatal("completed employment remains current")
 	}
 
@@ -95,7 +74,7 @@ func TestEmploymentCompletionAndContinuation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if a.Employment.EndedOn != nil {
+	if !a.Employment.EndedOn.IsZero() {
 		t.Fatal("continued employment still has an end date")
 	}
 

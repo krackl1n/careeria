@@ -11,7 +11,7 @@
           "type": "string"
         },
         "details": {
-          "$ref": "#/definitions/v1EducationDetails"
+          "$ref": "#/definitions/v1EducationDetailsInput"
         },
         "expectedProfileVersion": {
           "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
@@ -36,7 +36,7 @@
           "type": "string"
         },
         "details": {
-          "$ref": "#/definitions/v1ExperienceDetails"
+          "$ref": "#/definitions/v1ExperienceDetailsInput"
         },
         "expectedProfileVersion": {
           "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
@@ -156,7 +156,7 @@
         },
         "skills": {
           "items": {
-            "$ref": "#/definitions/v1CandidateSkill",
+            "$ref": "#/definitions/v1CandidateSkillInput",
             "type": "object"
           },
           "maxItems": 100,
@@ -172,7 +172,7 @@
     "CandidateProfileServiceUpdateEducationBody": {
       "properties": {
         "details": {
-          "$ref": "#/definitions/v1EducationDetails"
+          "$ref": "#/definitions/v1EducationDetailsInput"
         },
         "expectedProfileVersion": {
           "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
@@ -199,7 +199,7 @@
     "CandidateProfileServiceUpdateExperienceBody": {
       "properties": {
         "details": {
-          "$ref": "#/definitions/v1ExperienceDetails"
+          "$ref": "#/definitions/v1ExperienceDetailsInput"
         },
         "expectedProfileVersion": {
           "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
@@ -226,7 +226,7 @@
     "CandidateProfileServiceUpdatePreferencesBody": {
       "properties": {
         "details": {
-          "$ref": "#/definitions/v1CareerPreferenceDetails"
+          "$ref": "#/definitions/v1CareerPreferenceDetailsInput"
         },
         "expectedProfileVersion": {
           "description": "Ожидаемая версия профиля перед изменением дочернего объекта.",
@@ -533,7 +533,7 @@
           "type": "string"
         },
         "details": {
-          "$ref": "#/definitions/v1VacancyDetails"
+          "$ref": "#/definitions/v1VacancyDetailsInput"
         }
       },
       "required": [
@@ -575,7 +575,7 @@
     "VacancyServiceUpdateVacancyDetailsBody": {
       "properties": {
         "compensation": {
-          "$ref": "#/definitions/v1Compensation"
+          "$ref": "#/definitions/v1CompensationInput"
         },
         "description": {
           "type": "string"
@@ -598,7 +598,7 @@
         },
         "skills": {
           "items": {
-            "$ref": "#/definitions/v1VacancySkill",
+            "$ref": "#/definitions/v1VacancySkillInput",
             "type": "object"
           },
           "type": "array"
@@ -1051,7 +1051,6 @@
       "properties": {
         "candidateId": {
           "description": "Идентификатор профиля кандидата.",
-          "format": "uuid",
           "type": "string"
         },
         "details": {
@@ -1071,9 +1070,6 @@
           "type": "array"
         }
       },
-      "required": [
-        "candidateId"
-      ],
       "type": "object"
     },
     "v1CandidateDocument": {
@@ -1104,7 +1100,6 @@
       "properties": {
         "candidateId": {
           "description": "Идентификатор профиля кандидата.",
-          "format": "uuid",
           "type": "string"
         },
         "contactVisibility": {
@@ -1120,7 +1115,6 @@
         },
         "identityId": {
           "description": "Идентификатор пользователя, которому принадлежит профиль.",
-          "format": "uuid",
           "type": "string"
         },
         "lifecycle": {
@@ -1137,19 +1131,12 @@
         "version": {
           "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
-          "type": "string",
-          "x-exclusive-minimum": true,
-          "x-minimum": 0
+          "type": "string"
         },
         "visibility": {
           "$ref": "#/definitions/v1ProfileVisibility"
         }
       },
-      "required": [
-        "candidateId",
-        "identityId",
-        "version"
-      ],
       "type": "object"
     },
     "v1CandidateResumePreference": {
@@ -1157,12 +1144,10 @@
       "properties": {
         "candidateId": {
           "description": "Идентификатор профиля кандидата.",
-          "format": "uuid",
           "type": "string"
         },
         "primaryResumeId": {
           "description": "Идентификатор основного резюме; отсутствие означает, что основное резюме не выбрано.",
-          "format": "uuid",
           "type": "string"
         },
         "updatedAt": {
@@ -1173,18 +1158,27 @@
         "version": {
           "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
-          "type": "string",
-          "x-exclusive-minimum": true,
-          "x-minimum": 0
+          "type": "string"
         }
       },
-      "required": [
-        "candidateId",
-        "version"
-      ],
       "type": "object"
     },
     "v1CandidateSkill": {
+      "description": "Навык кандидата и необязательная самооценка уровня.",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "selfAssessedLevel": {
+          "$ref": "#/definitions/v1SkillLevel"
+        },
+        "skillKey": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CandidateSkillInput": {
       "description": "Навык кандидата и необязательная самооценка уровня.",
       "properties": {
         "displayName": {
@@ -1219,7 +1213,6 @@
       "properties": {
         "candidateId": {
           "description": "Идентификатор профиля кандидата.",
-          "format": "uuid",
           "type": "string"
         },
         "skills": {
@@ -1227,7 +1220,6 @@
             "$ref": "#/definitions/v1CandidateSkill",
             "type": "object"
           },
-          "maxItems": 100,
           "type": "array"
         },
         "updatedAt": {
@@ -1238,15 +1230,9 @@
         "version": {
           "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
-          "type": "string",
-          "x-exclusive-minimum": true,
-          "x-minimum": 0
+          "type": "string"
         }
       },
-      "required": [
-        "candidateId",
-        "version"
-      ],
       "type": "object"
     },
     "v1CareerPreferenceDetails": {
@@ -1254,6 +1240,48 @@
       "properties": {
         "compensation": {
           "$ref": "#/definitions/v1CompensationExpectation"
+        },
+        "desiredRoles": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "employmentTypes": {
+          "items": {
+            "$ref": "#/definitions/v1EmploymentType"
+          },
+          "type": "array"
+        },
+        "preferredLocations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "seniorityLevels": {
+          "items": {
+            "$ref": "#/definitions/v1SeniorityLevel"
+          },
+          "type": "array"
+        },
+        "willingToRelocate": {
+          "type": "boolean"
+        },
+        "workFormats": {
+          "items": {
+            "$ref": "#/definitions/careeriaCandidateV1WorkFormat"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1CareerPreferenceDetailsInput": {
+      "description": "Желаемые роли, условия работы, места и компенсация.",
+      "properties": {
+        "compensation": {
+          "$ref": "#/definitions/v1CompensationExpectationInput"
         },
         "desiredRoles": {
           "items": {
@@ -1326,7 +1354,6 @@
       "properties": {
         "candidateId": {
           "description": "Идентификатор профиля кандидата.",
-          "format": "uuid",
           "type": "string"
         },
         "details": {
@@ -1340,15 +1367,9 @@
         "version": {
           "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
-          "type": "string",
-          "x-exclusive-minimum": true,
-          "x-minimum": 0
+          "type": "string"
         }
       },
-      "required": [
-        "candidateId",
-        "version"
-      ],
       "type": "object"
     },
     "v1ChangeJobSearchStatusResponse": {
@@ -1418,7 +1439,6 @@
       "properties": {
         "authorId": {
           "description": "Идентификатор автора вакансии.",
-          "format": "uuid",
           "type": "string"
         },
         "card": {
@@ -1440,13 +1460,7 @@
           "type": "string"
         },
         "status": {
-          "enum": [
-            "VACANCY_STATUS_DRAFT",
-            "VACANCY_STATUS_PUBLISHED",
-            "VACANCY_STATUS_ARCHIVED",
-            "VACANCY_STATUS_CLOSED"
-          ],
-          "type": "string"
+          "$ref": "#/definitions/v1VacancyStatus"
         },
         "updatedAt": {
           "description": "Время последнего изменения объекта.",
@@ -1456,20 +1470,90 @@
         "version": {
           "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
-          "type": "string",
-          "x-exclusive-minimum": true,
-          "x-minimum": 0
+          "type": "string"
         }
       },
-      "required": [
-        "card",
-        "authorId",
-        "status",
-        "version"
-      ],
       "type": "object"
     },
     "v1Compensation": {
+      "description": "Компенсация по вакансии; суммы передаются десятичными строками в основных единицах валюты.",
+      "properties": {
+        "bonus": {
+          "type": "string"
+        },
+        "currency": {
+          "description": "Трёхбуквенный код валюты в верхнем регистре, например RUB.",
+          "type": "string"
+        },
+        "maximum": {
+          "description": "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.",
+          "type": "string"
+        },
+        "minimum": {
+          "description": "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.",
+          "type": "string"
+        },
+        "period": {
+          "type": "string"
+        },
+        "taxBasis": {
+          "$ref": "#/definitions/v1TaxBasis"
+        }
+      },
+      "type": "object"
+    },
+    "v1CompensationExpectation": {
+      "description": "Ожидаемая компенсация; суммы передаются десятичными строками в основных единицах валюты.",
+      "properties": {
+        "currency": {
+          "description": "Трёхбуквенный код валюты в верхнем регистре, например RUB.",
+          "type": "string"
+        },
+        "maximum": {
+          "description": "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.",
+          "type": "string"
+        },
+        "minimum": {
+          "description": "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.",
+          "type": "string"
+        },
+        "period": {
+          "$ref": "#/definitions/v1CompensationPeriod"
+        }
+      },
+      "type": "object"
+    },
+    "v1CompensationExpectationInput": {
+      "description": "Ожидаемая компенсация; суммы передаются десятичными строками в основных единицах валюты.",
+      "properties": {
+        "currency": {
+          "description": "Трёхбуквенный код валюты в верхнем регистре, например RUB.",
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        "maximum": {
+          "description": "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.",
+          "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
+          "type": "string"
+        },
+        "minimum": {
+          "description": "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.",
+          "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
+          "type": "string"
+        },
+        "period": {
+          "enum": [
+            "COMPENSATION_PERIOD_UNSPECIFIED",
+            "COMPENSATION_PERIOD_HOUR",
+            "COMPENSATION_PERIOD_MONTH",
+            "COMPENSATION_PERIOD_YEAR"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CompensationInput": {
       "description": "Компенсация по вакансии; суммы передаются десятичными строками в основных единицах валюты.",
       "properties": {
         "bonus": {
@@ -1499,36 +1583,6 @@
             "TAX_BASIS_UNSPECIFIED",
             "TAX_BASIS_GROSS",
             "TAX_BASIS_NET"
-          ],
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "v1CompensationExpectation": {
-      "description": "Ожидаемая компенсация; суммы передаются десятичными строками в основных единицах валюты.",
-      "properties": {
-        "currency": {
-          "description": "Трёхбуквенный код валюты в верхнем регистре, например RUB.",
-          "pattern": "^[A-Z]{3}$",
-          "type": "string"
-        },
-        "maximum": {
-          "description": "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.",
-          "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
-          "type": "string"
-        },
-        "minimum": {
-          "description": "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.",
-          "pattern": "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
-          "type": "string"
-        },
-        "period": {
-          "enum": [
-            "COMPENSATION_PERIOD_UNSPECIFIED",
-            "COMPENSATION_PERIOD_HOUR",
-            "COMPENSATION_PERIOD_MONTH",
-            "COMPENSATION_PERIOD_YEAR"
           ],
           "type": "string"
         }
@@ -1651,7 +1705,7 @@
           "type": "string"
         },
         "details": {
-          "$ref": "#/definitions/v1ProfileDetails"
+          "$ref": "#/definitions/v1ProfileDetailsInput"
         }
       },
       "required": [
@@ -1714,7 +1768,6 @@
       "properties": {
         "candidateId": {
           "description": "Идентификатор профиля кандидата.",
-          "format": "uuid",
           "type": "string"
         },
         "createdAt": {
@@ -1727,7 +1780,6 @@
         },
         "educationId": {
           "description": "Идентификатор записи об образовании.",
-          "format": "uuid",
           "type": "string"
         },
         "updatedAt": {
@@ -1738,19 +1790,36 @@
         "version": {
           "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
-          "type": "string",
-          "x-exclusive-minimum": true,
-          "x-minimum": 0
+          "type": "string"
         }
       },
-      "required": [
-        "educationId",
-        "candidateId",
-        "version"
-      ],
       "type": "object"
     },
     "v1EducationDetails": {
+      "description": "Сведения об образовании и необязательном периоде обучения.",
+      "properties": {
+        "degree": {
+          "type": "string"
+        },
+        "endedOn": {
+          "$ref": "#/definitions/typeDate"
+        },
+        "fieldOfStudy": {
+          "type": "string"
+        },
+        "institution": {
+          "type": "string"
+        },
+        "program": {
+          "type": "string"
+        },
+        "startedOn": {
+          "$ref": "#/definitions/typeDate"
+        }
+      },
+      "type": "object"
+    },
+    "v1EducationDetailsInput": {
       "description": "Сведения об образовании и необязательном периоде обучения.",
       "properties": {
         "degree": {
@@ -1951,6 +2020,31 @@
       "type": "object"
     },
     "v1ExperienceDetails": {
+      "description": "Сведения об одном месте работы и периоде занятости.",
+      "properties": {
+        "companyId": {
+          "description": "Необязательный идентификатор компании, с которой связана запись об опыте работы.",
+          "type": "string"
+        },
+        "companyName": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "endedOn": {
+          "$ref": "#/definitions/typeDate"
+        },
+        "startedOn": {
+          "$ref": "#/definitions/typeDate"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ExperienceDetailsInput": {
       "description": "Сведения об одном месте работы и периоде занятости.",
       "properties": {
         "companyId": {
@@ -2780,6 +2874,35 @@
       "description": "Отображаемые сведения профиля кандидата.",
       "properties": {
         "about": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "headline": {
+          "type": "string"
+        },
+        "links": {
+          "items": {
+            "$ref": "#/definitions/v1ProfileLink",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "location": {
+          "type": "string"
+        },
+        "timezone": {
+          "description": "Идентификатор часового пояса IANA, например Europe/Moscow.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ProfileDetailsInput": {
+      "description": "Отображаемые сведения профиля кандидата.",
+      "properties": {
+        "about": {
           "maxLength": 10000,
           "minLength": 0,
           "type": "string"
@@ -2796,7 +2919,7 @@
         },
         "links": {
           "items": {
-            "$ref": "#/definitions/v1ProfileLink",
+            "$ref": "#/definitions/v1ProfileLinkInput",
             "type": "object"
           },
           "maxItems": 10,
@@ -2839,7 +2962,7 @@
         },
         "links": {
           "items": {
-            "$ref": "#/definitions/v1ProfileLink",
+            "$ref": "#/definitions/v1ProfileLinkInput",
             "type": "object"
           },
           "maxItems": 10,
@@ -2869,6 +2992,19 @@
       "type": "string"
     },
     "v1ProfileLink": {
+      "description": "Ссылка, добавленная владельцем профиля.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "url": {
+          "description": "HTTP- или HTTPS-ссылка на внешний ресурс.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ProfileLinkInput": {
       "description": "Ссылка, добавленная владельцем профиля.",
       "properties": {
         "label": {
@@ -3077,12 +3213,10 @@
       "properties": {
         "activeVersionId": {
           "description": "Идентификатор текущей файловой версии резюме.",
-          "format": "uuid",
           "type": "string"
         },
         "candidateId": {
           "description": "Идентификатор профиля кандидата.",
-          "format": "uuid",
           "type": "string"
         },
         "createdAt": {
@@ -3091,8 +3225,6 @@
           "type": "string"
         },
         "language": {
-          "maxLength": 35,
-          "minLength": 0,
           "type": "string"
         },
         "lifecycle": {
@@ -3100,12 +3232,9 @@
         },
         "resumeId": {
           "description": "Идентификатор резюме.",
-          "format": "uuid",
           "type": "string"
         },
         "title": {
-          "maxLength": 200,
-          "minLength": 1,
           "type": "string"
         },
         "updatedAt": {
@@ -3116,17 +3245,9 @@
         "version": {
           "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
-          "type": "string",
-          "x-exclusive-minimum": true,
-          "x-minimum": 0
+          "type": "string"
         }
       },
-      "required": [
-        "resumeId",
-        "candidateId",
-        "title",
-        "version"
-      ],
       "type": "object"
     },
     "v1ResumeLifecycle": {
@@ -3148,24 +3269,18 @@
         },
         "fileId": {
           "description": "Идентификатор файла, связанного с загрузкой.",
-          "format": "uuid",
           "type": "string"
         },
         "operationId": {
           "description": "UUID операции загрузки; повторное начало с тем же ключом и данными продолжает ту же загрузку.",
-          "format": "uuid",
           "type": "string"
         },
         "ordinal": {
-          "exclusiveMinimum": true,
           "format": "int32",
-          "minimum": 0,
           "type": "integer"
         },
         "originalFilename": {
           "description": "Исходное имя загружаемого файла.",
-          "maxLength": 255,
-          "minLength": 1,
           "type": "string"
         },
         "readyAt": {
@@ -3175,12 +3290,10 @@
         },
         "resumeId": {
           "description": "Идентификатор резюме.",
-          "format": "uuid",
           "type": "string"
         },
         "resumeVersionId": {
           "description": "Идентификатор файловой версии резюме.",
-          "format": "uuid",
           "type": "string"
         },
         "status": {
@@ -3198,19 +3311,9 @@
         "version": {
           "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
-          "type": "string",
-          "x-exclusive-minimum": true,
-          "x-minimum": 0
+          "type": "string"
         }
       },
-      "required": [
-        "resumeVersionId",
-        "resumeId",
-        "ordinal",
-        "operationId",
-        "originalFilename",
-        "version"
-      ],
       "type": "object"
     },
     "v1ResumeVersionStatus": {
@@ -3431,13 +3534,9 @@
         },
         "url": {
           "description": "Временная ссылка для загрузки файла по указанным method и headers.",
-          "format": "uri",
           "type": "string"
         }
       },
-      "required": [
-        "url"
-      ],
       "type": "object"
     },
     "v1Vacancy": {
@@ -3457,7 +3556,7 @@
             "publicVacancy",
             "companyVacancy"
           ],
-          "required": true
+          "required": false
         }
       ]
     },
@@ -3466,7 +3565,6 @@
       "properties": {
         "companyId": {
           "description": "Идентификатор компании.",
-          "format": "uuid",
           "type": "string"
         },
         "details": {
@@ -3479,15 +3577,9 @@
         },
         "vacancyId": {
           "description": "Идентификатор вакансии.",
-          "format": "uuid",
           "type": "string"
         }
       },
-      "required": [
-        "vacancyId",
-        "companyId",
-        "details"
-      ],
       "type": "object"
     },
     "v1VacancyDetails": {
@@ -3516,6 +3608,40 @@
           "type": "array"
         },
         "title": {
+          "type": "string"
+        },
+        "workFormat": {
+          "$ref": "#/definitions/careeriaVacancyV1WorkFormat"
+        }
+      },
+      "type": "object"
+    },
+    "v1VacancyDetailsInput": {
+      "description": "Содержание вакансии, условия работы, компенсация и требования к навыкам.",
+      "properties": {
+        "compensation": {
+          "$ref": "#/definitions/v1CompensationInput"
+        },
+        "description": {
+          "type": "string"
+        },
+        "employmentType": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "requiredExperience": {
+          "type": "string"
+        },
+        "skills": {
+          "items": {
+            "$ref": "#/definitions/v1VacancySkillInput",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "title": {
           "pattern": "[^[:space:]]",
           "type": "string"
         },
@@ -3534,6 +3660,18 @@
       "type": "object"
     },
     "v1VacancySkill": {
+      "description": "Требование к навыку в пределах одной вакансии.",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "skillKey": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1VacancySkillInput": {
       "description": "Требование к навыку в пределах одной вакансии.",
       "properties": {
         "displayName": {
@@ -3572,29 +3710,18 @@
       "properties": {
         "checksum": {
           "description": "Проверенная контрольная сумма файла.",
-          "maxLength": 256,
-          "minLength": 1,
           "type": "string"
         },
         "mimeType": {
           "description": "Проверенный MIME-тип файла.",
-          "maxLength": 255,
-          "minLength": 1,
           "type": "string"
         },
         "sizeBytes": {
           "description": "Проверенный размер файла в байтах.",
           "format": "int64",
-          "type": "string",
-          "x-exclusive-minimum": true,
-          "x-minimum": 0
+          "type": "string"
         }
       },
-      "required": [
-        "mimeType",
-        "sizeBytes",
-        "checksum"
-      ],
       "type": "object"
     },
     "v1VerifyEmailRequest": {
@@ -3658,7 +3785,6 @@
       "properties": {
         "candidateId": {
           "description": "Идентификатор профиля кандидата.",
-          "format": "uuid",
           "type": "string"
         },
         "createdAt": {
@@ -3671,7 +3797,6 @@
         },
         "experienceId": {
           "description": "Идентификатор записи об опыте работы.",
-          "format": "uuid",
           "type": "string"
         },
         "updatedAt": {
@@ -3682,16 +3807,9 @@
         "version": {
           "description": "Текущая версия объекта для последующих изменений.",
           "format": "int64",
-          "type": "string",
-          "x-exclusive-minimum": true,
-          "x-minimum": 0
+          "type": "string"
         }
       },
-      "required": [
-        "experienceId",
-        "candidateId",
-        "version"
-      ],
       "type": "object"
     }
   },

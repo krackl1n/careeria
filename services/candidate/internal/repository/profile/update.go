@@ -3,12 +3,14 @@ package profile
 import (
 	"context"
 
+	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-const updateQuery = `
+func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Profile, expected int64) error {
+	const updateQuery = `
 WITH updated AS
     (UPDATE public.candidate_profiles
      SET display_name = $3,
@@ -56,30 +58,46 @@ SELECT EXISTS
      FROM updated)
 `
 
-func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Profile, expected int64) error {
 	if entity == nil || expected < 1 {
-		return errorsdomain.ErrInvalid
+		return apperr.Wrap("profile.Update", errorsdomain.ErrInvalid)
 	}
 
 	s := (*entity)
 	if s.Version-1 != expected {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("profile.Update", errorsdomain.ErrConflict)
 	}
 
-	args, err := values(s)
-	if err != nil {
-		return err
+	labels := make([]string, len(s.Presentation.Links))
+	urls := make([]string, len(s.Presentation.Links))
+	for i, link := range s.Presentation.Links {
+		labels[i] = link.Label
+		urls[i] = link.URL
 	}
 
-	args = append(args, expected)
 	var updated bool
-	err = r.client.Executor(ctx).QueryRow(ctx, updateQuery, args...).Scan(&updated)
+	err := r.client.Executor(ctx).QueryRow(ctx, updateQuery, s.ID,
+		s.IdentityID,
+		s.Presentation.DisplayName,
+		s.Presentation.Headline,
+		s.Presentation.About,
+		s.Presentation.Location,
+		s.Presentation.Timezone,
+		s.Lifecycle,
+		s.SearchStatus,
+		s.Visibility,
+		s.ContactVisibility,
+		s.Version,
+		s.CreatedAt,
+		s.UpdatedAt,
+		labels,
+		urls,
+		expected).Scan(&updated)
 	if err != nil {
 		return pgutil.Error("update profile", err)
 	}
 
 	if !updated {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("profile.Update", errorsdomain.ErrConflict)
 	}
 
 	return nil

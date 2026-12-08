@@ -4,48 +4,47 @@ import (
 	"context"
 	"errors"
 
+	uuid "github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
-	resumedom "github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	upload "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeupload"
 )
 
-func (s *Service) CompleteResumeUpload(ctx context.Context, in dto.CompleteUpload) (dto.UploadResult, error) {
-	p, err := s.ownedProfile(ctx, in.ActorID, in.CandidateID)
+func (s *Service) CompleteResumeUpload(
+	ctx context.Context,
+	actorID uuid.UUID,
+	candidateID uuid.UUID,
+	expectedProfileVersion int64,
+	versionID uuid.UUID,
+	expectedVersion int64,
+) (upload.Upload, error) {
+	p, err := s.deps.Access.Profile(ctx, actorID, candidateID)
 	if err != nil {
-		return dto.UploadResult{}, err
+		return upload.Upload{}, apperr.Wrap("resume.CompleteResumeUpload", err)
 	}
 
-	v, r, err := s.ownedVersion(ctx, in.Target, in.VersionID)
+	v, r, err := s.deps.Access.Version(ctx, actorID, candidateID, versionID)
 	if err != nil {
-		return dto.UploadResult{}, err
+		return upload.Upload{}, apperr.Wrap("resume.CompleteResumeUpload", err)
 	}
 
-	if v.Version != in.ExpectedVersion || p.Version != in.ExpectedProfileVersion {
-		return dto.UploadResult{}, domain.ErrConflict
+	result := upload.Upload{
+		Version:        v,
+		Resume:         r,
+		ProfileVersion: p.Version,
 	}
-
-	if p.Lifecycle != profile.Active || r.Lifecycle != resumedom.Active {
-		return dto.UploadResult{}, domain.ErrState
+	ready, err := result.PrepareCompletion(p, expectedVersion, expectedProfileVersion)
+	if err != nil {
+		return upload.Upload{}, apperr.Wrap("resume.CompleteResumeUpload", err)
 	}
-
-	if v.Status == resumeversion.Ready {
-		return dto.UploadResult{
-			Version:        v,
-			Resume:         r,
-			ProfileVersion: p.Version,
-		}, nil
-	}
-
-	if v.Status != resumeversion.Uploading && v.Status != resumeversion.Checking {
-		return dto.UploadResult{}, domain.ErrState
+	if ready {
+		return result, nil
 	}
 
 	observation, err := s.deps.Files.Complete(ctx, v.OperationID)
 	if err != nil {
-		return dto.UploadResult{}, errors.Join(domain.ErrDependency, err)
+		return upload.Upload{}, errors.Join(domain.ErrDependency, err)
 	}
 
-	return s.applyObservation(ctx, in.Target, in.VersionID, in.ExpectedVersion, observation, false)
+	return s.deps.Uploads.Apply(ctx, actorID, candidateID, expectedProfileVersion, versionID, expectedVersion, observation, false)
 }

@@ -3,95 +3,111 @@ package candidateprofile
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/education"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
-	events "github.com/krackl1n/careeria/services/candidate/internal/event"
-	"github.com/krackl1n/careeria/services/candidate/internal/requesthash"
 )
 
-func (s *Service) AddEducation(ctx context.Context, in dto.AddEducation) (dto.EducationResult, error) {
-	if in.RequestID == uuid.Nil {
-		return dto.EducationResult{}, domain.ErrInvalid
+type EducationResult struct {
+	Education      *education.Education
+	ProfileVersion int64
+}
+
+func (s *Service) AddEducation(
+	ctx context.Context,
+	actorID uuid.UUID,
+	candidateID uuid.UUID,
+	expectedProfileVersion int64,
+	requestID uuid.UUID,
+	details education.Studies,
+) (EducationResult, error) {
+	if requestID == uuid.Nil {
+		return EducationResult{}, apperr.Wrap("candidateprofile.AddEducation", domain.ErrInvalid)
 	}
 
-	owner, err := s.ownedProfile(ctx, in.ActorID, in.CandidateID)
+	owner, err := s.deps.Access.Profile(ctx, actorID, candidateID)
 	if err != nil {
-		return dto.EducationResult{}, err
+		return EducationResult{}, apperr.Wrap("candidateprofile.AddEducation", err)
 	}
 
-	hash, err := requesthash.Hash(struct {
-		Actor     uuid.UUID
-		Candidate uuid.UUID
-		Details   education.Studies
-	}{in.ActorID, in.CandidateID, in.Details})
+	hash, err := s.deps.Fingerprints.Education(actorID, candidateID, details)
 	if err != nil {
-		return dto.EducationResult{}, err
+		return EducationResult{}, apperr.Wrap("candidateprofile.AddEducation", err)
 	}
 
-	if entity, stored, err := s.deps.Educations.GetByCreateRequest(ctx, in.RequestID); err == nil {
-		if entity.CandidateID != in.CandidateID {
-			return dto.EducationResult{}, domain.ErrNotFound
+	if entity, stored, err := s.deps.Creations.Education(ctx, requestID); err == nil {
+		if err := entity.RequireCandidate(candidateID); err != nil {
+			return EducationResult{}, err
 		}
 
-		if stored != hash {
-			return dto.EducationResult{}, domain.ErrIdempotencyConflict
+		if err := domain.MatchFingerprint(stored, hash); err != nil {
+			return EducationResult{}, apperr.Wrap("candidateprofile.AddEducation", err)
 		}
 
-		return dto.EducationResult{
+		return EducationResult{
 			Education:      entity,
 			ProfileVersion: owner.Version,
 		}, nil
 	} else if !errors.Is(err, domain.ErrNotFound) {
-		return dto.EducationResult{}, err
+		return EducationResult{}, apperr.Wrap("candidateprofile.AddEducation", err)
 	}
 
-	entity, err := education.New(s.deps.IDs.New(), in.CandidateID, in.Details, s.now())
+	entity, err := education.New(s.deps.IDs.New(), candidateID, details, s.deps.Clock.Now().UTC().Truncate(time.Microsecond))
 	if err != nil {
-		return dto.EducationResult{}, err
+		return EducationResult{}, apperr.Wrap("candidateprofile.AddEducation", err)
 	}
-
-	version, err := s.childChange(ctx, in.Target, func(txCtx context.Context) error {
-		if err := s.deps.Educations.Create(txCtx, entity, in.RequestID, hash); err != nil {
-			return err
+	var version int64
+	err = s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
+		guardVersion, guardErr := s.deps.Access.Guard(txCtx, actorID, candidateID, expectedProfileVersion)
+		if guardErr != nil {
+			return guardErr
 		}
 
-		return s.recordEvent(txCtx, events.NewEducationChanged, entity.ID, 1)
+		if err := s.deps.Educations.Create(txCtx, entity, requestID, hash); err != nil {
+			return err
+		}
+		if eventErr := s.deps.Events.Publish(txCtx, "EducationChanged", entity.ID, 1); eventErr != nil {
+			return eventErr
+		}
+		version = guardVersion
+		return nil
+
 	})
-	if errors.Is(err, domain.ErrConflict) {
-		entity, stored, lookup := s.deps.Educations.GetByCreateRequest(ctx, in.RequestID)
+	if errors.Is(err, domain.ErrConflict) || errors.Is(err, domain.ErrAlreadyExists) {
+		entity, stored, lookup := s.deps.Creations.Education(ctx, requestID)
 		if lookup == nil {
-			p, e := s.ownedProfile(ctx, in.ActorID, in.CandidateID)
+			p, e := s.deps.Access.Profile(ctx, actorID, candidateID)
 			if e != nil {
-				return dto.EducationResult{}, e
+				return EducationResult{}, apperr.Wrap("candidateprofile.AddEducation", e)
 			}
 
-			if entity.CandidateID != in.CandidateID {
-				return dto.EducationResult{}, domain.ErrNotFound
+			if err := entity.RequireCandidate(candidateID); err != nil {
+				return EducationResult{}, err
 			}
 
-			if stored != hash {
-				return dto.EducationResult{}, domain.ErrIdempotencyConflict
+			if err := domain.MatchFingerprint(stored, hash); err != nil {
+				return EducationResult{}, apperr.Wrap("candidateprofile.AddEducation", err)
 			}
 
-			return dto.EducationResult{
+			return EducationResult{
 				Education:      entity,
 				ProfileVersion: p.Version,
 			}, nil
 		}
 
 		if !errors.Is(lookup, domain.ErrNotFound) {
-			return dto.EducationResult{}, lookup
+			return EducationResult{}, apperr.Wrap("candidateprofile.AddEducation", lookup)
 		}
 	}
 
 	if err != nil {
-		return dto.EducationResult{}, err
+		return EducationResult{}, apperr.Wrap("candidateprofile.AddEducation", err)
 	}
 
-	return dto.EducationResult{
+	return EducationResult{
 		Education:      entity,
 		ProfileVersion: version,
 	}, nil

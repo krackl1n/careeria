@@ -3,6 +3,7 @@
 package candidatev1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
@@ -1175,7 +1176,7 @@ var File_careeria_candidate_v1_resume_service_proto protoreflect.FileDescriptor
 
 const file_careeria_candidate_v1_resume_service_proto_rawDesc = "" +
 	"\n" +
-	"*careeria/candidate/v1/resume_service.proto\x12\x15careeria.candidate.v1\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xf2\x05\n" +
+	"*careeria/candidate/v1/resume_service.proto\x12\x15careeria.candidate.v1\x1a\x1bbuf/validate/validate.proto\x1a%authentication/policy/v1/policy.proto\x1a%careeria/candidate/v1/candidate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xf2\x05\n" +
 	"\x18BeginResumeUploadRequest\x12p\n" +
 	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
 	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\xdc\x01\n" +
@@ -1233,14 +1234,16 @@ const file_careeria_candidate_v1_resume_service_proto_rawDesc = "" +
 	"\x17expected_resume_version\x18\x06 \x01(\x03Bm\x92A`2^Ожидаемая версия выбранной файловой версии резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x15expectedResumeVersion\"\xd3\x01\n" +
 	"\x1dActivateResumeVersionResponse\x125\n" +
 	"\x06resume\x18\x01 \x01(\v2\x1d.careeria.candidate.v1.ResumeR\x06resume\x12{\n" +
-	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xfb\b\n" +
+	"\x0fprofile_version\x18\x02 \x01(\x03BR\x92AO2MВерсия профиля после выполнения операции.R\x0eprofileVersion\"\xea\n" +
+	"\n" +
 	"\x17SetPrimaryResumeRequest\x12p\n" +
 	"\fcandidate_id\x18\x01 \x01(\tBM\x92A?2=Идентификатор профиля кандидата.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12\xbb\x01\n" +
 	"\x18expected_profile_version\x18\x02 \x01(\x03B\x80\x01\x92As2qОжидаемая версия профиля перед изменением дочернего объекта.\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedProfileVersion\x12\x87\x01\n" +
 	"\x10expected_version\x18\x03 \x01(\x03B\\\x92AO2MОжидаемая версия выбора основного резюме.\xe0A\x02\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12\x98\x01\n" +
 	"\tresume_id\x18\x04 \x01(\tBv\x92Ak2iВыбираемое основное резюме; отсутствие сбрасывает выбор.\xfaB\x05r\x03\xb0\x01\x01H\x00R\bresumeId\x88\x01\x01\x12\xc6\x01\n" +
 	"\x17expected_resume_version\x18\x05 \x01(\x03B\x88\x01\x92A~2|Ожидаемая версия выбираемого резюме; обязательна при наличии resume_id.\xfaB\x04\"\x02 \x00H\x01R\x15expectedResumeVersion\x88\x01\x01\x12\xf9\x01\n" +
-	"\x19expected_document_version\x18\x06 \x01(\x03B\xb7\x01\x92A\xac\x012\xa9\x01Ожидаемая версия текущей файловой версии выбираемого резюме; обязательна при наличии resume_id.\xfaB\x04\"\x02 \x00H\x02R\x17expectedDocumentVersion\x88\x01\x01B\f\n" +
+	"\x19expected_document_version\x18\x06 \x01(\x03B\xb7\x01\x92A\xac\x012\xa9\x01Ожидаемая версия текущей файловой версии выбираемого резюме; обязательна при наличии resume_id.\xfaB\x04\"\x02 \x00H\x02R\x17expectedDocumentVersion\x88\x01\x01:\xec\x01\xbaH\xe8\x01\x1a\xe5\x01\n" +
+	"\"primary_resume.referenced_versions\x12Gresume_id requires both referenced versions; versions require resume_id\x1avhas(this.resume_id) == has(this.expected_resume_version) && has(this.resume_id) == has(this.expected_document_version)B\f\n" +
 	"\n" +
 	"_resume_idB\x1a\n" +
 	"\x18_expected_resume_versionB\x1c\n" +

@@ -5,21 +5,21 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/vacancy/internal/dto"
-	"github.com/krackl1n/careeria/services/vacancy/internal/readmodel"
+	"github.com/krackl1n/careeria/apperr"
+	"github.com/krackl1n/careeria/services/vacancy/internal/domain/readmodel"
 )
 
-func (s *Service) ListCompany(ctx context.Context, input dto.ListInput) (readmodel.Page, error) {
-	if input.CompanyID == uuid.Nil || (input.View != dto.ViewPublic && input.View != dto.ViewCompany) ||
-		input.PageSize < 1 || input.PageSize > 100 {
-		return readmodel.Page{}, ErrInvalidInput
+func (s *Service) ListCompany(ctx context.Context, companyID uuid.UUID, view View, pageSize int, cursor *readmodel.Cursor) (readmodel.Page, error) {
+	if companyID == uuid.Nil || (view != ViewPublic && view != ViewCompany) || pageSize <
+		1 || pageSize > 100 {
+		return readmodel.Page{}, apperr.Wrap("vacancyquery.ListCompany", ErrInvalidInput)
 	}
 
-	if input.Cursor != nil && (input.Cursor.Time.IsZero() || input.Cursor.ID == uuid.Nil) {
-		return readmodel.Page{}, ErrInvalidInput
+	if cursor != nil && (cursor.Time.IsZero() || cursor.ID == uuid.Nil) {
+		return readmodel.Page{}, apperr.Wrap("vacancyquery.ListCompany", ErrInvalidInput)
 	}
 
-	page, err := s.repository.ListCompany(ctx, input.CompanyID, input.View == dto.ViewPublic, input.PageSize, input.Cursor)
+	page, err := s.repository.ListCompany(ctx, companyID, view == ViewPublic, pageSize, cursor)
 	if err != nil {
 		return readmodel.Page{}, fmt.Errorf("list company vacancies: %w", err)
 	}

@@ -4,10 +4,12 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
 )
 
-const getByOperationQuery = `
+func (r *PostgresRepository) GetByOperation(ctx context.Context, id uuid.UUID) (*domain.Version, error) {
+	const getByOperationQuery = `
 SELECT t.id,
        t.resume_id,
        t.ordinal,
@@ -27,11 +29,10 @@ FROM public.resume_versions t
 WHERE t.operation_id = $1
 `
 
-func (r *PostgresRepository) GetByOperation(ctx context.Context, id uuid.UUID) (*domain.Version, error) {
 	source := r.client.Executor(ctx).QueryRow(ctx, getByOperationQuery, id)
 	m, err := scan(source)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("resumeversion.GetByOperation", err)
 	}
 
 	return toDomain(m)

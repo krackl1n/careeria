@@ -4,13 +4,13 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	"github.com/krackl1n/careeria/apperr"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 )
 
 func (r *PostgresReader) GetDiscoverable(ctx context.Context, id uuid.UUID) (view.Document, error) {
 	var result view.Document
-	err := r.transactions.Do(ctx, func(txCtx context.Context) error {
-		const query = `
+	const query = `
 SELECT p.id,
        p.created_at,
        p.display_name,
@@ -35,47 +35,49 @@ WHERE p.id = $1
     AND p.lifecycle = 'ACTIVE'
     AND p.visibility = 'RECRUITERS'
 `
-		source := r.client.Executor(txCtx).QueryRow(txCtx, query, id)
-		row, err := scanCard(source)
-		if err != nil {
-			return err
-		}
+	source := r.client.Executor(ctx).QueryRow(ctx, query, id)
+	row, err := scanCard(source)
+	if err != nil {
+		return view.Document{}, apperr.Wrap("candidateview.GetDiscoverable", err)
+	}
 
-		cards := []view.Card{toCard(row)}
-		if err := r.loadCardCollections(txCtx, cards); err != nil {
-			return err
-		}
+	cards := []view.Card{toCard(row)}
+	if err := r.loadCardCollections(ctx, cards); err != nil {
+		return view.Document{}, apperr.Wrap("candidateview.GetDiscoverable", err)
+	}
 
-		result.Card = cards[0]
-		experiences, err := r.experiences(txCtx, id)
-		if err != nil {
-			return err
-		}
+	result.Card = cards[0]
+	experiences, err := r.experiences(ctx, id)
+	if err != nil {
+		return view.Document{}, apperr.Wrap("candidateview.GetDiscoverable", err)
+	}
 
-		for _, item := range experiences {
-			result.Experiences = append(result.Experiences, view.Experience{
-				ID:          item.ID,
-				CandidateID: item.CandidateID,
-				Details:     item.Employment,
-				Revision:    item.Revision,
-			})
-		}
+	for _, item := range experiences {
+		result.Experiences = append(result.Experiences, view.Experience{
+			ID:          item.ID,
+			CandidateID: item.CandidateID,
+			Details:     item.Employment,
+			Version:     item.Version,
+			CreatedAt:   item.CreatedAt,
+			UpdatedAt:   item.UpdatedAt,
+		})
+	}
 
-		educations, err := r.educations(txCtx, id)
-		if err != nil {
-			return err
-		}
+	educations, err := r.educations(ctx, id)
+	if err != nil {
+		return view.Document{}, apperr.Wrap("candidateview.GetDiscoverable", err)
+	}
 
-		for _, item := range educations {
-			result.Educations = append(result.Educations, view.Education{
-				ID:          item.ID,
-				CandidateID: item.CandidateID,
-				Details:     item.Studies,
-				Revision:    item.Revision,
-			})
-		}
+	for _, item := range educations {
+		result.Educations = append(result.Educations, view.Education{
+			ID:          item.ID,
+			CandidateID: item.CandidateID,
+			Details:     item.Studies,
+			Version:     item.Version,
+			CreatedAt:   item.CreatedAt,
+			UpdatedAt:   item.UpdatedAt,
+		})
+	}
 
-		return nil
-	})
-	return result, err
+	return result, nil
 }

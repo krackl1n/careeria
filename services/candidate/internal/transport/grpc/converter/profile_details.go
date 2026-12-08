@@ -1,14 +1,14 @@
 package converter
 
 import (
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
 )
 
-func profileInput(d *pb.ProfileDetails) (profile.Presentation, error) {
+func profileInput(d *pb.ProfileDetailsInput) (profile.Presentation, error) {
 	if d == nil {
-		return profile.Presentation{}, domain.ErrInvalid
+		return profile.Presentation{}, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	return profile.Presentation{
@@ -21,7 +21,7 @@ func profileInput(d *pb.ProfileDetails) (profile.Presentation, error) {
 	}, nil
 }
 
-func linksInput(links []*pb.ProfileLink) []profile.Link {
+func linksInput(links []*pb.ProfileLinkInput) []profile.Link {
 	out := make([]profile.Link, 0, len(links))
 	for _, link := range links {
 		out = append(out, profile.Link{

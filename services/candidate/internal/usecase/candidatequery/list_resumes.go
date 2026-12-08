@@ -4,15 +4,17 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
 )
 
 func (s *Service) ListResumes(ctx context.Context, actor, candidate uuid.UUID, limit int, cursor *view.Cursor) (view.ResumePage, error) {
-	owner, err := s.readableProfile(ctx, actor, candidate)
+	owner, err := s.deps.Access.Readable(ctx, actor, candidate)
 	if err != nil {
-		return view.ResumePage{}, err
+		return view.ResumePage{}, apperr.Wrap("candidatequery.ListResumes", err)
 	}
 
 	if owner {
@@ -20,12 +22,12 @@ func (s *Service) ListResumes(ctx context.Context, actor, candidate uuid.UUID, l
 	}
 
 	if limit < 1 || limit > 100 {
-		return view.ResumePage{}, domain.ErrInvalid
+		return view.ResumePage{}, apperr.Wrap("candidatequery.ListResumes", domain.ErrInvalid)
 	}
 
 	raw, err := s.deps.Reader.ListResumes(ctx, candidate, false, 100, cursor)
 	if err != nil {
-		return view.ResumePage{}, err
+		return view.ResumePage{}, apperr.Wrap("candidatequery.ListResumes", err)
 	}
 
 	result := view.ResumePage{Resumes: []resume.Resume{}}
@@ -34,9 +36,9 @@ func (s *Service) ListResumes(ctx context.Context, actor, candidate uuid.UUID, l
 			continue
 		}
 
-		ok, err := s.check(ctx, actor, candidate, *item.ActiveVersionID, ViewResume)
+		ok, err := s.deps.Access.Check(ctx, actor, candidate, *item.ActiveVersionID, profile.ViewResume)
 		if err != nil {
-			return view.ResumePage{}, err
+			return view.ResumePage{}, apperr.Wrap("candidatequery.ListResumes", err)
 		}
 
 		if ok {

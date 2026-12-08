@@ -5,14 +5,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
 func (r *PostgresReader) ListResumes(ctx context.Context, candidateID uuid.UUID, owner bool, limit int, cursor *view.Cursor) (view.ResumePage, error) {
 	if err := pgutil.Page(limit, cursor); err != nil {
-		return view.ResumePage{}, err
+		return view.ResumePage{}, pgutil.Error("scan candidate data", err)
 	}
 
 	var beforeTime *time.Time
@@ -70,7 +70,7 @@ LIMIT $5
 			&item.CreatedAt,
 			&item.UpdatedAt,
 		); err != nil {
-			return view.ResumePage{}, err
+			return view.ResumePage{}, pgutil.Error("scan candidate data", err)
 		}
 
 		if len(result.Resumes) == limit {

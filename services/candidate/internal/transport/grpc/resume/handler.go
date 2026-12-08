@@ -3,23 +3,83 @@ package resume
 import (
 	"context"
 	"errors"
-	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/candidate/internal/file"
 
+	"github.com/google/uuid"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	file "github.com/krackl1n/careeria/services/candidate/internal/domain/resumefile"
+	upload "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeupload"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	application "github.com/krackl1n/careeria/services/candidate/internal/usecase/resume"
 )
 
 type Service interface {
-	CancelResumeUpload(ctx context.Context, in dto.CancelUpload) (*resumeversion.Version, error)
-	RenameResume(ctx context.Context, in dto.RenameResume) (dto.ResumeResult, error)
-	SetPrimaryResume(ctx context.Context, in dto.SetPrimaryResume) (dto.PrimaryResult, error)
-	DeleteResume(ctx context.Context, in dto.DeleteResume) (dto.DeleteResult, error)
-	ActivateResumeVersion(ctx context.Context, in dto.ActivateVersion) (dto.ResumeResult, error)
-	BeginResumeVersionUpload(ctx context.Context, in dto.BeginVersionUpload) (dto.UploadResult, error)
-	CompleteResumeUpload(ctx context.Context, in dto.CompleteUpload) (dto.UploadResult, error)
-	BeginResumeUpload(ctx context.Context, in dto.BeginResumeUpload) (dto.UploadResult, error)
+	CancelResumeUpload(ctx context.Context, actorID uuid.UUID, candidateID uuid.UUID, versionID uuid.UUID, expectedVersion int64) (*resumeversion.Version, error)
+	RenameResume(
+		ctx context.Context,
+		actorID uuid.UUID,
+		candidateID uuid.UUID,
+		expectedProfileVersion int64,
+		resumeID uuid.UUID,
+		expectedVersion int64,
+		title string,
+	) (application.ResumeResult, error)
+	SetPrimaryResume(
+		ctx context.Context,
+		actorID uuid.UUID,
+		candidateID uuid.UUID,
+		expectedProfileVersion int64,
+		resumeID *uuid.UUID,
+		expectedVersion int64,
+		expectedResumeVersion int64,
+		expectedDocumentVersion int64,
+	) (application.PrimaryResult, error)
+	DeleteResume(
+		ctx context.Context,
+		actorID uuid.UUID,
+		candidateID uuid.UUID,
+		expectedProfileVersion int64,
+		resumeID uuid.UUID,
+		expectedVersion int64,
+		expectedPreferenceVersion int64,
+	) (application.DeleteResult, error)
+	ActivateResumeVersion(
+		ctx context.Context,
+		actorID uuid.UUID,
+		candidateID uuid.UUID,
+		expectedProfileVersion int64,
+		resumeID uuid.UUID,
+		versionID uuid.UUID,
+		expectedVersion int64,
+		expectedDocumentVersion int64,
+	) (application.ResumeResult, error)
+	BeginResumeVersionUpload(
+		ctx context.Context,
+		actorID uuid.UUID,
+		candidateID uuid.UUID,
+		expectedProfileVersion int64,
+		resumeID uuid.UUID,
+		operationID uuid.UUID,
+		expectedVersion int64,
+		originalFilename string,
+	) (upload.Upload, error)
+	CompleteResumeUpload(
+		ctx context.Context,
+		actorID uuid.UUID,
+		candidateID uuid.UUID,
+		expectedProfileVersion int64,
+		versionID uuid.UUID,
+		expectedVersion int64,
+	) (upload.Upload, error)
+	BeginResumeUpload(
+		ctx context.Context,
+		actorID uuid.UUID,
+		candidateID uuid.UUID,
+		expectedProfileVersion int64,
+		operationID uuid.UUID,
+		title string,
+		language string,
+		originalFilename string,
+	) (upload.Upload, error)
 }
 
 type DownloadService interface {
@@ -37,5 +97,8 @@ func NewHandler(service Service, downloads DownloadService) (*Handler, error) {
 		return nil, errors.New("resume command and download services are required")
 	}
 
-	return &Handler{service: service, downloads: downloads}, nil
+	return &Handler{
+		service:   service,
+		downloads: downloads,
+	}, nil
 }

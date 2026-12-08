@@ -2,8 +2,8 @@ package converter
 
 import (
 	"github.com/google/uuid"
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	"github.com/krackl1n/careeria/apperr"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 )
 
 type PageScope struct {
@@ -23,7 +23,7 @@ type QueryInput struct {
 
 func pageInput(actor, resource uuid.UUID, kind string, size int32, token string) (QueryInput, error) {
 	if size < 0 || size > 100 {
-		return QueryInput{}, domain.ErrInvalid
+		return QueryInput{}, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	limit := int(size)
@@ -38,7 +38,7 @@ func pageInput(actor, resource uuid.UUID, kind string, size int32, token string)
 	}
 	cursor, ordinal, err := decodePageToken(token, scope)
 	if err != nil {
-		return QueryInput{}, err
+		return QueryInput{}, apperr.Wrap("converter.pageInput", err)
 	}
 
 	return QueryInput{

@@ -4,10 +4,12 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/experience"
 )
 
-const getQuery = `
+func (r *PostgresRepository) Get(ctx context.Context, id uuid.UUID) (*domain.Experience, error) {
+	const getQuery = `
 SELECT t.id,
        t.candidate_id,
        t.company_name,
@@ -23,11 +25,10 @@ FROM public.work_experiences t
 WHERE t.id = $1
 `
 
-func (r *PostgresRepository) Get(ctx context.Context, id uuid.UUID) (*domain.Experience, error) {
 	source := r.client.Executor(ctx).QueryRow(ctx, getQuery, id)
 	m, err := scan(source)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("experience.Get", err)
 	}
 
 	return toDomain(m)

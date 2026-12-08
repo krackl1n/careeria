@@ -3,12 +3,14 @@ package skillset
 import (
 	"context"
 
+	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-const updateQuery = `
+func (r *PostgresRepository) Update(ctx context.Context, entity *domain.SkillSet, expected int64) error {
+	const updateQuery = `
 WITH updated AS
     (UPDATE public.candidate_skill_sets
      SET VERSION = $2,
@@ -41,30 +43,39 @@ SELECT EXISTS
      FROM updated)
 `
 
-func (r *PostgresRepository) Update(ctx context.Context, entity *domain.SkillSet, expected int64) error {
 	if entity == nil || expected < 1 {
-		return errorsdomain.ErrInvalid
+		return apperr.Wrap("skillset.Update", errorsdomain.ErrInvalid)
 	}
 
 	s := (*entity)
 	if s.Version-1 != expected {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("skillset.Update", errorsdomain.ErrConflict)
 	}
 
-	args, err := values(s)
-	if err != nil {
-		return err
+	keys := make([]string, len(s.Skills))
+	names := make([]string, len(s.Skills))
+	levels := make([]string, len(s.Skills))
+	for i, skill := range s.Skills {
+		keys[i] = skill.Key
+		names[i] = skill.DisplayName
+		levels[i] = string(skill.SelfAssessedLevel)
 	}
 
-	args = append(args, expected)
 	var updated bool
-	err = r.client.Executor(ctx).QueryRow(ctx, updateQuery, args...).Scan(&updated)
+	err := r.client.Executor(ctx).QueryRow(ctx, updateQuery, s.CandidateID,
+		s.Version,
+		s.CreatedAt,
+		s.UpdatedAt,
+		keys,
+		names,
+		levels,
+		expected).Scan(&updated)
 	if err != nil {
 		return pgutil.Error("update skillset", err)
 	}
 
 	if !updated {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("skillset.Update", errorsdomain.ErrConflict)
 	}
 
 	return nil

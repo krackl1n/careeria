@@ -3680,3 +3680,1501 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = UpdatePreferencesResponseValidationError{}
+
+func (m *ProfileDetailsUpdate) Validate() error {
+	return m.validate(false)
+}
+
+func (m *ProfileDetailsUpdate) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ProfileDetailsUpdate) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(m.GetLinks()) > 10 {
+		err := ProfileDetailsUpdateValidationError{
+			field:  "Links",
+			reason: "value must contain no more than 10 item(s)",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	for idx, item := range m.GetLinks() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ProfileDetailsUpdateValidationError{
+						field:  fmt.Sprintf("Links[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ProfileDetailsUpdateValidationError{
+						field:  fmt.Sprintf("Links[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ProfileDetailsUpdateValidationError{
+					field:  fmt.Sprintf("Links[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if m.DisplayName != nil {
+
+		if l := utf8.RuneCountInString(m.GetDisplayName()); l < 1 || l > 200 {
+			err := ProfileDetailsUpdateValidationError{
+				field:  "DisplayName",
+				reason: "value length must be between 1 and 200 runes, inclusive",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.Headline != nil {
+
+		if l := utf8.RuneCountInString(m.GetHeadline()); l < 0 || l > 300 {
+			err := ProfileDetailsUpdateValidationError{
+				field:  "Headline",
+				reason: "value length must be between 0 and 300 runes, inclusive",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.About != nil {
+
+		if l := utf8.RuneCountInString(m.GetAbout()); l < 0 || l > 10000 {
+			err := ProfileDetailsUpdateValidationError{
+				field:  "About",
+				reason: "value length must be between 0 and 10000 runes, inclusive",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.Location != nil {
+
+		if l := utf8.RuneCountInString(m.GetLocation()); l < 0 || l > 300 {
+			err := ProfileDetailsUpdateValidationError{
+				field:  "Location",
+				reason: "value length must be between 0 and 300 runes, inclusive",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.Timezone != nil {
+
+		if l := utf8.RuneCountInString(m.GetTimezone()); l < 0 || l > 100 {
+			err := ProfileDetailsUpdateValidationError{
+				field:  "Timezone",
+				reason: "value length must be between 0 and 100 runes, inclusive",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ProfileDetailsUpdateMultiError(errors)
+	}
+
+	return nil
+}
+
+type ProfileDetailsUpdateMultiError []error
+
+func (m ProfileDetailsUpdateMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m ProfileDetailsUpdateMultiError) AllErrors() []error { return m }
+
+type ProfileDetailsUpdateValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e ProfileDetailsUpdateValidationError) Field() string { return e.field }
+
+func (e ProfileDetailsUpdateValidationError) Reason() string { return e.reason }
+
+func (e ProfileDetailsUpdateValidationError) Cause() error { return e.cause }
+
+func (e ProfileDetailsUpdateValidationError) Key() bool { return e.key }
+
+func (e ProfileDetailsUpdateValidationError) ErrorName() string {
+	return "ProfileDetailsUpdateValidationError"
+}
+
+func (e ProfileDetailsUpdateValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sProfileDetailsUpdate.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ProfileDetailsUpdateValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ProfileDetailsUpdateValidationError{}
+
+func (m *ProfileLinkInput) Validate() error {
+	return m.validate(false)
+}
+
+func (m *ProfileLinkInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ProfileLinkInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if l := utf8.RuneCountInString(m.GetLabel()); l < 1 || l > 100 {
+		err := ProfileLinkInputValidationError{
+			field:  "Label",
+			reason: "value length must be between 1 and 100 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetUrl()) > 2048 {
+		err := ProfileLinkInputValidationError{
+			field:  "Url",
+			reason: "value length must be at most 2048 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if uri, err := url.Parse(m.GetUrl()); err != nil {
+		err = ProfileLinkInputValidationError{
+			field:  "Url",
+			reason: "value must be a valid URI",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	} else if !uri.IsAbs() {
+		err := ProfileLinkInputValidationError{
+			field:  "Url",
+			reason: "value must be absolute",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return ProfileLinkInputMultiError(errors)
+	}
+
+	return nil
+}
+
+type ProfileLinkInputMultiError []error
+
+func (m ProfileLinkInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m ProfileLinkInputMultiError) AllErrors() []error { return m }
+
+type ProfileLinkInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e ProfileLinkInputValidationError) Field() string { return e.field }
+
+func (e ProfileLinkInputValidationError) Reason() string { return e.reason }
+
+func (e ProfileLinkInputValidationError) Cause() error { return e.cause }
+
+func (e ProfileLinkInputValidationError) Key() bool { return e.key }
+
+func (e ProfileLinkInputValidationError) ErrorName() string { return "ProfileLinkInputValidationError" }
+
+func (e ProfileLinkInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sProfileLinkInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ProfileLinkInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ProfileLinkInputValidationError{}
+
+func (m *ProfileDetailsInput) Validate() error {
+	return m.validate(false)
+}
+
+func (m *ProfileDetailsInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ProfileDetailsInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if l := utf8.RuneCountInString(m.GetDisplayName()); l < 1 || l > 200 {
+		err := ProfileDetailsInputValidationError{
+			field:  "DisplayName",
+			reason: "value length must be between 1 and 200 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetHeadline()); l < 0 || l > 300 {
+		err := ProfileDetailsInputValidationError{
+			field:  "Headline",
+			reason: "value length must be between 0 and 300 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetAbout()); l < 0 || l > 10000 {
+		err := ProfileDetailsInputValidationError{
+			field:  "About",
+			reason: "value length must be between 0 and 10000 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetLocation()); l < 0 || l > 300 {
+		err := ProfileDetailsInputValidationError{
+			field:  "Location",
+			reason: "value length must be between 0 and 300 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetTimezone()); l < 0 || l > 100 {
+		err := ProfileDetailsInputValidationError{
+			field:  "Timezone",
+			reason: "value length must be between 0 and 100 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(m.GetLinks()) > 10 {
+		err := ProfileDetailsInputValidationError{
+			field:  "Links",
+			reason: "value must contain no more than 10 item(s)",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	for idx, item := range m.GetLinks() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, ProfileDetailsInputValidationError{
+						field:  fmt.Sprintf("Links[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, ProfileDetailsInputValidationError{
+						field:  fmt.Sprintf("Links[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return ProfileDetailsInputValidationError{
+					field:  fmt.Sprintf("Links[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ProfileDetailsInputMultiError(errors)
+	}
+
+	return nil
+}
+
+type ProfileDetailsInputMultiError []error
+
+func (m ProfileDetailsInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m ProfileDetailsInputMultiError) AllErrors() []error { return m }
+
+type ProfileDetailsInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e ProfileDetailsInputValidationError) Field() string { return e.field }
+
+func (e ProfileDetailsInputValidationError) Reason() string { return e.reason }
+
+func (e ProfileDetailsInputValidationError) Cause() error { return e.cause }
+
+func (e ProfileDetailsInputValidationError) Key() bool { return e.key }
+
+func (e ProfileDetailsInputValidationError) ErrorName() string {
+	return "ProfileDetailsInputValidationError"
+}
+
+func (e ProfileDetailsInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sProfileDetailsInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ProfileDetailsInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ProfileDetailsInputValidationError{}
+
+func (m *ExperienceDetailsInput) Validate() error {
+	return m.validate(false)
+}
+
+func (m *ExperienceDetailsInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ExperienceDetailsInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if l := utf8.RuneCountInString(m.GetCompanyName()); l < 1 || l > 300 {
+		err := ExperienceDetailsInputValidationError{
+			field:  "CompanyName",
+			reason: "value length must be between 1 and 300 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetTitle()); l < 1 || l > 300 {
+		err := ExperienceDetailsInputValidationError{
+			field:  "Title",
+			reason: "value length must be between 1 and 300 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetDescription()); l < 0 || l > 10000 {
+		err := ExperienceDetailsInputValidationError{
+			field:  "Description",
+			reason: "value length must be between 0 and 10000 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if m.GetStartedOn() == nil {
+		err := ExperienceDetailsInputValidationError{
+			field:  "StartedOn",
+			reason: "value is required",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if all {
+		switch v := interface{}(m.GetStartedOn()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ExperienceDetailsInputValidationError{
+					field:  "StartedOn",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ExperienceDetailsInputValidationError{
+					field:  "StartedOn",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetStartedOn()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ExperienceDetailsInputValidationError{
+				field:  "StartedOn",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetEndedOn()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ExperienceDetailsInputValidationError{
+					field:  "EndedOn",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ExperienceDetailsInputValidationError{
+					field:  "EndedOn",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetEndedOn()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ExperienceDetailsInputValidationError{
+				field:  "EndedOn",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if m.CompanyId != nil {
+
+		if err := m._validateUuid(m.GetCompanyId()); err != nil {
+			err = ExperienceDetailsInputValidationError{
+				field:  "CompanyId",
+				reason: "value must be a valid UUID",
+				cause:  err,
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return ExperienceDetailsInputMultiError(errors)
+	}
+
+	return nil
+}
+
+func (m *ExperienceDetailsInput) _validateUuid(uuid string) error {
+	if matched := _candidate_profile_service_uuidPattern.MatchString(uuid); !matched {
+		return errors.New("invalid uuid format")
+	}
+
+	return nil
+}
+
+type ExperienceDetailsInputMultiError []error
+
+func (m ExperienceDetailsInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m ExperienceDetailsInputMultiError) AllErrors() []error { return m }
+
+type ExperienceDetailsInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e ExperienceDetailsInputValidationError) Field() string { return e.field }
+
+func (e ExperienceDetailsInputValidationError) Reason() string { return e.reason }
+
+func (e ExperienceDetailsInputValidationError) Cause() error { return e.cause }
+
+func (e ExperienceDetailsInputValidationError) Key() bool { return e.key }
+
+func (e ExperienceDetailsInputValidationError) ErrorName() string {
+	return "ExperienceDetailsInputValidationError"
+}
+
+func (e ExperienceDetailsInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sExperienceDetailsInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ExperienceDetailsInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ExperienceDetailsInputValidationError{}
+
+func (m *EducationDetailsInput) Validate() error {
+	return m.validate(false)
+}
+
+func (m *EducationDetailsInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *EducationDetailsInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if l := utf8.RuneCountInString(m.GetInstitution()); l < 1 || l > 300 {
+		err := EducationDetailsInputValidationError{
+			field:  "Institution",
+			reason: "value length must be between 1 and 300 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetProgram()); l < 0 || l > 300 {
+		err := EducationDetailsInputValidationError{
+			field:  "Program",
+			reason: "value length must be between 0 and 300 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetDegree()); l < 0 || l > 200 {
+		err := EducationDetailsInputValidationError{
+			field:  "Degree",
+			reason: "value length must be between 0 and 200 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetFieldOfStudy()); l < 0 || l > 300 {
+		err := EducationDetailsInputValidationError{
+			field:  "FieldOfStudy",
+			reason: "value length must be between 0 and 300 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if all {
+		switch v := interface{}(m.GetStartedOn()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, EducationDetailsInputValidationError{
+					field:  "StartedOn",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, EducationDetailsInputValidationError{
+					field:  "StartedOn",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetStartedOn()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return EducationDetailsInputValidationError{
+				field:  "StartedOn",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetEndedOn()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, EducationDetailsInputValidationError{
+					field:  "EndedOn",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, EducationDetailsInputValidationError{
+					field:  "EndedOn",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetEndedOn()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return EducationDetailsInputValidationError{
+				field:  "EndedOn",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return EducationDetailsInputMultiError(errors)
+	}
+
+	return nil
+}
+
+type EducationDetailsInputMultiError []error
+
+func (m EducationDetailsInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m EducationDetailsInputMultiError) AllErrors() []error { return m }
+
+type EducationDetailsInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e EducationDetailsInputValidationError) Field() string { return e.field }
+
+func (e EducationDetailsInputValidationError) Reason() string { return e.reason }
+
+func (e EducationDetailsInputValidationError) Cause() error { return e.cause }
+
+func (e EducationDetailsInputValidationError) Key() bool { return e.key }
+
+func (e EducationDetailsInputValidationError) ErrorName() string {
+	return "EducationDetailsInputValidationError"
+}
+
+func (e EducationDetailsInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sEducationDetailsInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = EducationDetailsInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = EducationDetailsInputValidationError{}
+
+func (m *CandidateSkillInput) Validate() error {
+	return m.validate(false)
+}
+
+func (m *CandidateSkillInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CandidateSkillInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if l := utf8.RuneCountInString(m.GetSkillKey()); l < 1 || l > 100 {
+		err := CandidateSkillInputValidationError{
+			field:  "SkillKey",
+			reason: "value length must be between 1 and 100 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetDisplayName()); l < 1 || l > 200 {
+		err := CandidateSkillInputValidationError{
+			field:  "DisplayName",
+			reason: "value length must be between 1 and 200 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := SkillLevel_name[int32(m.GetSelfAssessedLevel())]; !ok {
+		err := CandidateSkillInputValidationError{
+			field:  "SelfAssessedLevel",
+			reason: "value must be one of the defined enum values",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return CandidateSkillInputMultiError(errors)
+	}
+
+	return nil
+}
+
+type CandidateSkillInputMultiError []error
+
+func (m CandidateSkillInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m CandidateSkillInputMultiError) AllErrors() []error { return m }
+
+type CandidateSkillInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e CandidateSkillInputValidationError) Field() string { return e.field }
+
+func (e CandidateSkillInputValidationError) Reason() string { return e.reason }
+
+func (e CandidateSkillInputValidationError) Cause() error { return e.cause }
+
+func (e CandidateSkillInputValidationError) Key() bool { return e.key }
+
+func (e CandidateSkillInputValidationError) ErrorName() string {
+	return "CandidateSkillInputValidationError"
+}
+
+func (e CandidateSkillInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCandidateSkillInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CandidateSkillInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CandidateSkillInputValidationError{}
+
+func (m *CompensationExpectationInput) Validate() error {
+	return m.validate(false)
+}
+
+func (m *CompensationExpectationInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CompensationExpectationInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if _, ok := CompensationPeriod_name[int32(m.GetPeriod())]; !ok {
+		err := CompensationExpectationInputValidationError{
+			field:  "Period",
+			reason: "value must be one of the defined enum values",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if m.Minimum != nil {
+
+		if !_CompensationExpectationInput_Minimum_Pattern.MatchString(m.GetMinimum()) {
+			err := CompensationExpectationInputValidationError{
+				field:  "Minimum",
+				reason: "value does not match regex pattern \"^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$\"",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.Maximum != nil {
+
+		if !_CompensationExpectationInput_Maximum_Pattern.MatchString(m.GetMaximum()) {
+			err := CompensationExpectationInputValidationError{
+				field:  "Maximum",
+				reason: "value does not match regex pattern \"^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$\"",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.Currency != nil {
+
+		if !_CompensationExpectationInput_Currency_Pattern.MatchString(m.GetCurrency()) {
+			err := CompensationExpectationInputValidationError{
+				field:  "Currency",
+				reason: "value does not match regex pattern \"^[A-Z]{3}$\"",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if len(errors) > 0 {
+		return CompensationExpectationInputMultiError(errors)
+	}
+
+	return nil
+}
+
+type CompensationExpectationInputMultiError []error
+
+func (m CompensationExpectationInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m CompensationExpectationInputMultiError) AllErrors() []error { return m }
+
+type CompensationExpectationInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e CompensationExpectationInputValidationError) Field() string { return e.field }
+
+func (e CompensationExpectationInputValidationError) Reason() string { return e.reason }
+
+func (e CompensationExpectationInputValidationError) Cause() error { return e.cause }
+
+func (e CompensationExpectationInputValidationError) Key() bool { return e.key }
+
+func (e CompensationExpectationInputValidationError) ErrorName() string {
+	return "CompensationExpectationInputValidationError"
+}
+
+func (e CompensationExpectationInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCompensationExpectationInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CompensationExpectationInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CompensationExpectationInputValidationError{}
+
+var _CompensationExpectationInput_Minimum_Pattern = regexp.MustCompile("^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$")
+
+var _CompensationExpectationInput_Maximum_Pattern = regexp.MustCompile("^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$")
+
+var _CompensationExpectationInput_Currency_Pattern = regexp.MustCompile("^[A-Z]{3}$")
+
+func (m *CareerPreferenceDetailsInput) Validate() error {
+	return m.validate(false)
+}
+
+func (m *CareerPreferenceDetailsInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CareerPreferenceDetailsInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(m.GetDesiredRoles()) > 20 {
+		err := CareerPreferenceDetailsInputValidationError{
+			field:  "DesiredRoles",
+			reason: "value must contain no more than 20 item(s)",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	for idx, item := range m.GetDesiredRoles() {
+		_, _ = idx, item
+
+		if l := utf8.RuneCountInString(item); l < 1 || l > 200 {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("DesiredRoles[%v]", idx),
+				reason: "value length must be between 1 and 200 runes, inclusive",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if len(m.GetSeniorityLevels()) > 20 {
+		err := CareerPreferenceDetailsInputValidationError{
+			field:  "SeniorityLevels",
+			reason: "value must contain no more than 20 item(s)",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	_CareerPreferenceDetailsInput_SeniorityLevels_Unique := make(map[SeniorityLevel]struct{}, len(m.GetSeniorityLevels()))
+
+	for idx, item := range m.GetSeniorityLevels() {
+		_, _ = idx, item
+
+		if _, exists := _CareerPreferenceDetailsInput_SeniorityLevels_Unique[item]; exists {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("SeniorityLevels[%v]", idx),
+				reason: "repeated value must contain unique items",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		} else {
+			_CareerPreferenceDetailsInput_SeniorityLevels_Unique[item] = struct{}{}
+		}
+
+		if _, ok := _CareerPreferenceDetailsInput_SeniorityLevels_NotInLookup[item]; ok {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("SeniorityLevels[%v]", idx),
+				reason: "value must not be in list [0]",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+		if _, ok := SeniorityLevel_name[int32(item)]; !ok {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("SeniorityLevels[%v]", idx),
+				reason: "value must be one of the defined enum values",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if len(m.GetEmploymentTypes()) > 20 {
+		err := CareerPreferenceDetailsInputValidationError{
+			field:  "EmploymentTypes",
+			reason: "value must contain no more than 20 item(s)",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	_CareerPreferenceDetailsInput_EmploymentTypes_Unique := make(map[EmploymentType]struct{}, len(m.GetEmploymentTypes()))
+
+	for idx, item := range m.GetEmploymentTypes() {
+		_, _ = idx, item
+
+		if _, exists := _CareerPreferenceDetailsInput_EmploymentTypes_Unique[item]; exists {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("EmploymentTypes[%v]", idx),
+				reason: "repeated value must contain unique items",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		} else {
+			_CareerPreferenceDetailsInput_EmploymentTypes_Unique[item] = struct{}{}
+		}
+
+		if _, ok := _CareerPreferenceDetailsInput_EmploymentTypes_NotInLookup[item]; ok {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("EmploymentTypes[%v]", idx),
+				reason: "value must not be in list [0]",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+		if _, ok := EmploymentType_name[int32(item)]; !ok {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("EmploymentTypes[%v]", idx),
+				reason: "value must be one of the defined enum values",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if len(m.GetWorkFormats()) > 20 {
+		err := CareerPreferenceDetailsInputValidationError{
+			field:  "WorkFormats",
+			reason: "value must contain no more than 20 item(s)",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	_CareerPreferenceDetailsInput_WorkFormats_Unique := make(map[WorkFormat]struct{}, len(m.GetWorkFormats()))
+
+	for idx, item := range m.GetWorkFormats() {
+		_, _ = idx, item
+
+		if _, exists := _CareerPreferenceDetailsInput_WorkFormats_Unique[item]; exists {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("WorkFormats[%v]", idx),
+				reason: "repeated value must contain unique items",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		} else {
+			_CareerPreferenceDetailsInput_WorkFormats_Unique[item] = struct{}{}
+		}
+
+		if _, ok := _CareerPreferenceDetailsInput_WorkFormats_NotInLookup[item]; ok {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("WorkFormats[%v]", idx),
+				reason: "value must not be in list [0]",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+		if _, ok := WorkFormat_name[int32(item)]; !ok {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("WorkFormats[%v]", idx),
+				reason: "value must be one of the defined enum values",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if len(m.GetPreferredLocations()) > 20 {
+		err := CareerPreferenceDetailsInputValidationError{
+			field:  "PreferredLocations",
+			reason: "value must contain no more than 20 item(s)",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	for idx, item := range m.GetPreferredLocations() {
+		_, _ = idx, item
+
+		if l := utf8.RuneCountInString(item); l < 1 || l > 200 {
+			err := CareerPreferenceDetailsInputValidationError{
+				field:  fmt.Sprintf("PreferredLocations[%v]", idx),
+				reason: "value length must be between 1 and 200 runes, inclusive",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if all {
+		switch v := interface{}(m.GetCompensation()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, CareerPreferenceDetailsInputValidationError{
+					field:  "Compensation",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, CareerPreferenceDetailsInputValidationError{
+					field:  "Compensation",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCompensation()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return CareerPreferenceDetailsInputValidationError{
+				field:  "Compensation",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if m.WillingToRelocate != nil {
+
+	}
+
+	if len(errors) > 0 {
+		return CareerPreferenceDetailsInputMultiError(errors)
+	}
+
+	return nil
+}
+
+type CareerPreferenceDetailsInputMultiError []error
+
+func (m CareerPreferenceDetailsInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m CareerPreferenceDetailsInputMultiError) AllErrors() []error { return m }
+
+type CareerPreferenceDetailsInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e CareerPreferenceDetailsInputValidationError) Field() string { return e.field }
+
+func (e CareerPreferenceDetailsInputValidationError) Reason() string { return e.reason }
+
+func (e CareerPreferenceDetailsInputValidationError) Cause() error { return e.cause }
+
+func (e CareerPreferenceDetailsInputValidationError) Key() bool { return e.key }
+
+func (e CareerPreferenceDetailsInputValidationError) ErrorName() string {
+	return "CareerPreferenceDetailsInputValidationError"
+}
+
+func (e CareerPreferenceDetailsInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCareerPreferenceDetailsInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CareerPreferenceDetailsInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CareerPreferenceDetailsInputValidationError{}
+
+var _CareerPreferenceDetailsInput_SeniorityLevels_NotInLookup = map[SeniorityLevel]struct{}{
+	0: {},
+}
+
+var _CareerPreferenceDetailsInput_EmploymentTypes_NotInLookup = map[EmploymentType]struct{}{
+	0: {},
+}
+
+var _CareerPreferenceDetailsInput_WorkFormats_NotInLookup = map[WorkFormat]struct{}{
+	0: {},
+}

@@ -2,13 +2,14 @@ package vacancy
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/google/uuid"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
+	"github.com/krackl1n/careeria/services/vacancy/internal/repository/pgutil"
 )
 
-const getQuery = `
+func (r *PostgresRepository) Get(ctx context.Context, id uuid.UUID) (*domain.Vacancy, error) {
+	const getQuery = `
 SELECT v.id,
        v.company_id,
        v.author_id,
@@ -45,11 +46,10 @@ FROM public.vacancies v
 WHERE v.id = $1
 `
 
-func (r *PostgresRepository) Get(ctx context.Context, id uuid.UUID) (*domain.Vacancy, error) {
 	source := r.client.Executor(ctx).QueryRow(ctx, getQuery, id)
 	m, err := scan(source)
 	if err != nil {
-		return nil, fmt.Errorf("read vacancy: %w", err)
+		return nil, pgutil.Error("read vacancy", err)
 	}
 
 	return toDomain(m), nil

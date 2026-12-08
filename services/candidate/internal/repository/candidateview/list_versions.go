@@ -5,15 +5,16 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
 func (r *PostgresReader) ListVersions(ctx context.Context, resumeID uuid.UUID, limit int, beforeOrdinal *int32) (view.VersionPage, error) {
 	if limit < 1 || limit > 100 || (beforeOrdinal != nil && *beforeOrdinal < 1) {
-		return view.VersionPage{}, domain.ErrInvalid
+		return view.VersionPage{}, apperr.Wrap("candidateview.ListVersions", domain.ErrInvalid)
 	}
 
 	const query = `
@@ -68,7 +69,7 @@ LIMIT $3
 			&item.CreatedAt,
 			&item.UpdatedAt,
 		); err != nil {
-			return view.VersionPage{}, err
+			return view.VersionPage{}, pgutil.Error("scan candidate data", err)
 		}
 
 		if len(result.Versions) == limit {

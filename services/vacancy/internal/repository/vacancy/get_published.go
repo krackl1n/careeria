@@ -2,13 +2,14 @@ package vacancy
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/google/uuid"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
+	"github.com/krackl1n/careeria/services/vacancy/internal/repository/pgutil"
 )
 
-const getpublishedQuery = `
+func (r *PostgresRepository) GetPublished(ctx context.Context, id uuid.UUID) (*domain.Vacancy, error) {
+	const getpublishedQuery = `
 SELECT v.id,
        v.company_id,
        v.author_id,
@@ -46,11 +47,10 @@ WHERE v.id = $1
     AND v.status = 'PUBLISHED'
 `
 
-func (r *PostgresRepository) GetPublished(ctx context.Context, id uuid.UUID) (*domain.Vacancy, error) {
 	source := r.client.Executor(ctx).QueryRow(ctx, getpublishedQuery, id)
 	m, err := scan(source)
 	if err != nil {
-		return nil, fmt.Errorf("read vacancy: %w", err)
+		return nil, pgutil.Error("read vacancy", err)
 	}
 
 	return toDomain(m), nil

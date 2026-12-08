@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/experience"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
@@ -52,12 +53,12 @@ ORDER BY started_on DESC NULLS LAST,
 			&item.CreatedAt,
 			&item.UpdatedAt,
 		); err != nil {
-			return nil, err
+			return nil, pgutil.Error("scan candidate data", err)
 		}
 
-		item.Employment.StartedOn = *pgutil.DomainDate(started)
-		item.Employment.EndedOn = pgutil.DomainDate(ended)
-		item.Employment.CompanyID = pgutil.UUID(companyID)
+		item.Employment.StartedOn = postgres.DateValue(started)
+		item.Employment.EndedOn = postgres.DateValue(ended)
+		item.Employment.CompanyID = postgres.UUIDValue(companyID)
 		result = append(result, item)
 	}
 

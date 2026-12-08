@@ -1,6 +1,7 @@
 package value
 
 import (
+	"fmt"
 	"math"
 	"strings"
 	"time"
@@ -9,45 +10,17 @@ import (
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 )
 
-type Revision struct {
-	Version   int64
-	CreatedAt time.Time
-	UpdatedAt time.Time
-}
-
-func (r Revision) Validate() error {
-	if r.Version < 1 || r.CreatedAt.IsZero() || r.UpdatedAt.Before(r.CreatedAt) {
-		return domain.ErrInvalid
+func CheckChange(version int64, updated, now time.Time) error {
+	if version < 1 || version == math.MaxInt64 || now.IsZero() || now.Before(updated) {
+		return fmt.Errorf("%w: invalid revision or modification time", domain.ErrInvalid)
 	}
-
 	return nil
-}
-
-func (r Revision) CheckChange(now time.Time) error {
-	if r.Version == math.MaxInt64 || now.IsZero() || now.Before(r.UpdatedAt) {
-		return domain.ErrInvalid
-	}
-
-	return nil
-}
-
-func (r *Revision) Advance(now time.Time) {
-	r.Version++
-	r.UpdatedAt = now.UTC()
-}
-
-func NewRevision(now time.Time) Revision {
-	return Revision{
-		Version:   1,
-		CreatedAt: now.UTC(),
-		UpdatedAt: now.UTC(),
-	}
 }
 
 func IDs(ids ...uuid.UUID) error {
 	for _, id := range ids {
 		if id == uuid.Nil {
-			return domain.ErrInvalid
+			return fmt.Errorf("%w: identifier must be nonzero", domain.ErrInvalid)
 		}
 	}
 
@@ -56,46 +29,23 @@ func IDs(ids ...uuid.UUID) error {
 
 func Text(s string, max int) bool { return strings.TrimSpace(s) != "" && len([]rune(s)) <= max }
 
-func Clone[T any](p *T) *T {
-	if p == nil {
-		return nil
+func ValidateDate(d time.Time) error {
+	if d.IsZero() || d.Year() < 1 || d.Year() > 9999 {
+		return fmt.Errorf("%w: a valid date is required", domain.ErrInvalid)
 	}
-
-	v := *p
-	return &v
-}
-
-type Date struct {
-	Year  int
-	Month time.Month
-	Day   int
-}
-
-func (d Date) Validate() error {
-	t := time.Date(d.Year, d.Month, d.Day, 0, 0, 0, 0, time.UTC)
-	if d.Year < 1 || d.Year > 9999 || t.Year() != d.Year || t.Month() != d.Month || t.Day() != d.Day {
-		return domain.ErrInvalid
-	}
-
 	return nil
 }
 
-func (d Date) Before(other Date) bool {
-	return time.Date(d.Year, d.Month, d.Day, 0, 0, 0, 0, time.UTC).Before(time.Date(other.Year, other.Month, other.Day, 0, 0, 0, 0, time.UTC))
-}
-
-func Dates(start, end *Date) error {
-	for _, d := range []*Date{start, end} {
-		if d != nil {
-			if err := d.Validate(); err != nil {
+func Dates(start, end time.Time) error {
+	for _, date := range []time.Time{start, end} {
+		if !date.IsZero() {
+			if err := ValidateDate(date); err != nil {
 				return err
 			}
 		}
 	}
-
-	if start != nil && end != nil && end.Before(*start) {
-		return domain.ErrInvalid
+	if !start.IsZero() && !end.IsZero() && end.Before(start) {
+		return fmt.Errorf("%w: end date precedes start date", domain.ErrInvalid)
 	}
-
 	return nil
 }

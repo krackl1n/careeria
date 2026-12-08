@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
@@ -41,7 +41,7 @@ ORDER BY candidate_id,
 		var link profile.Link
 		if err := rows.Scan(&id, &link.Label, &link.URL); err != nil {
 			rows.Close()
-			return err
+			return pgutil.Error("read candidate collections", err)
 		}
 
 		i := positions[id]
@@ -79,7 +79,7 @@ ORDER BY candidate_id,
 			&skill.DisplayName,
 			&skill.SelfAssessedLevel,
 		); err != nil {
-			return err
+			return pgutil.Error("read candidate collections", err)
 		}
 
 		i := positions[id]

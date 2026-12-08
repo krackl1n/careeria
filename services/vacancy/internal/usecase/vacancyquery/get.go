@@ -5,18 +5,18 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/dto"
 )
 
-func (s *Service) Get(ctx context.Context, id uuid.UUID, view dto.View) (*domain.Vacancy, error) {
-	if id == uuid.Nil || (view != dto.ViewPublic && view != dto.ViewCompany) {
-		return nil, ErrInvalidInput
+func (s *Service) Get(ctx context.Context, id uuid.UUID, view View) (*domain.Vacancy, error) {
+	if id == uuid.Nil || (view != ViewPublic && view != ViewCompany) {
+		return nil, apperr.Wrap("vacancyquery.Get", ErrInvalidInput)
 	}
 
 	var entity *domain.Vacancy
 	var err error
-	if view == dto.ViewCompany {
+	if view == ViewCompany {
 		entity, err = s.repository.Get(ctx, id)
 	} else {
 		entity, err = s.repository.GetPublished(ctx, id)

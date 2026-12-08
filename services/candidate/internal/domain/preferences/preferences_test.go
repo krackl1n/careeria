@@ -10,15 +10,21 @@ import (
 func TestCompensationPresenceAndRange(t *testing.T) {
 	now := time.Now()
 	a, _ := New(uuid.New(), now)
-	zero := Amount(0)
-	max := Amount(100)
-	if err := a.ReviseCareerPlan(CareerPlan{Compensation: Compensation{Minimum: &zero}}, now); err == nil {
+	zero := Amount{
+		MinorUnits: 0,
+		Specified:  true,
+	}
+	max := Amount{
+		MinorUnits: 100,
+		Specified:  true,
+	}
+	if err := a.ReviseCareerPlan(CareerPlan{Compensation: Compensation{Minimum: zero}}, now); err == nil {
 		t.Fatal("accepted missing currency")
 	}
 
 	if err := a.ReviseCareerPlan(CareerPlan{Compensation: Compensation{
-		Minimum:  &max,
-		Maximum:  &zero,
+		Minimum:  max,
+		Maximum:  zero,
 		Currency: "USD",
 		Period:   "MONTH",
 	}}, now); err == nil {
@@ -26,7 +32,7 @@ func TestCompensationPresenceAndRange(t *testing.T) {
 	}
 
 	if err := a.ReviseCareerPlan(CareerPlan{Compensation: Compensation{
-		Minimum:  &zero,
+		Minimum:  zero,
 		Currency: "USD",
 		Period:   "MONTH",
 	}}, now); err != nil {
@@ -34,7 +40,7 @@ func TestCompensationPresenceAndRange(t *testing.T) {
 	}
 
 	s := (*a)
-	if s.CareerPlan.Compensation.Minimum == nil || *s.CareerPlan.Compensation.Minimum != 0 {
+	if !s.CareerPlan.Compensation.Minimum.Specified || s.CareerPlan.Compensation.Minimum.MinorUnits != 0 {
 		t.Fatal("zero confused with absence")
 	}
 }
@@ -46,13 +52,16 @@ func TestCareerChangesPreserveIndependentPreferences(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := a.SetCareerGoals([]string{"Engineer"}, []string{SenioritySenior}, now); err != nil {
+	if err := a.SetCareerGoals([]string{"Engineer"}, []SeniorityLevel{SenioritySenior}, now); err != nil {
 		t.Fatal(err)
 	}
 
-	minimum := Amount(150000)
+	minimum := Amount{
+		MinorUnits: 150000,
+		Specified:  true,
+	}
 	if err := a.SetCompensation(Compensation{
-		Minimum:  &minimum,
+		Minimum:  minimum,
 		Currency: "USD",
 		Period:   SalaryPerYear,
 	}, now); err != nil {
@@ -72,12 +81,12 @@ func TestCareerChangesPreserveIndependentPreferences(t *testing.T) {
 		t.Fatal("rejected career goals changed revision")
 	}
 
-	if err := a.SetWorkingConditions([]string{EmploymentFullTime}, []string{WorkRemote}, []string{"Moscow"}, nil, now); err != nil {
+	if err := a.SetWorkingConditions([]EmploymentType{EmploymentFullTime}, []WorkFormat{WorkRemote}, []string{"Moscow"}, RelocationUnspecified, now); err != nil {
 		t.Fatal(err)
 	}
 
-	minimum = 0
-	if *a.CareerPlan.Compensation.Minimum != 150000 {
+	minimum.MinorUnits = 0
+	if a.CareerPlan.Compensation.Minimum.MinorUnits != 150000 {
 		t.Fatal("compensation aliases the caller's value")
 	}
 }

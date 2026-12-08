@@ -2,46 +2,49 @@ package converter
 
 import (
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
-	"github.com/krackl1n/careeria/services/vacancy/internal/dto"
+	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func ToUpdateDetailsInput(req *pb.UpdateVacancyDetailsRequest) (uuid.UUID, dto.DetailsPatch, error) {
+func ToUpdateDetailsInput(req *pb.UpdateVacancyDetailsRequest) (uuid.UUID, []domain.DescriptionField, domain.JobDescription, error) {
 	id, err := uuid.Parse(req.VacancyId)
 	if err != nil {
-		return uuid.Nil, dto.DetailsPatch{}, status.Error(codes.InvalidArgument, "invalid vacancy id")
+		return uuid.Nil, nil, domain.JobDescription{}, status.Error(codes.InvalidArgument, "invalid vacancy id")
 	}
 
-	var patch dto.DetailsPatch
-	for _, path := range req.UpdateMask.Paths {
+	var values domain.JobDescription
+	fields := make([]domain.DescriptionField, len(req.UpdateMask.Paths))
+	for i, path := range req.UpdateMask.Paths {
+		fields[i] = domain.DescriptionField(path)
 		switch path {
 		case "title":
-			patch.Title.Set, patch.Title.Value = true, req.GetTitle()
+			values.Title = req.GetTitle()
 		case "description":
-			patch.Description.Set, patch.Description.Value = true, req.GetDescription()
+			values.Description = req.GetDescription()
 		case "work_format":
-			patch.WorkFormat.Set = true
-			patch.WorkFormat.Value, err = workFormat(req.GetWorkFormat())
+
+			values.WorkFormat, err = workFormat(req.GetWorkFormat())
 		case "location":
-			patch.Location.Set, patch.Location.Value = true, req.Location
+			values.Location = req.Location
 		case "required_experience":
-			patch.RequiredExperience.Set, patch.RequiredExperience.Value = true, req.RequiredExperience
+			values.RequiredExperience = req.RequiredExperience
 		case "employment_type":
-			patch.EmploymentType.Set, patch.EmploymentType.Value = true, req.EmploymentType
+			values.EmploymentType = req.EmploymentType
 		case "compensation":
-			patch.Compensation.Set = true
-			patch.Compensation.Value, err = compensation(req.Compensation)
+
+			values.Compensation, err = compensation(req.Compensation)
 		case "skills":
-			patch.Skills.Set = true
-			patch.Skills.Value, err = skills(req.Skills)
+
+			values.Skills, err = skills(req.Skills)
 		}
 
 		if err != nil {
-			return uuid.Nil, dto.DetailsPatch{}, err
+			return uuid.Nil, nil, domain.JobDescription{}, apperr.Wrap("converter.ToUpdateDetailsInput", err)
 		}
 	}
 
-	return id, patch, nil
+	return id, fields, values, nil
 }

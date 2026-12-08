@@ -3,12 +3,15 @@ package experience
 import (
 	"context"
 
+	"github.com/krackl1n/careeria/apperr"
+	"github.com/krackl1n/careeria/postgres"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/experience"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-const updateQuery = `
+func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Experience, expected int64) error {
+	const updateQuery = `
 UPDATE public.work_experiences
 SET company_name = $3,
     company_id = $4,
@@ -24,29 +27,33 @@ WHERE id = $1
     AND VERSION = $12
 `
 
-func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Experience, expected int64) error {
 	if entity == nil || expected < 1 {
-		return errorsdomain.ErrInvalid
+		return apperr.Wrap("experience.Update", errorsdomain.ErrInvalid)
 	}
 
 	s := (*entity)
 	if s.Version-1 != expected {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("experience.Update", errorsdomain.ErrConflict)
 	}
 
-	args, err := values(s)
-	if err != nil {
-		return err
-	}
-
-	args = append(args, expected)
-	tag, err := r.client.Executor(ctx).Exec(ctx, updateQuery, args...)
+	tag, err := r.client.Executor(ctx).Exec(ctx, updateQuery, s.ID,
+		s.CandidateID,
+		s.Employment.CompanyName,
+		postgres.OptionalUUID(s.Employment.CompanyID),
+		s.Employment.Title,
+		s.Employment.Description,
+		postgres.OptionalTime(s.Employment.StartedOn),
+		postgres.OptionalTime(s.Employment.EndedOn),
+		s.Version,
+		s.CreatedAt,
+		s.UpdatedAt,
+		expected)
 	if err != nil {
 		return pgutil.Error("update experience", err)
 	}
 
 	if tag.RowsAffected() != 1 {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("experience.Update", errorsdomain.ErrConflict)
 	}
 
 	return nil

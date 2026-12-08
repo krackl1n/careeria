@@ -1,32 +1,40 @@
 package candidateview
 
 import (
+	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
 func toCard(m cardRow) view.Card {
 	plan := preferences.CareerPlan{
 		DesiredRoles:       m.DesiredRoles,
-		SeniorityLevels:    m.SeniorityLevels,
-		EmploymentTypes:    m.EmploymentTypes,
-		WorkFormats:        m.WorkFormats,
+		SeniorityLevels:    postgres.Choices[preferences.SeniorityLevel](m.SeniorityLevels),
+		EmploymentTypes:    postgres.Choices[preferences.EmploymentType](m.EmploymentTypes),
+		WorkFormats:        postgres.Choices[preferences.WorkFormat](m.WorkFormats),
 		PreferredLocations: m.PreferredLocations,
-		WillingToRelocate:  m.WillingToRelocate,
+		Relocation:         pgutil.Relocation(m.WillingToRelocate),
 		Compensation: preferences.Compensation{
 			Currency: m.Currency,
-			Period:   m.Period,
+			Period:   preferences.SalaryPeriod(m.Period),
 		},
 	}
 	if m.Minimum.Valid {
-		v := preferences.Amount(m.Minimum.Int64)
-		plan.Compensation.Minimum = &v
+		v := preferences.Amount{
+			MinorUnits: m.Minimum.Int64,
+			Specified:  true,
+		}
+		plan.Compensation.Minimum = v
 	}
 
 	if m.Maximum.Valid {
-		v := preferences.Amount(m.Maximum.Int64)
-		plan.Compensation.Maximum = &v
+		v := preferences.Amount{
+			MinorUnits: m.Maximum.Int64,
+			Specified:  true,
+		}
+		plan.Compensation.Maximum = v
 	}
 
 	return view.Card{

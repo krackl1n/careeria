@@ -3,10 +3,12 @@ syntax = "proto3";
 package careeria.candidate.v1;
 
 import "authentication/policy/v1/policy.proto";
+import "buf/validate/validate.proto";
 import "careeria/candidate/v1/candidate.proto";
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 import "google/protobuf/field_mask.proto";
+import "google/type/date.proto";
 import "protoc-gen-openapiv2/options/annotations.proto";
 import "validate/validate.proto";
 
@@ -196,7 +198,7 @@ message CreateProfileRequest {
     (google.api.field_behavior) = REQUIRED,
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект."}
   ];
-  ProfileDetails details = 2 [
+  ProfileDetailsInput details = 2 [
     (validate.rules).message.required = true,
     (google.api.field_behavior) = REQUIRED
   ];
@@ -205,6 +207,16 @@ message CreateProfileResponse {
   CandidateProfile profile = 1;
 }
 message UpdateProfileRequest {
+  option (buf.validate.message).cel = {
+    id: "update_mask.paths"
+    message: "update mask must contain unique supported whole fields"
+    expression: "has(this.update_mask) && this.update_mask.paths.size() > 0 && this.update_mask.paths.all(p, p in ['display_name','headline','about','location','timezone','links'] && this.update_mask.paths.filter(q, q == p).size() == 1)"
+  };
+  option (buf.validate.message).cel = {
+    id: "profile.display_name_presence"
+    message: "display_name cannot be cleared"
+    expression: "!('display_name' in this.update_mask.paths) || has(this.details.display_name)"
+  };
   string candidate_id = 1 [
     (validate.rules).string.uuid = true,
     (google.api.field_behavior) = REQUIRED,
@@ -325,7 +337,7 @@ message AddExperienceRequest {
     (google.api.field_behavior) = REQUIRED,
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект."}
   ];
-  ExperienceDetails details = 4 [
+  ExperienceDetailsInput details = 4 [
     (validate.rules).message.required = true,
     (google.api.field_behavior) = REQUIRED
   ];
@@ -355,7 +367,7 @@ message UpdateExperienceRequest {
     (google.api.field_behavior) = REQUIRED,
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия записи об опыте работы."}
   ];
-  ExperienceDetails details = 5 [
+  ExperienceDetailsInput details = 5 [
     (validate.rules).message.required = true,
     (google.api.field_behavior) = REQUIRED
   ];
@@ -405,7 +417,7 @@ message AddEducationRequest {
     (google.api.field_behavior) = REQUIRED,
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект."}
   ];
-  EducationDetails details = 4 [
+  EducationDetailsInput details = 4 [
     (validate.rules).message.required = true,
     (google.api.field_behavior) = REQUIRED
   ];
@@ -435,7 +447,7 @@ message UpdateEducationRequest {
     (google.api.field_behavior) = REQUIRED,
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия записи об образовании."}
   ];
-  EducationDetails details = 5 [
+  EducationDetailsInput details = 5 [
     (validate.rules).message.required = true,
     (google.api.field_behavior) = REQUIRED
   ];
@@ -485,7 +497,7 @@ message SetSkillsRequest {
     (google.api.field_behavior) = REQUIRED,
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия набора навыков."}
   ];
-  repeated CandidateSkill skills = 4 [(validate.rules).repeated.max_items = 100];
+  repeated CandidateSkillInput skills = 4 [(validate.rules).repeated.max_items = 100];
 }
 message SetSkillsResponse {
   CandidateSkillSet skills = 1;
@@ -507,7 +519,7 @@ message UpdatePreferencesRequest {
     (google.api.field_behavior) = REQUIRED,
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Ожидаемая версия карьерных предпочтений."}
   ];
-  CareerPreferenceDetails details = 4 [
+  CareerPreferenceDetailsInput details = 4 [
     (validate.rules).message.required = true,
     (google.api.field_behavior) = REQUIRED
   ];
@@ -515,4 +527,251 @@ message UpdatePreferencesRequest {
 message UpdatePreferencesResponse {
   CareerPreferences preferences = 1;
   int64 profile_version = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия профиля после выполнения операции."}];
+}
+
+message ProfileDetailsUpdate {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Значения полей профиля для частичного изменения по update_mask."}
+  };
+
+  optional string display_name = 1 [(validate.rules).string = {
+    min_len: 1
+    max_len: 200
+  }];
+  optional string headline = 2 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  optional string about = 3 [(validate.rules).string = {
+    min_len: 0
+    max_len: 10000
+  }];
+  optional string location = 4 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  optional string timezone = 5 [
+    (validate.rules).string = {
+      min_len: 0
+      max_len: 100
+    },
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор часового пояса IANA, например Europe/Moscow."}
+  ];
+  repeated ProfileLinkInput links = 6 [(validate.rules).repeated.max_items = 10];
+}
+
+message ProfileLinkInput {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Ссылка, добавленная владельцем профиля."}
+  };
+
+  string label = 1 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string url = 2 [
+    (validate.rules).string = {
+      uri: true
+      max_len: 2048
+    },
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "HTTP- или HTTPS-ссылка на внешний ресурс."}
+  ];
+}
+
+message ProfileDetailsInput {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Отображаемые сведения профиля кандидата."}
+  };
+
+  string display_name = 1 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string headline = 2 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  string about = 3 [(validate.rules).string = {
+    min_len: 0
+    max_len: 10000
+  }];
+  string location = 4 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  string timezone = 5 [
+    (validate.rules).string = {
+      min_len: 0
+      max_len: 100
+    },
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор часового пояса IANA, например Europe/Moscow."}
+  ];
+  repeated ProfileLinkInput links = 6 [(validate.rules).repeated.max_items = 10];
+}
+
+message ExperienceDetailsInput {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Сведения об одном месте работы и периоде занятости."}
+  };
+
+  string company_name = 1 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 300
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  optional string company_id = 2 [
+    (validate.rules).string.uuid = true,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Необязательный идентификатор компании, с которой связана запись об опыте работы."}
+  ];
+  string title = 3 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 300
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string description = 4 [(validate.rules).string = {
+    min_len: 0
+    max_len: 10000
+  }];
+  google.type.Date started_on = 5 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  google.type.Date ended_on = 6;
+}
+
+message EducationDetailsInput {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Сведения об образовании и необязательном периоде обучения."}
+  };
+
+  string institution = 1 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 300
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string program = 2 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  string degree = 3 [(validate.rules).string = {
+    min_len: 0
+    max_len: 200
+  }];
+  string field_of_study = 4 [(validate.rules).string = {
+    min_len: 0
+    max_len: 300
+  }];
+  google.type.Date started_on = 5;
+  google.type.Date ended_on = 6;
+}
+
+message CandidateSkillInput {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Навык кандидата и необязательная самооценка уровня."}
+  };
+
+  string skill_key = 1 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string display_name = 2 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 200
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  SkillLevel self_assessed_level = 3 [(validate.rules).enum.defined_only = true];
+}
+
+message CompensationExpectationInput {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Ожидаемая компенсация; суммы передаются десятичными строками в основных единицах валюты."}
+  };
+
+  optional string minimum = 1 [
+    (validate.rules).string.pattern = "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля."}
+  ];
+  optional string maximum = 2 [
+    (validate.rules).string.pattern = "^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$",
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля."}
+  ];
+  optional string currency = 3 [
+    (validate.rules).string.pattern = "^[A-Z]{3}$",
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Трёхбуквенный код валюты в верхнем регистре, например RUB."}
+  ];
+  CompensationPeriod period = 4 [(validate.rules).enum.defined_only = true];
+}
+
+message CareerPreferenceDetailsInput {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Желаемые роли, условия работы, места и компенсация."}
+  };
+
+  repeated string desired_roles = 1 [(validate.rules).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 200
+      }
+    }
+  }];
+  repeated SeniorityLevel seniority_levels = 2 [(validate.rules).repeated = {
+    max_items: 20
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  repeated EmploymentType employment_types = 3 [(validate.rules).repeated = {
+    max_items: 20
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  repeated WorkFormat work_formats = 4 [(validate.rules).repeated = {
+    max_items: 20
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: [0]
+      }
+    }
+  }];
+  repeated string preferred_locations = 5 [(validate.rules).repeated = {
+    max_items: 20
+    items: {
+      string: {
+        min_len: 1
+        max_len: 200
+      }
+    }
+  }];
+  optional bool willing_to_relocate = 6;
+  CompensationExpectationInput compensation = 7;
 }

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/value"
 )
 
 func TestEducationAllowsMissingDatesAndRejectsInversion(t *testing.T) {
@@ -15,19 +14,11 @@ func TestEducationAllowsMissingDatesAndRejectsInversion(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	start, end := value.Date{
-		Year:  2024,
-		Month: time.January,
-		Day:   1,
-	}, value.Date{
-		Year:  2023,
-		Month: time.January,
-		Day:   1,
-	}
+	start, end := time.Date(2024, time.January, 1, 0, 0, 0, 0, time.UTC), time.Date(2023, time.January, 1, 0, 0, 0, 0, time.UTC)
 	if err := a.ReviseStudies(Studies{
 		Institution: "University",
-		StartedOn:   &start,
-		EndedOn:     &end,
+		StartedOn:   start,
+		EndedOn:     end,
 	}, now); err == nil {
 		t.Fatal("inverted education dates accepted")
 	}
@@ -39,29 +30,21 @@ func TestEducationAllowsMissingDatesAndRejectsInversion(t *testing.T) {
 
 func TestEducationCompletionDoesNotRequireQualification(t *testing.T) {
 	now := time.Now()
-	start := value.Date{
-		Year:  2020,
-		Month: time.September,
-		Day:   1,
-	}
+	start := time.Date(2020, time.September, 1, 0, 0, 0, 0, time.UTC)
 	a, err := New(uuid.New(), uuid.New(), Studies{
 		Institution: "University",
-		StartedOn:   &start,
+		StartedOn:   start,
 	}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	end := value.Date{
-		Year:  2024,
-		Month: time.June,
-		Day:   1,
-	}
+	end := time.Date(2024, time.June, 1, 0, 0, 0, 0, time.UTC)
 	if err := a.Complete(end, now); err != nil {
 		t.Fatal(err)
 	}
 
-	if a.Studies.EndedOn == nil || a.Studies.Degree != "" {
+	if a.Studies.EndedOn.IsZero() || a.Studies.Degree != "" {
 		t.Fatal("completion fabricated a qualification")
 	}
 
@@ -69,7 +52,7 @@ func TestEducationCompletionDoesNotRequireQualification(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if a.Studies.EndedOn != nil {
+	if !a.Studies.EndedOn.IsZero() {
 		t.Fatal("resumed studies retain their end date")
 	}
 }

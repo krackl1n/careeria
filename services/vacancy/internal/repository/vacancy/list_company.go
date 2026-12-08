@@ -6,11 +6,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/services/vacancy/internal/domain/readmodel"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/readmodel"
+	"github.com/krackl1n/careeria/services/vacancy/internal/repository/pgutil"
 )
 
-const listCompanyQuery = `
+func (r *PostgresRepository) ListCompany(ctx context.Context, companyID uuid.UUID, public bool, limit int, cursor *readmodel.Cursor) (readmodel.Page, error) {
+	const listCompanyQuery = `
 SELECT v.id,
        v.company_id,
        v.author_id,
@@ -53,7 +55,8 @@ ORDER BY v.created_at DESC,
          v.id DESC
 LIMIT $4
 `
-const listPublishedQuery = `
+
+	const listPublishedQuery = `
 SELECT v.id,
        v.company_id,
        v.author_id,
@@ -98,16 +101,15 @@ ORDER BY v.published_at DESC,
 LIMIT $4
 `
 
-func (r *PostgresRepository) ListCompany(ctx context.Context, companyID uuid.UUID, public bool, limit int, cursor *readmodel.Cursor) (readmodel.Page, error) {
 	if companyID == uuid.Nil || limit < 1 || limit > 100 {
-		return readmodel.Page{}, fmt.Errorf("list vacancies: invalid arguments")
+		return readmodel.Page{}, fmt.Errorf("list vacancies: %w", domain.ErrInvalidVacancy)
 	}
 
 	var beforeTime *time.Time
 	var beforeID *uuid.UUID
 	if cursor != nil {
 		if cursor.Time.IsZero() || cursor.ID == uuid.Nil {
-			return readmodel.Page{}, fmt.Errorf("list vacancies: invalid cursor")
+			return readmodel.Page{}, fmt.Errorf("list vacancies: %w: invalid cursor", domain.ErrInvalidVacancy)
 		}
 
 		beforeTime = &cursor.Time
@@ -121,7 +123,7 @@ func (r *PostgresRepository) ListCompany(ctx context.Context, companyID uuid.UUI
 
 	rows, err := r.client.Executor(ctx).Query(ctx, query, companyID, beforeTime, beforeID, limit+1)
 	if err != nil {
-		return readmodel.Page{}, fmt.Errorf("list vacancies: %w", err)
+		return readmodel.Page{}, pgutil.Error("list vacancies", err)
 	}
 
 	defer rows.Close()
@@ -129,7 +131,7 @@ func (r *PostgresRepository) ListCompany(ctx context.Context, companyID uuid.UUI
 	for rows.Next() {
 		m, err := scan(rows)
 		if err != nil {
-			return readmodel.Page{}, fmt.Errorf("list vacancies: %w", err)
+			return readmodel.Page{}, pgutil.Error("list vacancies", err)
 		}
 
 		if len(page.Vacancies) == limit {
@@ -150,7 +152,7 @@ func (r *PostgresRepository) ListCompany(ctx context.Context, companyID uuid.UUI
 	}
 
 	if err := rows.Err(); err != nil {
-		return readmodel.Page{}, fmt.Errorf("list vacancies: %w", err)
+		return readmodel.Page{}, pgutil.Error("list vacancies", err)
 	}
 
 	return page, nil

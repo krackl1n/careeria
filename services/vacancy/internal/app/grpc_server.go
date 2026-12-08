@@ -4,10 +4,10 @@ import (
 	"fmt"
 
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
+	"github.com/krackl1n/careeria/grpc/authentication"
 	"github.com/krackl1n/careeria/grpc/interceptor"
 	grpcserver "github.com/krackl1n/careeria/grpc/server"
 	transport "github.com/krackl1n/careeria/services/vacancy/internal/transport/grpc"
-	requestvalidation "github.com/krackl1n/careeria/services/vacancy/internal/transport/grpc/validation"
 )
 
 func (a *App) GRPCServer() (*grpcserver.Server, error) {
@@ -32,8 +32,10 @@ func (a *App) GRPCServer() (*grpcserver.Server, error) {
 		interceptor.UnaryLogging(logger),
 		interceptor.UnaryErrorMapping(logger, transport.ErrorResolver{}),
 		interceptor.UnaryValidation(),
-		requestvalidation.Unary,
-		transport.UnaryPrincipal,
+		interceptor.UnaryAuthentication(interceptor.AuthenticationConfig{
+			Authenticator:  authentication.ForwardedPrincipal{Optional: true},
+			AllowAnonymous: true,
+		}),
 	), grpcserver.WithStreamInterceptors(
 		interceptor.StreamRecovery(logger, nil),
 		interceptor.StreamRequestID(interceptor.RequestIDConfig{}),

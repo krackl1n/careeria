@@ -4,21 +4,61 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
+	"github.com/krackl1n/careeria/services/vacancy/internal/repository/pgutil"
 )
 
 func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Vacancy, expectedVersion int64) error {
 	if entity == nil || expectedVersion < 1 {
-		return fmt.Errorf("update vacancy: invalid arguments")
+		return fmt.Errorf("update vacancy: %w", domain.ErrInvalidVacancy)
 	}
 
 	s := (*entity)
 	if s.Version-1 != expectedVersion {
-		return domain.ErrVersionConflict
+		return apperr.Wrap("vacancy.Update", domain.ErrVersionConflict)
 	}
 
-	args := values(s)
-	args = append(args, expectedVersion)
+	keys := make([]string, len(s.JobDescription.Skills))
+	names := make([]string, len(s.JobDescription.Skills))
+	for i, skill := range s.JobDescription.Skills {
+		keys[i] = skill.Key
+		names[i] = skill.DisplayName
+	}
+
+	var minimum *int64
+	var maximum *int64
+	var currency pgtype.Text
+	var period pgtype.Text
+	var tax pgtype.Text
+	var bonus *string
+	if c := s.JobDescription.Compensation; c != nil {
+		if c.Minimum != nil {
+			v := int64(*c.Minimum)
+			minimum = &v
+		}
+
+		if c.Maximum != nil {
+			v := int64(*c.Maximum)
+			maximum = &v
+		}
+
+		currency = pgtype.Text{
+			String: c.Currency,
+			Valid:  c.Currency != "",
+		}
+		period = pgtype.Text{
+			String: c.Period,
+			Valid:  c.Period != "",
+		}
+		tax = pgtype.Text{
+			String: string(c.TaxBasis),
+			Valid:  c.TaxBasis != "",
+		}
+		bonus = c.Bonus
+	}
+
 	var updated bool
 	err := r.client.Executor(ctx).QueryRow(ctx, `
 WITH updated AS
@@ -67,13 +107,46 @@ WITH updated AS
 SELECT EXISTS
     (SELECT 1
      FROM updated)
-`, args...).Scan(&updated)
+`, s.ID,
+		s.CompanyID,
+		s.AuthorID,
+		s.JobDescription.Title,
+		s.JobDescription.Description,
+		string(s.JobDescription.WorkFormat),
+		s.JobDescription.Location,
+		s.JobDescription.RequiredExperience,
+		s.JobDescription.EmploymentType,
+		string(s.Status),
+		s.Version,
+		s.CreatedAt,
+		s.UpdatedAt,
+		pgtype.Timestamptz{
+			Time:  s.FirstPublishedAt,
+			Valid: !s.FirstPublishedAt.IsZero(),
+		},
+		pgtype.Timestamptz{
+			Time:  s.PublishedAt,
+			Valid: !s.PublishedAt.IsZero(),
+		},
+		pgtype.Timestamptz{
+			Time:  s.ClosedAt,
+			Valid: !s.ClosedAt.IsZero(),
+		},
+		minimum,
+		maximum,
+		currency,
+		period,
+		tax,
+		bonus,
+		keys,
+		names,
+		expectedVersion).Scan(&updated)
 	if err != nil {
-		return fmt.Errorf("update vacancy: %w", err)
+		return pgutil.Error("update vacancy", err)
 	}
 
 	if !updated {
-		return domain.ErrVersionConflict
+		return apperr.Wrap("vacancy.Update", domain.ErrVersionConflict)
 	}
 
 	return nil

@@ -2,14 +2,14 @@ package vacancyquery
 
 import (
 	"context"
-	"errors"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
+	"github.com/krackl1n/careeria/services/vacancy/internal/domain/readmodel"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/readmodel"
 )
 
-var ErrInvalidInput = errors.New("invalid query input")
+var ErrInvalidInput = apperr.New(apperr.TypeInvalidArgument, "vacancy_query_invalid_input", "invalid vacancy query", nil)
 
 type Repository interface {
 	Get(context.Context, uuid.UUID) (*domain.Vacancy, error)
@@ -21,7 +21,7 @@ type Service struct{ repository Repository }
 
 func NewService(repo Repository) (*Service, error) {
 	if repo == nil {
-		return nil, errors.New("vacancy query repository is required")
+		return nil, apperr.New(apperr.TypeInternal, "vacancy_query_repository_required", "vacancy query repository is required", nil)
 	}
 
 	return &Service{repository: repo}, nil

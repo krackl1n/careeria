@@ -2,28 +2,35 @@ package vacancy
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	event "github.com/krackl1n/careeria/services/vacancy/internal/event"
 )
 
 var (
-	ErrInvalidInput        = errors.New("invalid input")
-	ErrIdempotencyConflict = errors.New("idempotency key reused with different input")
+	ErrInvalidInput        = apperr.New(apperr.TypeInvalidArgument, "vacancy_invalid_input", "invalid vacancy input", nil)
+	ErrIdempotencyConflict = domain.ErrIdempotencyConflict
 )
 
 type Repository interface {
 	Create(context.Context, *domain.Vacancy, uuid.UUID, string) error
 	Get(context.Context, uuid.UUID) (*domain.Vacancy, error)
-	GetByCreateRequest(context.Context, uuid.UUID) (*domain.Vacancy, string, error)
 	Update(context.Context, *domain.Vacancy, int64) error
 }
 
-type Outbox interface {
-	Create(context.Context, event.Message) error
+type EventRecorder interface {
+	Publish(context.Context, string, *domain.Vacancy) error
+}
+
+type Fingerprints interface {
+	Draft(uuid.UUID, uuid.UUID, uuid.UUID, domain.JobDescription) (string, error)
+}
+
+type CreationReader interface {
+	Get(context.Context, uuid.UUID) (*domain.Vacancy, string, error)
 }
 
 type TransactionManager interface {
@@ -35,21 +42,33 @@ type Clock interface{ Now() time.Time }
 type IDGenerator interface{ New() uuid.UUID }
 
 type Service struct {
+	creations    CreationReader
 	repository   Repository
-	outbox       Outbox
+	events       EventRecorder
+	fingerprints Fingerprints
 	transactions TransactionManager
 	clock        Clock
 	ids          IDGenerator
 }
 
-func NewService(repo Repository, outbox Outbox, transactions TransactionManager, clock Clock, ids IDGenerator) (*Service, error) {
-	if repo == nil || outbox == nil || transactions == nil || clock == nil || ids == nil {
-		return nil, errors.New("vacancy service dependencies are required")
+func NewService(
+	repo Repository,
+	events EventRecorder,
+	transactions TransactionManager,
+	clock Clock,
+	ids IDGenerator,
+	creations CreationReader,
+	fingerprints Fingerprints,
+) (*Service, error) {
+	if creations == nil || fingerprints == nil || repo == nil || events == nil || transactions == nil || clock == nil || ids == nil {
+		return nil, fmt.Errorf("initialize vacancy service: %w: repository, outbox, transaction manager, clock and ID generator are required", domain.ErrInvalidVacancy)
 	}
 
 	return &Service{
 		repository:   repo,
-		outbox:       outbox,
+		creations:    creations,
+		fingerprints: fingerprints,
+		events:       events,
 		transactions: transactions,
 		clock:        clock,
 		ids:          ids,

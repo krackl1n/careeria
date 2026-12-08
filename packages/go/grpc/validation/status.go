@@ -1,6 +1,7 @@
 package validation
 
 import (
+	"buf.build/go/protovalidate"
 	"errors"
 	"strings"
 
@@ -24,6 +25,10 @@ type fieldError interface {
 }
 
 func StatusError(err error) error {
+	if value, ok := status.FromError(err); ok {
+		return value.Err()
+	}
+
 	violations := fieldViolations(err)
 	if len(violations) == 0 {
 		return status.Error(codes.InvalidArgument, requestValidationFailed)
@@ -42,6 +47,17 @@ func StatusError(err error) error {
 
 func fieldViolations(err error) []*errdetails.BadRequest_FieldViolation {
 	var result []*errdetails.BadRequest_FieldViolation
+	var invalid *protovalidate.ValidationError
+	if errors.As(err, &invalid) {
+		for _, violation := range invalid.Violations {
+			field := protovalidate.FieldPathString(violation.Proto.GetField())
+			if field == "" {
+				field = "request"
+			}
+			result = append(result, &errdetails.BadRequest_FieldViolation{Field: field, Description: violation.Proto.GetMessage(), Reason: invalidFieldCode})
+		}
+		return result
+	}
 	appendFieldViolations(err, &result)
 
 	return result

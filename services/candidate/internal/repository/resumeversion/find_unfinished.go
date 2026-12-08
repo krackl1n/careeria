@@ -4,12 +4,14 @@ import (
 	"context"
 	"time"
 
+	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-const findUnfinishedQuery = `
+func (r *PostgresRepository) FindUnfinished(ctx context.Context, before time.Time, limit int) ([]*domain.Version, error) {
+	const findUnfinishedQuery = `
 SELECT t.id,
        t.resume_id,
        t.ordinal,
@@ -34,9 +36,8 @@ ORDER BY t.updated_at,
 LIMIT $2
 `
 
-func (r *PostgresRepository) FindUnfinished(ctx context.Context, before time.Time, limit int) ([]*domain.Version, error) {
 	if before.IsZero() || limit < 1 || limit > 100 {
-		return nil, errorsdomain.ErrInvalid
+		return nil, apperr.Wrap("resumeversion.FindUnfinished", errorsdomain.ErrInvalid)
 	}
 
 	rows, err := r.client.Executor(ctx).Query(ctx, findUnfinishedQuery, before, limit)
@@ -49,12 +50,12 @@ func (r *PostgresRepository) FindUnfinished(ctx context.Context, before time.Tim
 	for rows.Next() {
 		m, err := scan(rows)
 		if err != nil {
-			return nil, err
+			return nil, apperr.Wrap("resumeversion.FindUnfinished", err)
 		}
 
 		entity, err := toDomain(m)
 		if err != nil {
-			return nil, err
+			return nil, apperr.Wrap("resumeversion.FindUnfinished", err)
 		}
 
 		result = append(result, entity)

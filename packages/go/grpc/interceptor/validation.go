@@ -1,7 +1,13 @@
 package interceptor
 
 import (
+	"buf.build/go/protovalidate"
 	"context"
+	"errors"
+	"fmt"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/krackl1n/careeria/grpc/validation"
 	"google.golang.org/grpc"
@@ -58,12 +64,24 @@ func (s *validatingServerStream) RecvMsg(message any) error {
 }
 
 func validateMessage(message any) error {
+	var err error
 	switch value := message.(type) {
 	case validateAll:
-		return value.ValidateAll()
+		err = value.ValidateAll()
 	case validate:
-		return value.Validate()
-	default:
-		return nil
+		err = value.Validate()
 	}
+	if err != nil {
+		return err
+	}
+	if value, ok := message.(proto.Message); ok {
+		if err := protovalidate.Validate(value); err != nil {
+			var invalid *protovalidate.ValidationError
+			if errors.As(err, &invalid) {
+				return fmt.Errorf("request constraints: %w", err)
+			}
+			return status.Error(codes.Internal, "request validator unavailable")
+		}
+	}
+	return nil
 }

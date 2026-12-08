@@ -9,6 +9,7 @@ import (
 	grpcserver "github.com/krackl1n/careeria/grpc/server"
 	"github.com/krackl1n/careeria/idgen"
 	vacancyopenfga "github.com/krackl1n/careeria/services/vacancy/internal/integrations/openfga"
+	creationrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/creationrequest"
 	outboxrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/outbox"
 	vacancyrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/vacancy"
 	vacancyhandler "github.com/krackl1n/careeria/services/vacancy/internal/transport/grpc/vacancy"
@@ -18,6 +19,7 @@ import (
 )
 
 type App struct {
+	requests      *creationrepo.PostgresRepository
 	dependencies  *Dependencies
 	vacancies     *vacancyrepo.PostgresRepository
 	outbox        *outboxrepo.PostgresRepository

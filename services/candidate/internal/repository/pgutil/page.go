@@ -2,17 +2,18 @@ package pgutil
 
 import (
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 )
 
 func Page(limit int, cursor *view.Cursor) error {
 	if limit < 1 || limit > 100 {
-		return domain.ErrInvalid
+		return apperr.Wrap("pgutil.Page", domain.ErrInvalid)
 	}
 
 	if cursor != nil && (cursor.ID == uuid.Nil || cursor.CreatedAt.IsZero()) {
-		return domain.ErrInvalid
+		return apperr.Wrap("pgutil.Page", domain.ErrInvalid)
 	}
 
 	return nil

@@ -3,12 +3,14 @@ package resumeversion
 import (
 	"context"
 
+	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-const updateQuery = `
+func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Version, expected int64) error {
+	const updateQuery = `
 UPDATE public.resume_versions
 SET file_id = $6,
     status = $7,
@@ -32,29 +34,45 @@ WHERE id = $1
          OR file_id = $6)
 `
 
-func (r *PostgresRepository) Update(ctx context.Context, entity *domain.Version, expected int64) error {
 	if entity == nil || expected < 1 {
-		return errorsdomain.ErrInvalid
+		return apperr.Wrap("resumeversion.Update", errorsdomain.ErrInvalid)
 	}
 
 	s := (*entity)
-	if s.Version-1 != expected {
-		return errorsdomain.ErrConflict
+	if s.Version <= expected {
+		return apperr.Wrap("resumeversion.Update", errorsdomain.ErrConflict)
 	}
 
-	args, err := values(s)
-	if err != nil {
-		return err
+	var mime, checksum *string
+	var size *int64
+	if s.Verified != nil {
+		mime = &s.Verified.MIMEType
+		size = &s.Verified.SizeBytes
+		checksum = &s.Verified.Checksum
 	}
 
-	args = append(args, expected)
-	tag, err := r.client.Executor(ctx).Exec(ctx, updateQuery, args...)
+	tag, err := r.client.Executor(ctx).Exec(ctx, updateQuery, s.ID,
+		s.ResumeID,
+		s.Ordinal,
+		s.OperationID,
+		s.RequestHash,
+		s.FileID,
+		s.Status,
+		s.OriginalFilename,
+		mime,
+		size,
+		checksum,
+		s.ReadyAt,
+		s.Version,
+		s.CreatedAt,
+		s.UpdatedAt,
+		expected)
 	if err != nil {
 		return pgutil.Error("update resumeversion", err)
 	}
 
 	if tag.RowsAffected() != 1 {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("resumeversion.Update", errorsdomain.ErrConflict)
 	}
 
 	return nil

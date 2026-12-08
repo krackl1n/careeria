@@ -2,56 +2,49 @@ package vacancy
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/dto"
-	events "github.com/krackl1n/careeria/services/vacancy/internal/event"
 )
 
-func (s *Service) CreateDraft(ctx context.Context, input dto.CreateDraftInput) (*domain.Vacancy, error) {
-	if input.RequestID == uuid.Nil || input.CompanyID == uuid.Nil || input.AuthorID == uuid.Nil {
-		return nil, ErrInvalidInput
+func (s *Service) CreateDraft(ctx context.Context, requestID uuid.UUID, companyID uuid.UUID, authorID uuid.UUID, details domain.JobDescription) (*domain.Vacancy, error) {
+	if requestID == uuid.Nil || companyID == uuid.Nil || authorID == uuid.Nil {
+		return nil, apperr.Wrap("vacancy.CreateDraft", ErrInvalidInput)
 	}
 
-	data, err := json.Marshal(input)
+	hash, err := s.fingerprints.Draft(requestID, companyID, authorID, details)
 	if err != nil {
-		return nil, fmt.Errorf("marshal create input: %w", err)
+		return nil, fmt.Errorf("fingerprint vacancy creation: %w", err)
 	}
-
-	digest := sha256.Sum256(data)
-	hash := hex.EncodeToString(digest[:])
-	existing, storedHash, err := s.repository.GetByCreateRequest(ctx, input.RequestID)
+	existing, storedHash, err := s.creations.Get(ctx, requestID)
 	if err == nil {
-		return createResult(existing, input, storedHash, hash)
+		return existing.Creation(details, storedHash, hash)
 	}
 
 	if !errors.Is(err, domain.ErrNotFound) {
 		return nil, fmt.Errorf("check create request: %w", err)
 	}
 
-	entity, err := domain.NewDraft(s.ids.New(), input.CompanyID, input.AuthorID, input.Details, s.clock.Now().UTC().Truncate(time.Microsecond))
+	entity, err := domain.NewDraft(s.ids.New(), companyID, authorID, details, s.clock.Now().UTC().Truncate(time.Microsecond))
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("vacancy.CreateDraft", err)
 	}
 
 	err = s.transactions.Do(ctx, func(txCtx context.Context) error {
-		if err := s.repository.Create(txCtx, entity, input.RequestID, hash); err != nil {
+		if err := s.repository.Create(txCtx, entity, requestID, hash); err != nil {
 			return err
 		}
 
-		return s.recordEvent(txCtx, events.NewVacancyDraftCreated, entity)
+		return s.events.Publish(txCtx, "vacancy.draft_created", entity)
 	})
 	if errors.Is(err, domain.ErrConflict) {
-		existing, storedHash, lookupErr := s.repository.GetByCreateRequest(ctx, input.RequestID)
+		existing, storedHash, lookupErr := s.creations.Get(ctx, requestID)
 		if lookupErr == nil {
-			return createResult(existing, input, storedHash, hash)
+			return existing.Creation(details, storedHash, hash)
 		}
 
 		if !errors.Is(lookupErr, domain.ErrNotFound) {
@@ -63,14 +56,5 @@ func (s *Service) CreateDraft(ctx context.Context, input dto.CreateDraftInput) (
 		return nil, fmt.Errorf("create vacancy: %w", err)
 	}
 
-	return createResult(entity, input, hash, hash)
-}
-
-func createResult(entity *domain.Vacancy, input dto.CreateDraftInput, storedHash, hash string) (*domain.Vacancy, error) {
-	if storedHash != hash {
-		return nil, ErrIdempotencyConflict
-	}
-
-	state := (*entity)
-	return domain.NewDraft(state.ID, state.CompanyID, state.AuthorID, input.Details, state.CreatedAt.UTC())
+	return entity.Creation(details, hash, hash)
 }

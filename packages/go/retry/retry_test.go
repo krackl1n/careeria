@@ -231,6 +231,7 @@ func TestBackoff(t *testing.T) {
 	assert.Equal(t, 200*time.Millisecond, backoff(2))
 	assert.Equal(t, 250*time.Millisecond, backoff(3))
 	assert.Equal(t, 250*time.Millisecond, backoff(30))
+	assert.Equal(t, 250*time.Millisecond, backoff(100))
 
 	jitter := retry.WithJitter(
 		retry.Constant(100*time.Millisecond),

@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/krackl1n/careeria/postgres"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
+	creationrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/creationrequest"
 )
 
 func TestPostgresRepository(t *testing.T) {
@@ -63,7 +64,11 @@ func TestPostgresRepository(t *testing.T) {
 		t.Fatalf("duplicate: %v", err)
 	}
 
-	stored, hash, err := repo.GetByCreateRequest(ctx, requestID)
+	stored, err := repo.Get(ctx, entity.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, hash, err := creationrepo.NewPostgresRepository(client).Get(ctx, requestID)
 	if err != nil || hash != requestHash || stored.ID != entity.ID {
 		t.Fatalf("get by request: %v", err)
 	}

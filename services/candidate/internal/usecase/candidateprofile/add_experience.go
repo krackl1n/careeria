@@ -3,95 +3,111 @@ package candidateprofile
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/experience"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
-	events "github.com/krackl1n/careeria/services/candidate/internal/event"
-	"github.com/krackl1n/careeria/services/candidate/internal/requesthash"
 )
 
-func (s *Service) AddExperience(ctx context.Context, in dto.AddExperience) (dto.ExperienceResult, error) {
-	if in.RequestID == uuid.Nil {
-		return dto.ExperienceResult{}, domain.ErrInvalid
+type ExperienceResult struct {
+	Experience     *experience.Experience
+	ProfileVersion int64
+}
+
+func (s *Service) AddExperience(
+	ctx context.Context,
+	actorID uuid.UUID,
+	candidateID uuid.UUID,
+	expectedProfileVersion int64,
+	requestID uuid.UUID,
+	details experience.Employment,
+) (ExperienceResult, error) {
+	if requestID == uuid.Nil {
+		return ExperienceResult{}, apperr.Wrap("candidateprofile.AddExperience", domain.ErrInvalid)
 	}
 
-	owner, err := s.ownedProfile(ctx, in.ActorID, in.CandidateID)
+	owner, err := s.deps.Access.Profile(ctx, actorID, candidateID)
 	if err != nil {
-		return dto.ExperienceResult{}, err
+		return ExperienceResult{}, apperr.Wrap("candidateprofile.AddExperience", err)
 	}
 
-	hash, err := requesthash.Hash(struct {
-		Actor     uuid.UUID
-		Candidate uuid.UUID
-		Details   experience.Employment
-	}{in.ActorID, in.CandidateID, in.Details})
+	hash, err := s.deps.Fingerprints.Experience(actorID, candidateID, details)
 	if err != nil {
-		return dto.ExperienceResult{}, err
+		return ExperienceResult{}, apperr.Wrap("candidateprofile.AddExperience", err)
 	}
 
-	if entity, stored, err := s.deps.Experiences.GetByCreateRequest(ctx, in.RequestID); err == nil {
-		if entity.CandidateID != in.CandidateID {
-			return dto.ExperienceResult{}, domain.ErrNotFound
+	if entity, stored, err := s.deps.Creations.Experience(ctx, requestID); err == nil {
+		if err := entity.RequireCandidate(candidateID); err != nil {
+			return ExperienceResult{}, err
 		}
 
-		if stored != hash {
-			return dto.ExperienceResult{}, domain.ErrIdempotencyConflict
+		if err := domain.MatchFingerprint(stored, hash); err != nil {
+			return ExperienceResult{}, apperr.Wrap("candidateprofile.AddExperience", err)
 		}
 
-		return dto.ExperienceResult{
+		return ExperienceResult{
 			Experience:     entity,
 			ProfileVersion: owner.Version,
 		}, nil
 	} else if !errors.Is(err, domain.ErrNotFound) {
-		return dto.ExperienceResult{}, err
+		return ExperienceResult{}, apperr.Wrap("candidateprofile.AddExperience", err)
 	}
 
-	entity, err := experience.New(s.deps.IDs.New(), in.CandidateID, in.Details, s.now())
+	entity, err := experience.New(s.deps.IDs.New(), candidateID, details, s.deps.Clock.Now().UTC().Truncate(time.Microsecond))
 	if err != nil {
-		return dto.ExperienceResult{}, err
+		return ExperienceResult{}, apperr.Wrap("candidateprofile.AddExperience", err)
 	}
-
-	version, err := s.childChange(ctx, in.Target, func(txCtx context.Context) error {
-		if err := s.deps.Experiences.Create(txCtx, entity, in.RequestID, hash); err != nil {
-			return err
+	var version int64
+	err = s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
+		guardVersion, guardErr := s.deps.Access.Guard(txCtx, actorID, candidateID, expectedProfileVersion)
+		if guardErr != nil {
+			return guardErr
 		}
 
-		return s.recordEvent(txCtx, events.NewExperienceChanged, entity.ID, 1)
+		if err := s.deps.Experiences.Create(txCtx, entity, requestID, hash); err != nil {
+			return err
+		}
+		if eventErr := s.deps.Events.Publish(txCtx, "ExperienceChanged", entity.ID, 1); eventErr != nil {
+			return eventErr
+		}
+		version = guardVersion
+		return nil
+
 	})
-	if errors.Is(err, domain.ErrConflict) {
-		entity, stored, lookup := s.deps.Experiences.GetByCreateRequest(ctx, in.RequestID)
+	if errors.Is(err, domain.ErrConflict) || errors.Is(err, domain.ErrAlreadyExists) {
+		entity, stored, lookup := s.deps.Creations.Experience(ctx, requestID)
 		if lookup == nil {
-			p, e := s.ownedProfile(ctx, in.ActorID, in.CandidateID)
+			p, e := s.deps.Access.Profile(ctx, actorID, candidateID)
 			if e != nil {
-				return dto.ExperienceResult{}, e
+				return ExperienceResult{}, apperr.Wrap("candidateprofile.AddExperience", e)
 			}
 
-			if entity.CandidateID != in.CandidateID {
-				return dto.ExperienceResult{}, domain.ErrNotFound
+			if err := entity.RequireCandidate(candidateID); err != nil {
+				return ExperienceResult{}, err
 			}
 
-			if stored != hash {
-				return dto.ExperienceResult{}, domain.ErrIdempotencyConflict
+			if err := domain.MatchFingerprint(stored, hash); err != nil {
+				return ExperienceResult{}, apperr.Wrap("candidateprofile.AddExperience", err)
 			}
 
-			return dto.ExperienceResult{
+			return ExperienceResult{
 				Experience:     entity,
 				ProfileVersion: p.Version,
 			}, nil
 		}
 
 		if !errors.Is(lookup, domain.ErrNotFound) {
-			return dto.ExperienceResult{}, lookup
+			return ExperienceResult{}, apperr.Wrap("candidateprofile.AddExperience", lookup)
 		}
 	}
 
 	if err != nil {
-		return dto.ExperienceResult{}, err
+		return ExperienceResult{}, apperr.Wrap("candidateprofile.AddExperience", err)
 	}
 
-	return dto.ExperienceResult{
+	return ExperienceResult{
 		Experience:     entity,
 		ProfileVersion: version,
 	}, nil

@@ -2,26 +2,34 @@ package converter
 
 import (
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
+	upload "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeupload"
 )
 
-func ToBeginResumeUploadInput(actor uuid.UUID, req *pb.BeginResumeUploadRequest) (dto.BeginResumeUpload, error) {
-	var out dto.BeginResumeUpload
+type ResumeBeginResumeUpload struct {
+	ResumeTarget
+	OperationID      uuid.UUID
+	Title            string
+	Language         string
+	OriginalFilename string
+}
+
+func ToBeginResumeUploadInput(actor uuid.UUID, req *pb.BeginResumeUploadRequest) (ResumeBeginResumeUpload, error) {
+	var out ResumeBeginResumeUpload
 	if req == nil {
-		return out, domain.ErrInvalid
+		return out, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	var err error
-	out.Target, err = target(actor, req.CandidateId, req.ExpectedProfileVersion)
+	out.ResumeTarget, err = resumeTarget(actor, req.CandidateId, req.ExpectedProfileVersion)
 	if err != nil {
-		return out, err
+		return out, apperr.Wrap("converter.ToBeginResumeUploadInput", err)
 	}
 
 	out.OperationID, err = UUID(req.OperationId)
 	if err != nil {
-		return out, err
+		return out, apperr.Wrap("converter.ToBeginResumeUploadInput", err)
 	}
 
 	out.Title = req.Title
@@ -30,7 +38,7 @@ func ToBeginResumeUploadInput(actor uuid.UUID, req *pb.BeginResumeUploadRequest)
 	return out, nil
 }
 
-func ToBeginResumeUploadResponse(result dto.UploadResult) *pb.BeginResumeUploadResponse {
+func ToBeginResumeUploadResponse(result upload.Upload) *pb.BeginResumeUploadResponse {
 	return &pb.BeginResumeUploadResponse{
 		Resume:         Resume(result.Resume),
 		ResumeVersion:  Version(result.Version),

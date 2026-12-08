@@ -4,10 +4,12 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
 )
 
-const getQuery = `
+func (r *PostgresRepository) Get(ctx context.Context, id uuid.UUID) (*domain.SkillSet, error) {
+	const getQuery = `
 SELECT t.candidate_id,
        t.version,
        t.created_at,
@@ -31,11 +33,10 @@ FROM public.candidate_skill_sets t
 WHERE t.candidate_id = $1
 `
 
-func (r *PostgresRepository) Get(ctx context.Context, id uuid.UUID) (*domain.SkillSet, error) {
 	source := r.client.Executor(ctx).QueryRow(ctx, getQuery, id)
 	m, err := scan(source)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("skillset.Get", err)
 	}
 
 	return toDomain(m)

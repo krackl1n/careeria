@@ -12,11 +12,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/krackl1n/careeria/postgres"
+	event "github.com/krackl1n/careeria/services/vacancy/internal/domain/event"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/dto"
-	event "github.com/krackl1n/careeria/services/vacancy/internal/event"
+	"github.com/krackl1n/careeria/services/vacancy/internal/integrations/events"
+	"github.com/krackl1n/careeria/services/vacancy/internal/integrations/fingerprint"
+	creationrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/creationrequest"
 	"github.com/krackl1n/careeria/services/vacancy/internal/repository/outbox"
 	repository "github.com/krackl1n/careeria/services/vacancy/internal/repository/vacancy"
+	"github.com/krackl1n/careeria/services/vacancy/internal/service/creation"
+	inputdto "github.com/krackl1n/careeria/services/vacancy/internal/transport/grpc/vacancy/converter"
 	uc "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancy"
 	query "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancyquery"
 	"github.com/krackl1n/careeria/txmanager"
@@ -66,12 +70,18 @@ func TestCommandsAndQueries(t *testing.T) {
 	repo := repository.NewPostgresRepository(client)
 	transaction := txmanager.New[pgx.Tx](client)
 	clock := fixedClock{now: time.Now().UTC().Truncate(time.Microsecond)}
-	service, err := uc.NewService(repo, outbox.NewPostgresRepository(client), transaction, clock, ids{})
+	service, err := uc.NewService(repo, &events.Recorder{
+		IDs:    ids{},
+		Outbox: outbox.NewPostgresRepository(client),
+	}, transaction, clock, ids{}, creation.Reader{
+		Index:     creationrepo.NewPostgresRepository(client),
+		Vacancies: repo,
+	}, fingerprint.Fingerprints{})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	input := dto.CreateDraftInput{
+	input := inputdto.VacancyCreateDraftInput{
 		RequestID: uuid.New(),
 		CompanyID: uuid.New(),
 		AuthorID:  uuid.New(),
@@ -85,23 +95,29 @@ func TestCommandsAndQueries(t *testing.T) {
 			}},
 		},
 	}
-	created, err := service.CreateDraft(ctx, input)
+	created, err := service.CreateDraft(ctx, input.RequestID, input.CompanyID, input.AuthorID, input.Details)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	repeated, err := service.CreateDraft(ctx, input)
+	repeated, err := service.CreateDraft(ctx, input.RequestID, input.CompanyID, input.AuthorID, input.Details)
 	if err != nil || repeated.ID != created.ID || !repeated.CreatedAt.Equal(created.CreatedAt) {
 		t.Fatalf("idempotent create: %+v %v", repeated, err)
 	}
 
 	changed := input
 	changed.Details.Title = "Another title"
-	if _, err := service.CreateDraft(ctx, changed); !errors.Is(err, uc.ErrIdempotencyConflict) {
+	if _, err := service.CreateDraft(ctx, changed.RequestID, changed.CompanyID, changed.AuthorID, changed.Details); !errors.Is(err, uc.ErrIdempotencyConflict) {
 		t.Fatalf("conflicting create: %v", err)
 	}
 
-	broken, err := uc.NewService(repo, failingOutbox{}, transaction, clock, ids{})
+	broken, err := uc.NewService(repo, &events.Recorder{
+		IDs:    ids{},
+		Outbox: failingOutbox{},
+	}, transaction, clock, ids{}, creation.Reader{
+		Index:     creationrepo.NewPostgresRepository(client),
+		Vacancies: repo,
+	}, fingerprint.Fingerprints{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +140,7 @@ func TestCommandsAndQueries(t *testing.T) {
 		t.Fatalf("stale version: %v", err)
 	}
 
-	if _, err := service.UpdateDetails(ctx, created.ID, 2, dto.DetailsPatch{Skills: dto.Field[[]domain.SkillRequirement]{Set: true}}); !errors.Is(err, domain.ErrNotPublishable) {
+	if _, err := service.UpdateDetails(ctx, created.ID, 2, []domain.DescriptionField{domain.SkillsField}, domain.JobDescription{}); !errors.Is(err, domain.ErrNotPublishable) {
 		t.Fatalf("invalid published edit: %v", err)
 	}
 
@@ -133,23 +149,23 @@ func TestCommandsAndQueries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	card, err := queries.Get(ctx, created.ID, dto.ViewPublic)
+	card, err := queries.Get(ctx, created.ID, query.ViewPublic)
 	if err != nil || card == nil || card.ID != created.ID {
 		t.Fatalf("public card: %v", err)
 	}
 
-	page, err := queries.ListCompany(ctx, dto.ListInput{
-		CompanyID: input.CompanyID,
-		View:      dto.ViewPublic,
-		PageSize:  1,
-	})
+	page, err := queries.ListCompany(ctx,
+		input.CompanyID,
+		query.ViewPublic,
+		1, nil,
+	)
 	if err != nil || len(page.Vacancies) != 1 {
 		t.Fatalf("public page: %v", err)
 	}
 
 	secondInput := input
 	secondInput.RequestID = uuid.New()
-	second, err := service.CreateDraft(ctx, secondInput)
+	second, err := service.CreateDraft(ctx, secondInput.RequestID, secondInput.CompanyID, secondInput.AuthorID, secondInput.Details)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,21 +174,21 @@ func TestCommandsAndQueries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	page, err = queries.ListCompany(ctx, dto.ListInput{
-		CompanyID: input.CompanyID,
-		View:      dto.ViewPublic,
-		PageSize:  1,
-	})
+	page, err = queries.ListCompany(ctx,
+		input.CompanyID,
+		query.ViewPublic,
+		1, nil,
+	)
 	if err != nil || len(page.Vacancies) != 1 || page.Next == nil {
 		t.Fatalf("first page: %v", err)
 	}
 
-	next, err := queries.ListCompany(ctx, dto.ListInput{
-		CompanyID: input.CompanyID,
-		View:      dto.ViewPublic,
-		PageSize:  1,
-		Cursor:    page.Next,
-	})
+	next, err := queries.ListCompany(ctx,
+		input.CompanyID,
+		query.ViewPublic,
+		1,
+		page.Next,
+	)
 	if err != nil || len(next.Vacancies) != 1 || next.Next != nil || (*next.Vacancies[0]).ID == (*page.Vacancies[0]).ID {
 		t.Fatalf("next page: %v", err)
 	}
@@ -181,11 +197,11 @@ func TestCommandsAndQueries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := queries.Get(ctx, created.ID, dto.ViewPublic); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := queries.Get(ctx, created.ID, query.ViewPublic); !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("archived publicly visible: %v", err)
 	}
 
-	if _, err := service.Restore(ctx, created.ID, 3); err != nil {
+	if _, err := service.Reactivate(ctx, created.ID, 3); err != nil {
 		t.Fatal(err)
 	}
 

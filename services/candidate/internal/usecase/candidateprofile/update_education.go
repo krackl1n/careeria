@@ -2,41 +2,63 @@ package candidateprofile
 
 import (
 	"context"
+	"time"
 
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
+	uuid "github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/education"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
-	events "github.com/krackl1n/careeria/services/candidate/internal/event"
 )
 
-func (s *Service) UpdateEducation(ctx context.Context, in dto.UpdateEducation) (dto.EducationResult, error) {
+func (s *Service) UpdateEducation(
+	ctx context.Context,
+	actorID uuid.UUID,
+	candidateID uuid.UUID,
+	expectedProfileVersion int64,
+	id uuid.UUID,
+	expectedVersion int64,
+	details education.Studies,
+) (EducationResult, error) {
 	var entity *education.Education
-	version, err := s.childChange(ctx, in.Target, func(txCtx context.Context) error {
+	var version int64
+	err := s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
+		guardVersion, guardErr := s.deps.Access.Guard(txCtx, actorID, candidateID, expectedProfileVersion)
+		if guardErr != nil {
+			return guardErr
+		}
+
 		var err error
-		entity, err = s.deps.Educations.Get(txCtx, in.ID)
+		entity, err = s.deps.Educations.Get(txCtx, id)
 		if err != nil {
 			return err
 		}
 
-		if entity.CandidateID != in.CandidateID {
-			return domain.ErrNotFound
-		}
-
-		if err := entity.ReviseStudies(in.Details, s.now()); err != nil {
+		if err := entity.RequireCandidate(candidateID); err != nil {
 			return err
 		}
 
-		if err := s.deps.Educations.Update(txCtx, entity, in.ExpectedVersion); err != nil {
+		if err := entity.ExpectVersion(expectedVersion); err != nil {
 			return err
 		}
 
-		return s.recordEvent(txCtx, events.NewEducationChanged, in.ID, entity.Version)
+		if err := entity.ReviseStudies(details, s.deps.Clock.Now().UTC().Truncate(time.Microsecond)); err != nil {
+			return err
+		}
+
+		if err := s.deps.Educations.Update(txCtx, entity, expectedVersion); err != nil {
+			return err
+		}
+		if eventErr := s.deps.Events.Publish(txCtx, "EducationChanged", id, entity.Version); eventErr != nil {
+			return eventErr
+		}
+		version = guardVersion
+		return nil
+
 	})
 	if err != nil {
-		return dto.EducationResult{}, err
+		return EducationResult{}, apperr.Wrap("candidateprofile.UpdateEducation", err)
 	}
 
-	return dto.EducationResult{
+	return EducationResult{
 		Education:      entity,
 		ProfileVersion: version,
 	}, nil

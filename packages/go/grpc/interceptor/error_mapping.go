@@ -175,7 +175,9 @@ func buildStatus(resolved ResolvedError) error {
 func sanitizeResolvedError(resolved ResolvedError) ResolvedError {
 	switch resolved.Code {
 	case codes.OK, codes.Unknown, codes.Internal:
-		return internalResolvedError()
+		value := internalResolvedError()
+		value.Details = resolved.Details
+		return value
 
 	case codes.DataLoss:
 		return ResolvedError{
@@ -187,6 +189,7 @@ func sanitizeResolvedError(resolved ResolvedError) ResolvedError {
 		return ResolvedError{
 			Code:    codes.Unavailable,
 			Message: "service unavailable",
+			Details: resolved.Details,
 		}
 
 	default:

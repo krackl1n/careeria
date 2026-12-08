@@ -1,32 +1,39 @@
 package pgutil
 
 import (
-	"errors"
 	"fmt"
+	"log/slog"
 
-	pgx "github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/krackl1n/careeria/apperr"
+	"github.com/krackl1n/careeria/postgres"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository"
 )
 
 func Error(operation string, err error) error {
 	if err == nil {
 		return nil
 	}
+	if _, ok := apperr.As(err); ok {
+		return fmt.Errorf("%s: %w", operation, err)
+	}
 
-	if errors.Is(err, pgx.ErrNoRows) {
+	switch postgres.ClassifyError(err) {
+	case postgres.ErrorCanceled:
+		return apperr.New(apperr.TypeCanceled, "candidate_storage_canceled", operation+": storage operation canceled", nil)
+	case postgres.ErrorDeadline:
+		return apperr.New(apperr.TypeDeadlineExceeded, "candidate_storage_deadline", operation+": storage deadline exceeded", nil)
+
+	case postgres.ErrorNotFound:
 		return fmt.Errorf("%s: %w", operation, domain.ErrNotFound)
+	case postgres.ErrorAlreadyExists:
+		return fmt.Errorf("%s: %w", operation, domain.ErrAlreadyExists)
+	case postgres.ErrorSerialization:
+		return fmt.Errorf("%s: %w", operation, domain.ErrConflict)
+	case postgres.ErrorReference, postgres.ErrorConstraint:
+		return fmt.Errorf("%s: %w", operation, domain.ErrInvalid)
 	}
 
-	var pg *pgconn.PgError
-	if errors.As(err, &pg) {
-		switch pg.Code {
-		case "23505", "40001", "40P01":
-			return fmt.Errorf("%s: %w", operation, domain.ErrConflict)
-		case "23503", "23514", "23502":
-			return fmt.Errorf("%s: %w", operation, domain.ErrInvalid)
-		}
-	}
-
-	return fmt.Errorf("%s: %w", operation, err)
+	slog.Error("repository operation failed", "operation", operation, "error", err)
+	return fmt.Errorf("%s: %w", operation, repository.ErrUnavailable)
 }

@@ -3,10 +3,10 @@ package app
 import (
 	"github.com/jackc/pgx/v5"
 	queryrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/candidateview"
+	creationrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/creationrequest"
 	educationrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/education"
 	experiencerepo "github.com/krackl1n/careeria/services/candidate/internal/repository/experience"
 	outboxrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/outbox"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 	preferencesrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/preferences"
 	profilerepo "github.com/krackl1n/careeria/services/candidate/internal/repository/profile"
 	resumerepo "github.com/krackl1n/careeria/services/candidate/internal/repository/resume"
@@ -19,7 +19,7 @@ import (
 
 func (a *App) Reader() *queryrepo.PostgresReader {
 	if a.reader == nil {
-		a.reader = queryrepo.NewPostgresReader(a.dependencies.Postgres, a.ReadTransactions())
+		a.reader = queryrepo.NewPostgresReader(a.dependencies.Postgres)
 	}
 
 	return a.reader
@@ -115,8 +115,15 @@ func (a *App) Transactions() *txmanager.Manager[pgx.Tx] {
 
 func (a *App) ReadTransactions() *txmanager.Manager[pgx.Tx] {
 	if a.readTransactions == nil {
-		a.readTransactions = txmanager.New[pgx.Tx](pgutil.ReadOnly{Client: a.dependencies.Postgres})
+		a.readTransactions = txmanager.New[pgx.Tx](readOnly{Client: a.dependencies.Postgres})
 	}
 
 	return a.readTransactions
+}
+
+func (a *App) CreationRequests() *creationrepo.PostgresRepository {
+	if a.requests == nil {
+		a.requests = creationrepo.NewPostgresRepository(a.dependencies.Postgres)
+	}
+	return a.requests
 }

@@ -4,35 +4,42 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	"github.com/krackl1n/careeria/ctxmeta"
 	domain "github.com/krackl1n/careeria/services/vacancy/internal/domain/vacancy"
-	"github.com/krackl1n/careeria/services/vacancy/internal/dto"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func ToCreateDraftInput(ctx context.Context, req *pb.CreateDraftVacancyRequest) (dto.CreateDraftInput, error) {
+type VacancyCreateDraftInput struct {
+	RequestID uuid.UUID
+	CompanyID uuid.UUID
+	AuthorID  uuid.UUID
+	Details   domain.JobDescription
+}
+
+func ToCreateDraftInput(ctx context.Context, req *pb.CreateDraftVacancyRequest) (VacancyCreateDraftInput, error) {
 	principal, _ := ctxmeta.PrincipalFromContext(ctx)
 	author, _ := uuid.Parse(principal.SubjectID)
 
 	requestID, err := uuid.Parse(req.GetCreateRequestId())
 	if err != nil {
-		return dto.CreateDraftInput{}, status.Error(codes.InvalidArgument, "invalid request id")
+		return VacancyCreateDraftInput{}, status.Error(codes.InvalidArgument, "invalid request id")
 	}
 
 	companyID, err := uuid.Parse(req.GetCompanyId())
 	if err != nil {
-		return dto.CreateDraftInput{}, status.Error(codes.InvalidArgument, "invalid company id")
+		return VacancyCreateDraftInput{}, status.Error(codes.InvalidArgument, "invalid company id")
 	}
 
 	content, err := details(req.GetDetails())
 	if err != nil {
-		return dto.CreateDraftInput{}, err
+		return VacancyCreateDraftInput{}, apperr.Wrap("converter.ToCreateDraftInput", err)
 	}
 
-	return dto.CreateDraftInput{
+	return VacancyCreateDraftInput{
 		RequestID: requestID,
 		CompanyID: companyID,
 		AuthorID:  author,

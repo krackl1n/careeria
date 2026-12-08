@@ -1,6 +1,10 @@
 version: v2
 
 modules:
+  - path: vendor/protovalidate
+    lint:
+      use:
+        - MINIMAL
   - path: proto
   - path: authentication-policy/proto
   - path: vendor/envoyproxy/protoc-gen-validate

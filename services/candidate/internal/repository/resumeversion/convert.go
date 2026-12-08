@@ -1,9 +1,8 @@
 package resumeversion
 
 import (
+	"github.com/krackl1n/careeria/postgres"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/value"
-	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
 func toDomain(m row) (*domain.Version, error) {
@@ -24,13 +23,13 @@ func toDomain(m row) (*domain.Version, error) {
 		RequestHash:      m.RequestHash,
 		OriginalFilename: m.OriginalFilename,
 		Status:           domain.Status(m.Status),
-		FileID:           pgutil.UUID(m.FileID),
+		FileID:           postgres.UUID(m.FileID),
 		ReadyAt:          m.ReadyAt,
-		Revision: value.Revision{
-			Version:   m.Version,
-			CreatedAt: m.CreatedAt,
-			UpdatedAt: m.UpdatedAt,
-		},
+
+		Version:   m.Version,
+		CreatedAt: m.CreatedAt,
+		UpdatedAt: m.UpdatedAt,
+
 		Verified: verified,
 	}, nil
 }

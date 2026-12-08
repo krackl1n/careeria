@@ -2,68 +2,83 @@ package resumecleanup
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/clock"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	file "github.com/krackl1n/careeria/services/candidate/internal/file"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	cleanup "github.com/krackl1n/careeria/services/candidate/internal/domain/resumecleanup"
+	file "github.com/krackl1n/careeria/services/candidate/internal/domain/resumefile"
 )
 
 type FileService interface {
 	Lookup(context.Context, uuid.UUID) (file.Observation, error)
-	Release(context.Context, file.ReleaseRequest) error
+	Release(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID) error
 }
 
 type JobRepository interface {
-	Claim(context.Context, int, time.Time, time.Duration) ([]view.CleanupJob, error)
-	Complete(context.Context, uuid.UUID, uuid.UUID, time.Time) error
-	Retry(context.Context, uuid.UUID, uuid.UUID, time.Time, time.Time, string) error
+	LockPending(context.Context, int, time.Time) ([]*cleanup.Job, error)
+	GetMany(context.Context, []uuid.UUID) ([]*cleanup.Job, error)
+	UpdateBatch(context.Context, []*cleanup.Job, []int64) error
 }
 
-type ProfileRepository interface {
-	Get(context.Context, uuid.UUID) (*profile.Profile, error)
+type BindingReader interface {
+	GetMany(context.Context, []uuid.UUID) ([]cleanup.Binding, error)
 }
 
-type ResumeRepository interface {
-	Get(context.Context, uuid.UUID) (*resume.Resume, error)
+type RetrySchedule interface {
+	Next(int, time.Time) time.Time
 }
 
-type VersionRepository interface {
-	Get(context.Context, uuid.UUID) (*resumeversion.Version, error)
+type TransactionManager interface {
+	Do(context.Context, func(context.Context) error) error
 }
+
+type IDGenerator interface{ New() uuid.UUID }
+type Clock interface{ Now() time.Time }
 
 type Dependencies struct {
-	Jobs     JobRepository
-	Resumes  ResumeRepository
-	Profiles ProfileRepository
-	Versions VersionRepository
-	Files    FileService
-	Clock    clock.Clock
+	Transactions TransactionManager
+	IDs          IDGenerator
+	Jobs         JobRepository
+	Bindings     BindingReader
+	Files        FileService
+	Clock        Clock
+	Retry        RetrySchedule
 }
 
-type Policy struct {
-	BatchSize  int
-	Lease      time.Duration
-	RetryDelay time.Duration
+type Options struct {
+	BatchSize int
+	Lease     time.Duration
 }
 
 type Service struct {
-	deps   Dependencies
-	policy Policy
+	deps    Dependencies
+	options Options
 }
 
-func NewService(deps Dependencies, policy Policy) (*Service, error) {
-	if deps.Jobs == nil || deps.Resumes == nil || deps.Profiles == nil || deps.Versions == nil || deps.Files == nil || deps.Clock == nil || policy.BatchSize < 1 || policy.BatchSize > 100 || policy.Lease <= 0 || policy.RetryDelay <= 0 {
-		return nil, domain.ErrInvalid
+func NewService(deps Dependencies, options Options) (*Service, error) {
+	for _, dependency := range []struct {
+		name    string
+		missing bool
+	}{
+		{"transactions", deps.Transactions == nil},
+		{"IDs", deps.IDs == nil},
+		{"jobs", deps.Jobs == nil},
+		{"bindings", deps.Bindings == nil},
+		{"files", deps.Files == nil},
+		{"clock", deps.Clock == nil},
+		{"retry schedule", deps.Retry == nil},
+	} {
+		if dependency.missing {
+			return nil, fmt.Errorf("initialize resumecleanup: %w: %s is required", domain.ErrInvalid, dependency.name)
+		}
 	}
-
+	if options.BatchSize < 1 || options.BatchSize > 100 || options.Lease <= 0 {
+		return nil, fmt.Errorf("initialize resumecleanup: %w: invalid batch options", domain.ErrInvalid)
+	}
 	return &Service{
-		deps:   deps,
-		policy: policy,
+		deps:    deps,
+		options: options,
 	}, nil
 }

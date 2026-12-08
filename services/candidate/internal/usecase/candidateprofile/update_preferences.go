@@ -2,36 +2,64 @@ package candidateprofile
 
 import (
 	"context"
+	"time"
 
+	uuid "github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
-	events "github.com/krackl1n/careeria/services/candidate/internal/event"
 )
 
-func (s *Service) UpdatePreferences(ctx context.Context, in dto.UpdatePreferences) (dto.PreferencesResult, error) {
+type PreferencesResult struct {
+	Preferences    *preferences.Preferences
+	ProfileVersion int64
+}
+
+func (s *Service) UpdatePreferences(
+	ctx context.Context,
+	actorID uuid.UUID,
+	candidateID uuid.UUID,
+	expectedProfileVersion int64,
+	expectedVersion int64,
+	details preferences.CareerPlan,
+) (PreferencesResult, error) {
 	var result *preferences.Preferences
-	version, err := s.childChange(ctx, in.Target, func(txCtx context.Context) error {
-		entity, err := s.deps.Preferences.Get(txCtx, in.CandidateID)
+	var version int64
+	err := s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
+		guardVersion, guardErr := s.deps.Access.Guard(txCtx, actorID, candidateID, expectedProfileVersion)
+		if guardErr != nil {
+			return guardErr
+		}
+
+		entity, err := s.deps.Preferences.Get(txCtx, candidateID)
 		if err != nil {
 			return err
 		}
 
-		if err := entity.ReviseCareerPlan(in.Details, s.now()); err != nil {
+		if err := entity.ExpectVersion(expectedVersion); err != nil {
 			return err
 		}
 
-		if err := s.deps.Preferences.Update(txCtx, entity, in.ExpectedVersion); err != nil {
+		if err := entity.ReviseCareerPlan(details, s.deps.Clock.Now().UTC().Truncate(time.Microsecond)); err != nil {
+			return err
+		}
+
+		if err := s.deps.Preferences.Update(txCtx, entity, expectedVersion); err != nil {
 			return err
 		}
 
 		result = entity
-		return s.recordEvent(txCtx, events.NewCareerPreferencesChanged, in.CandidateID, entity.Version)
+		if eventErr := s.deps.Events.Publish(txCtx, "CareerPreferencesChanged", candidateID, entity.Version); eventErr != nil {
+			return eventErr
+		}
+		version = guardVersion
+		return nil
+
 	})
 	if err != nil {
-		return dto.PreferencesResult{}, err
+		return PreferencesResult{}, apperr.Wrap("candidateprofile.UpdatePreferences", err)
 	}
 
-	return dto.PreferencesResult{
+	return PreferencesResult{
 		Preferences:    result,
 		ProfileVersion: version,
 	}, nil

@@ -3,65 +3,64 @@ package candidateprofile
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumepreference"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
-	events "github.com/krackl1n/careeria/services/candidate/internal/event"
-	"github.com/krackl1n/careeria/services/candidate/internal/requesthash"
 )
 
-func (s *Service) CreateProfile(ctx context.Context, in dto.CreateProfile) (*profile.Profile, error) {
-	if in.ActorID == uuid.Nil {
-		return nil, domain.ErrUnauthenticated
+func (s *Service) CreateProfile(ctx context.Context, actorID uuid.UUID, requestID uuid.UUID, details profile.Presentation) (*profile.Profile, error) {
+	if actorID == uuid.Nil {
+		return nil, apperr.Wrap("candidateprofile.CreateProfile", domain.ErrUnauthenticated)
 	}
 
-	if in.RequestID == uuid.Nil {
-		return nil, domain.ErrInvalid
+	if requestID == uuid.Nil {
+		return nil, apperr.Wrap("candidateprofile.CreateProfile", domain.ErrInvalid)
 	}
 
-	hash, err := requesthash.Hash(struct {
-		Actor   uuid.UUID
-		Details profile.Presentation
-	}{in.ActorID, in.Details})
+	hash, err := s.deps.Fingerprints.Profile(actorID, details)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("candidateprofile.CreateProfile", err)
 	}
 
-	if p, stored, err := s.deps.Profiles.GetByCreateRequest(ctx, in.RequestID); err == nil {
-		return s.createdProfile(p, in.ActorID, stored, hash)
+	if p, stored, err := s.deps.Creations.Profile(ctx, requestID); err == nil {
+		if err := p.ConfirmCreation(actorID, stored, hash); err != nil {
+			return nil, err
+		}
+		return p, nil
 	} else if !errors.Is(err, domain.ErrNotFound) {
-		return nil, err
+		return nil, apperr.Wrap("candidateprofile.CreateProfile", err)
 	}
 
-	now := s.now()
-	p, err := profile.New(s.deps.IDs.New(), in.ActorID, in.Details, now)
+	now := s.deps.Clock.Now().UTC().Truncate(time.Microsecond)
+	p, err := profile.New(s.deps.IDs.New(), actorID, details, now)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("candidateprofile.CreateProfile", err)
 	}
 
 	id := p.ID
 	skills, err := skillset.New(id, now)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("candidateprofile.CreateProfile", err)
 	}
 
 	prefs, err := preferences.New(id, now)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("candidateprofile.CreateProfile", err)
 	}
 
 	resumePrefs, err := resumepreference.New(id, now)
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("candidateprofile.CreateProfile", err)
 	}
 
 	err = s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
-		if err := s.deps.Profiles.Create(txCtx, p, in.RequestID, hash); err != nil {
+		if err := s.deps.Profiles.Create(txCtx, p, requestID, hash); err != nil {
 			return err
 		}
 
@@ -77,18 +76,21 @@ func (s *Service) CreateProfile(ctx context.Context, in dto.CreateProfile) (*pro
 			return err
 		}
 
-		return s.recordEvent(txCtx, events.NewCandidateProfileCreated, id, 1)
+		return s.deps.Events.Publish(txCtx, "CandidateProfileCreated", id, 1)
 	})
-	if errors.Is(err, domain.ErrConflict) {
-		if p, stored, lookup := s.deps.Profiles.GetByCreateRequest(ctx, in.RequestID); lookup == nil {
-			return s.createdProfile(p, in.ActorID, stored, hash)
+	if errors.Is(err, domain.ErrConflict) || errors.Is(err, domain.ErrAlreadyExists) {
+		if p, stored, lookup := s.deps.Creations.Profile(ctx, requestID); lookup == nil {
+			if err := p.ConfirmCreation(actorID, stored, hash); err != nil {
+				return nil, err
+			}
+			return p, nil
 		} else if !errors.Is(lookup, domain.ErrNotFound) {
-			return nil, lookup
+			return nil, apperr.Wrap("candidateprofile.CreateProfile", lookup)
 		}
 	}
 
 	if err != nil {
-		return nil, err
+		return nil, apperr.Wrap("candidateprofile.CreateProfile", err)
 	}
 
 	return p, nil

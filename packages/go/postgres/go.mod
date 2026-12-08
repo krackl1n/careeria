@@ -3,6 +3,7 @@ module github.com/krackl1n/careeria/postgres
 go 1.26.5
 
 require (
+	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/krackl1n/careeria/txmanager v0.0.0
 	github.com/stretchr/testify v1.11.1

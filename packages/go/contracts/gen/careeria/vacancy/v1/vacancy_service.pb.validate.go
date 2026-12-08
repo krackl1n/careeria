@@ -1771,3 +1771,470 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = CloseVacancyResponseValidationError{}
+
+func (m *CompensationInput) Validate() error {
+	return m.validate(false)
+}
+
+func (m *CompensationInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *CompensationInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if _, ok := TaxBasis_name[int32(m.GetTaxBasis())]; !ok {
+		err := CompensationInputValidationError{
+			field:  "TaxBasis",
+			reason: "value must be one of the defined enum values",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if m.Minimum != nil {
+
+		if !_CompensationInput_Minimum_Pattern.MatchString(m.GetMinimum()) {
+			err := CompensationInputValidationError{
+				field:  "Minimum",
+				reason: "value does not match regex pattern \"^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$\"",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.Maximum != nil {
+
+		if !_CompensationInput_Maximum_Pattern.MatchString(m.GetMaximum()) {
+			err := CompensationInputValidationError{
+				field:  "Maximum",
+				reason: "value does not match regex pattern \"^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$\"",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.Currency != nil {
+
+		if !_CompensationInput_Currency_Pattern.MatchString(m.GetCurrency()) {
+			err := CompensationInputValidationError{
+				field:  "Currency",
+				reason: "value does not match regex pattern \"^[A-Z]{3}$\"",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.Period != nil {
+
+		if utf8.RuneCountInString(m.GetPeriod()) < 1 {
+			err := CompensationInputValidationError{
+				field:  "Period",
+				reason: "value length must be at least 1 runes",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.Bonus != nil {
+
+	}
+
+	if len(errors) > 0 {
+		return CompensationInputMultiError(errors)
+	}
+
+	return nil
+}
+
+type CompensationInputMultiError []error
+
+func (m CompensationInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m CompensationInputMultiError) AllErrors() []error { return m }
+
+type CompensationInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e CompensationInputValidationError) Field() string { return e.field }
+
+func (e CompensationInputValidationError) Reason() string { return e.reason }
+
+func (e CompensationInputValidationError) Cause() error { return e.cause }
+
+func (e CompensationInputValidationError) Key() bool { return e.key }
+
+func (e CompensationInputValidationError) ErrorName() string {
+	return "CompensationInputValidationError"
+}
+
+func (e CompensationInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sCompensationInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = CompensationInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = CompensationInputValidationError{}
+
+var _CompensationInput_Minimum_Pattern = regexp.MustCompile("^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$")
+
+var _CompensationInput_Maximum_Pattern = regexp.MustCompile("^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$")
+
+var _CompensationInput_Currency_Pattern = regexp.MustCompile("^[A-Z]{3}$")
+
+func (m *VacancySkillInput) Validate() error {
+	return m.validate(false)
+}
+
+func (m *VacancySkillInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *VacancySkillInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if !_VacancySkillInput_SkillKey_Pattern.MatchString(m.GetSkillKey()) {
+		err := VacancySkillInputValidationError{
+			field:  "SkillKey",
+			reason: "value does not match regex pattern \"[^[:space:]]\"",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if !_VacancySkillInput_DisplayName_Pattern.MatchString(m.GetDisplayName()) {
+		err := VacancySkillInputValidationError{
+			field:  "DisplayName",
+			reason: "value does not match regex pattern \"[^[:space:]]\"",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return VacancySkillInputMultiError(errors)
+	}
+
+	return nil
+}
+
+type VacancySkillInputMultiError []error
+
+func (m VacancySkillInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m VacancySkillInputMultiError) AllErrors() []error { return m }
+
+type VacancySkillInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e VacancySkillInputValidationError) Field() string { return e.field }
+
+func (e VacancySkillInputValidationError) Reason() string { return e.reason }
+
+func (e VacancySkillInputValidationError) Cause() error { return e.cause }
+
+func (e VacancySkillInputValidationError) Key() bool { return e.key }
+
+func (e VacancySkillInputValidationError) ErrorName() string {
+	return "VacancySkillInputValidationError"
+}
+
+func (e VacancySkillInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sVacancySkillInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = VacancySkillInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = VacancySkillInputValidationError{}
+
+var _VacancySkillInput_SkillKey_Pattern = regexp.MustCompile("[^[:space:]]")
+
+var _VacancySkillInput_DisplayName_Pattern = regexp.MustCompile("[^[:space:]]")
+
+func (m *VacancyDetailsInput) Validate() error {
+	return m.validate(false)
+}
+
+func (m *VacancyDetailsInput) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *VacancyDetailsInput) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if !_VacancyDetailsInput_Title_Pattern.MatchString(m.GetTitle()) {
+		err := VacancyDetailsInputValidationError{
+			field:  "Title",
+			reason: "value does not match regex pattern \"[^[:space:]]\"",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := _VacancyDetailsInput_WorkFormat_NotInLookup[m.GetWorkFormat()]; ok {
+		err := VacancyDetailsInputValidationError{
+			field:  "WorkFormat",
+			reason: "value must not be in list [WORK_FORMAT_UNSPECIFIED]",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := WorkFormat_name[int32(m.GetWorkFormat())]; !ok {
+		err := VacancyDetailsInputValidationError{
+			field:  "WorkFormat",
+			reason: "value must be one of the defined enum values",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if all {
+		switch v := interface{}(m.GetCompensation()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, VacancyDetailsInputValidationError{
+					field:  "Compensation",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, VacancyDetailsInputValidationError{
+					field:  "Compensation",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetCompensation()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return VacancyDetailsInputValidationError{
+				field:  "Compensation",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	for idx, item := range m.GetSkills() {
+		_, _ = idx, item
+
+		if all {
+			switch v := interface{}(item).(type) {
+			case interface{ ValidateAll() error }:
+				if err := v.ValidateAll(); err != nil {
+					errors = append(errors, VacancyDetailsInputValidationError{
+						field:  fmt.Sprintf("Skills[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			case interface{ Validate() error }:
+				if err := v.Validate(); err != nil {
+					errors = append(errors, VacancyDetailsInputValidationError{
+						field:  fmt.Sprintf("Skills[%v]", idx),
+						reason: "embedded message failed validation",
+						cause:  err,
+					})
+				}
+			}
+		} else if v, ok := interface{}(item).(interface{ Validate() error }); ok {
+			if err := v.Validate(); err != nil {
+				return VacancyDetailsInputValidationError{
+					field:  fmt.Sprintf("Skills[%v]", idx),
+					reason: "embedded message failed validation",
+					cause:  err,
+				}
+			}
+		}
+
+	}
+
+	if m.Location != nil {
+
+	}
+
+	if m.RequiredExperience != nil {
+
+	}
+
+	if m.EmploymentType != nil {
+
+	}
+
+	if len(errors) > 0 {
+		return VacancyDetailsInputMultiError(errors)
+	}
+
+	return nil
+}
+
+type VacancyDetailsInputMultiError []error
+
+func (m VacancyDetailsInputMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m VacancyDetailsInputMultiError) AllErrors() []error { return m }
+
+type VacancyDetailsInputValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e VacancyDetailsInputValidationError) Field() string { return e.field }
+
+func (e VacancyDetailsInputValidationError) Reason() string { return e.reason }
+
+func (e VacancyDetailsInputValidationError) Cause() error { return e.cause }
+
+func (e VacancyDetailsInputValidationError) Key() bool { return e.key }
+
+func (e VacancyDetailsInputValidationError) ErrorName() string {
+	return "VacancyDetailsInputValidationError"
+}
+
+func (e VacancyDetailsInputValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sVacancyDetailsInput.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = VacancyDetailsInputValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = VacancyDetailsInputValidationError{}
+
+var _VacancyDetailsInput_Title_Pattern = regexp.MustCompile("[^[:space:]]")
+
+var _VacancyDetailsInput_WorkFormat_NotInLookup = map[WorkFormat]struct{}{
+	0: {},
+}

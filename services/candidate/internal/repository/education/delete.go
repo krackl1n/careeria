@@ -4,11 +4,13 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-const deleteQuery = `
+func (r *PostgresRepository) Delete(ctx context.Context, id, candidateID uuid.UUID, expected int64) error {
+	const deleteQuery = `
 DELETE
 FROM public.educations
 WHERE id = $1
@@ -16,9 +18,8 @@ WHERE id = $1
     AND VERSION = $3
 `
 
-func (r *PostgresRepository) Delete(ctx context.Context, id, candidateID uuid.UUID, expected int64) error {
 	if expected < 1 {
-		return errorsdomain.ErrInvalid
+		return apperr.Wrap("education.Delete", errorsdomain.ErrInvalid)
 	}
 
 	tag, err := r.client.Executor(ctx).Exec(ctx, deleteQuery, id, candidateID, expected)
@@ -27,7 +28,7 @@ func (r *PostgresRepository) Delete(ctx context.Context, id, candidateID uuid.UU
 	}
 
 	if tag.RowsAffected() != 1 {
-		return errorsdomain.ErrConflict
+		return apperr.Wrap("education.Delete", errorsdomain.ErrConflict)
 	}
 
 	return nil

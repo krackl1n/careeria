@@ -1,24 +1,24 @@
 package converter
 
 import (
+	"github.com/krackl1n/careeria/apperr"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/education"
 )
 
-func educationInput(d *pb.EducationDetails) (education.Studies, error) {
+func educationInput(d *pb.EducationDetailsInput) (education.Studies, error) {
 	if d == nil {
-		return education.Studies{}, domain.ErrInvalid
+		return education.Studies{}, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	start, err := calendar(d.StartedOn)
 	if err != nil {
-		return education.Studies{}, err
+		return education.Studies{}, apperr.Wrap("converter.educationInput", err)
 	}
 
 	end, err := calendar(d.EndedOn)
 	if err != nil {
-		return education.Studies{}, err
+		return education.Studies{}, apperr.Wrap("converter.educationInput", err)
 	}
 
 	return education.Studies{

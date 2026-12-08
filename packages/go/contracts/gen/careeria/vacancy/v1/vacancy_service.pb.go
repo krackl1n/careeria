@@ -3,6 +3,7 @@
 package vacancyv1
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/envoyproxy/protoc-gen-validate/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
@@ -26,7 +27,7 @@ type CreateDraftVacancyRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	CreateRequestId string                 `protobuf:"bytes,1,opt,name=create_request_id,json=createRequestId,proto3" json:"create_request_id,omitempty"`
 	CompanyId       string                 `protobuf:"bytes,2,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
-	Details         *VacancyDetails        `protobuf:"bytes,3,opt,name=details,proto3" json:"details,omitempty"`
+	Details         *VacancyDetailsInput   `protobuf:"bytes,3,opt,name=details,proto3" json:"details,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -74,7 +75,7 @@ func (x *CreateDraftVacancyRequest) GetCompanyId() string {
 	return ""
 }
 
-func (x *CreateDraftVacancyRequest) GetDetails() *VacancyDetails {
+func (x *CreateDraftVacancyRequest) GetDetails() *VacancyDetailsInput {
 	if x != nil {
 		return x.Details
 	}
@@ -159,8 +160,8 @@ type UpdateVacancyDetailsRequest struct {
 	Location           *string                `protobuf:"bytes,7,opt,name=location,proto3,oneof" json:"location,omitempty"`
 	RequiredExperience *string                `protobuf:"bytes,8,opt,name=required_experience,json=requiredExperience,proto3,oneof" json:"required_experience,omitempty"`
 	EmploymentType     *string                `protobuf:"bytes,9,opt,name=employment_type,json=employmentType,proto3,oneof" json:"employment_type,omitempty"`
-	Compensation       *Compensation          `protobuf:"bytes,10,opt,name=compensation,proto3" json:"compensation,omitempty"`
-	Skills             []*VacancySkill        `protobuf:"bytes,11,rep,name=skills,proto3" json:"skills,omitempty"`
+	Compensation       *CompensationInput     `protobuf:"bytes,10,opt,name=compensation,proto3" json:"compensation,omitempty"`
+	Skills             []*VacancySkillInput   `protobuf:"bytes,11,rep,name=skills,proto3" json:"skills,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -257,14 +258,14 @@ func (x *UpdateVacancyDetailsRequest) GetEmploymentType() string {
 	return ""
 }
 
-func (x *UpdateVacancyDetailsRequest) GetCompensation() *Compensation {
+func (x *UpdateVacancyDetailsRequest) GetCompensation() *CompensationInput {
 	if x != nil {
 		return x.Compensation
 	}
 	return nil
 }
 
-func (x *UpdateVacancyDetailsRequest) GetSkills() []*VacancySkill {
+func (x *UpdateVacancyDetailsRequest) GetSkills() []*VacancySkillInput {
 	if x != nil {
 		return x.Skills
 	}
@@ -802,23 +803,256 @@ func (x *CloseVacancyResponse) GetClosedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+type CompensationInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Minimum       *string                `protobuf:"bytes,1,opt,name=minimum,proto3,oneof" json:"minimum,omitempty"`
+	Maximum       *string                `protobuf:"bytes,2,opt,name=maximum,proto3,oneof" json:"maximum,omitempty"`
+	Currency      *string                `protobuf:"bytes,3,opt,name=currency,proto3,oneof" json:"currency,omitempty"`
+	Period        *string                `protobuf:"bytes,4,opt,name=period,proto3,oneof" json:"period,omitempty"`
+	TaxBasis      TaxBasis               `protobuf:"varint,5,opt,name=tax_basis,json=taxBasis,proto3,enum=careeria.vacancy.v1.TaxBasis" json:"tax_basis,omitempty"`
+	Bonus         *string                `protobuf:"bytes,6,opt,name=bonus,proto3,oneof" json:"bonus,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompensationInput) Reset() {
+	*x = CompensationInput{}
+	mi := &file_careeria_vacancy_v1_vacancy_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompensationInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompensationInput) ProtoMessage() {}
+
+func (x *CompensationInput) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_vacancy_v1_vacancy_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*CompensationInput) Descriptor() ([]byte, []int) {
+	return file_careeria_vacancy_v1_vacancy_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *CompensationInput) GetMinimum() string {
+	if x != nil && x.Minimum != nil {
+		return *x.Minimum
+	}
+	return ""
+}
+
+func (x *CompensationInput) GetMaximum() string {
+	if x != nil && x.Maximum != nil {
+		return *x.Maximum
+	}
+	return ""
+}
+
+func (x *CompensationInput) GetCurrency() string {
+	if x != nil && x.Currency != nil {
+		return *x.Currency
+	}
+	return ""
+}
+
+func (x *CompensationInput) GetPeriod() string {
+	if x != nil && x.Period != nil {
+		return *x.Period
+	}
+	return ""
+}
+
+func (x *CompensationInput) GetTaxBasis() TaxBasis {
+	if x != nil {
+		return x.TaxBasis
+	}
+	return TaxBasis_TAX_BASIS_UNSPECIFIED
+}
+
+func (x *CompensationInput) GetBonus() string {
+	if x != nil && x.Bonus != nil {
+		return *x.Bonus
+	}
+	return ""
+}
+
+type VacancySkillInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SkillKey      string                 `protobuf:"bytes,1,opt,name=skill_key,json=skillKey,proto3" json:"skill_key,omitempty"`
+	DisplayName   string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VacancySkillInput) Reset() {
+	*x = VacancySkillInput{}
+	mi := &file_careeria_vacancy_v1_vacancy_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VacancySkillInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VacancySkillInput) ProtoMessage() {}
+
+func (x *VacancySkillInput) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_vacancy_v1_vacancy_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*VacancySkillInput) Descriptor() ([]byte, []int) {
+	return file_careeria_vacancy_v1_vacancy_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *VacancySkillInput) GetSkillKey() string {
+	if x != nil {
+		return x.SkillKey
+	}
+	return ""
+}
+
+func (x *VacancySkillInput) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+type VacancyDetailsInput struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Title              string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Description        string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	WorkFormat         WorkFormat             `protobuf:"varint,3,opt,name=work_format,json=workFormat,proto3,enum=careeria.vacancy.v1.WorkFormat" json:"work_format,omitempty"`
+	Location           *string                `protobuf:"bytes,4,opt,name=location,proto3,oneof" json:"location,omitempty"`
+	RequiredExperience *string                `protobuf:"bytes,5,opt,name=required_experience,json=requiredExperience,proto3,oneof" json:"required_experience,omitempty"`
+	EmploymentType     *string                `protobuf:"bytes,6,opt,name=employment_type,json=employmentType,proto3,oneof" json:"employment_type,omitempty"`
+	Compensation       *CompensationInput     `protobuf:"bytes,7,opt,name=compensation,proto3" json:"compensation,omitempty"`
+	Skills             []*VacancySkillInput   `protobuf:"bytes,8,rep,name=skills,proto3" json:"skills,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *VacancyDetailsInput) Reset() {
+	*x = VacancyDetailsInput{}
+	mi := &file_careeria_vacancy_v1_vacancy_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VacancyDetailsInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VacancyDetailsInput) ProtoMessage() {}
+
+func (x *VacancyDetailsInput) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_vacancy_v1_vacancy_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*VacancyDetailsInput) Descriptor() ([]byte, []int) {
+	return file_careeria_vacancy_v1_vacancy_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *VacancyDetailsInput) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *VacancyDetailsInput) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *VacancyDetailsInput) GetWorkFormat() WorkFormat {
+	if x != nil {
+		return x.WorkFormat
+	}
+	return WorkFormat_WORK_FORMAT_UNSPECIFIED
+}
+
+func (x *VacancyDetailsInput) GetLocation() string {
+	if x != nil && x.Location != nil {
+		return *x.Location
+	}
+	return ""
+}
+
+func (x *VacancyDetailsInput) GetRequiredExperience() string {
+	if x != nil && x.RequiredExperience != nil {
+		return *x.RequiredExperience
+	}
+	return ""
+}
+
+func (x *VacancyDetailsInput) GetEmploymentType() string {
+	if x != nil && x.EmploymentType != nil {
+		return *x.EmploymentType
+	}
+	return ""
+}
+
+func (x *VacancyDetailsInput) GetCompensation() *CompensationInput {
+	if x != nil {
+		return x.Compensation
+	}
+	return nil
+}
+
+func (x *VacancyDetailsInput) GetSkills() []*VacancySkillInput {
+	if x != nil {
+		return x.Skills
+	}
+	return nil
+}
+
 var File_careeria_vacancy_v1_vacancy_service_proto protoreflect.FileDescriptor
 
 const file_careeria_vacancy_v1_vacancy_service_proto_rawDesc = "" +
 	"\n" +
-	")careeria/vacancy/v1/vacancy_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x8f\x03\n" +
+	")careeria/vacancy/v1/vacancy_service.proto\x12\x13careeria.vacancy.v1\x1a\x1bbuf/validate/validate.proto\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x94\x03\n" +
 	"\x19CreateDraftVacancyRequest\x12\xc8\x01\n" +
 	"\x11create_request_id\x18\x01 \x01(\tB\x9b\x01\x92A\x8c\x012\x89\x01UUID ключ идемпотентности; повтор с теми же данными не создаёт второй объект.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fcreateRequestId\x12[\n" +
 	"\n" +
-	"company_id\x18\x02 \x01(\tB<\x92A.2,Идентификатор компании.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tcompanyId\x12J\n" +
-	"\adetails\x18\x03 \x01(\v2#.careeria.vacancy.v1.VacancyDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xaa\x03\n" +
+	"company_id\x18\x02 \x01(\tB<\x92A.2,Идентификатор компании.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tcompanyId\x12O\n" +
+	"\adetails\x18\x03 \x01(\v2(.careeria.vacancy.v1.VacancyDetailsInputB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\"\xaa\x03\n" +
 	"\x1aCreateDraftVacancyResponse\x12[\n" +
 	"\n" +
 	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
 	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12\x85\x01\n" +
 	"\aversion\x18\x03 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12k\n" +
 	"\n" +
-	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB0\x92A-2+Время создания объекта.R\tcreatedAt\"\xb2\a\n" +
+	"created_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB0\x92A-2+Время создания объекта.R\tcreatedAt\"\xa5\r\n" +
 	"\x1bUpdateVacancyDetailsRequest\x12[\n" +
 	"\n" +
 	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12k\n" +
@@ -832,10 +1066,14 @@ const file_careeria_vacancy_v1_vacancy_service_proto_rawDesc = "" +
 	"workFormat\x88\x01\x01\x12\x1f\n" +
 	"\blocation\x18\a \x01(\tH\x03R\blocation\x88\x01\x01\x124\n" +
 	"\x13required_experience\x18\b \x01(\tH\x04R\x12requiredExperience\x88\x01\x01\x12,\n" +
-	"\x0femployment_type\x18\t \x01(\tH\x05R\x0eemploymentType\x88\x01\x01\x12E\n" +
+	"\x0femployment_type\x18\t \x01(\tH\x05R\x0eemploymentType\x88\x01\x01\x12J\n" +
 	"\fcompensation\x18\n" +
-	" \x01(\v2!.careeria.vacancy.v1.CompensationR\fcompensation\x129\n" +
-	"\x06skills\x18\v \x03(\v2!.careeria.vacancy.v1.VacancySkillR\x06skillsB\b\n" +
+	" \x01(\v2&.careeria.vacancy.v1.CompensationInputR\fcompensation\x12>\n" +
+	"\x06skills\x18\v \x03(\v2&.careeria.vacancy.v1.VacancySkillInputR\x06skills:\xe6\x05\xbaH\xe2\x05\x1a\xd8\x02\n" +
+	"\x11update_mask.paths\x126update mask must contain unique supported whole fields\x1a\x8a\x02has(this.update_mask) && this.update_mask.paths.size() > 0 && this.update_mask.paths.all(p, p in ['title','description','work_format','location','required_experience','employment_type','compensation','skills'] && this.update_mask.paths.filter(q, q == p).size() == 1)\x1aj\n" +
+	"\x16vacancy.title_presence\x12\x17title cannot be cleared\x1a7!('title' in this.update_mask.paths) || has(this.title)\x1a\x93\x01\n" +
+	"\x1cvacancy.description_presence\x12.description must be present in its update mask\x1aC!('description' in this.update_mask.paths) || has(this.description)\x1a\x82\x01\n" +
+	"\x1cvacancy.work_format_presence\x12\x1dwork format cannot be cleared\x1aC!('work_format' in this.update_mask.paths) || has(this.work_format)B\b\n" +
 	"\x06_titleB\x0e\n" +
 	"\f_descriptionB\x0e\n" +
 	"\f_work_formatB\v\n" +
@@ -888,7 +1126,41 @@ const file_careeria_vacancy_v1_vacancy_service_proto_rawDesc = "" +
 	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12:\n" +
 	"\x06status\x18\x02 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12\x85\x01\n" +
 	"\aversion\x18\x03 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12\x99\x01\n" +
-	"\tclosed_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB`\x92A]2[Время закрытия вакансии; отсутствует до закрытия.R\bclosedAt2\xc9\x15\n" +
+	"\tclosed_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB`\x92A]2[Время закрытия вакансии; отсутствует до закрытия.R\bclosedAt\"\x97\b\n" +
+	"\x11CompensationInput\x12\xf2\x01\n" +
+	"\aminimum\x18\x01 \x01(\tB\xd2\x01\x92A\xa1\x012\x9e\x01Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.\xfaB*r(2&^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$H\x00R\aminimum\x88\x01\x01\x12\xf4\x01\n" +
+	"\amaximum\x18\x02 \x01(\tB\xd4\x01\x92A\xa3\x012\xa0\x01Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.\xfaB*r(2&^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$H\x01R\amaximum\x88\x01\x01\x12\x9f\x01\n" +
+	"\bcurrency\x18\x03 \x01(\tB~\x92Aj2hТрёхбуквенный код валюты в верхнем регистре, например RUB.\xfaB\x0er\f2\n" +
+	"^[A-Z]{3}$H\x02R\bcurrency\x88\x01\x01\x12$\n" +
+	"\x06period\x18\x04 \x01(\tB\a\xfaB\x04r\x02\x10\x01H\x03R\x06period\x88\x01\x01\x12D\n" +
+	"\ttax_basis\x18\x05 \x01(\x0e2\x1d.careeria.vacancy.v1.TaxBasisB\b\xfaB\x05\x82\x01\x02\x10\x01R\btaxBasis\x12\x19\n" +
+	"\x05bonus\x18\x06 \x01(\tH\x04R\x05bonus\x88\x01\x01:\xb2\x01\x92A\xae\x01\n" +
+	"\xab\x012\xa8\x01Компенсация по вакансии; суммы передаются десятичными строками в основных единицах валюты.B\n" +
+	"\n" +
+	"\b_minimumB\n" +
+	"\n" +
+	"\b_maximumB\v\n" +
+	"\t_currencyB\t\n" +
+	"\a_periodB\b\n" +
+	"\x06_bonus\"\xdb\x01\n" +
+	"\x11VacancySkillInput\x120\n" +
+	"\tskill_key\x18\x01 \x01(\tB\x13\xfaB\x10r\x0e2\f[^[:space:]]R\bskillKey\x126\n" +
+	"\fdisplay_name\x18\x02 \x01(\tB\x13\xfaB\x10r\x0e2\f[^[:space:]]R\vdisplayName:\\\x92AY\n" +
+	"W2UТребование к навыку в пределах одной вакансии.\"\x8f\x05\n" +
+	"\x13VacancyDetailsInput\x12)\n" +
+	"\x05title\x18\x01 \x01(\tB\x13\xfaB\x10r\x0e2\f[^[:space:]]R\x05title\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12O\n" +
+	"\vwork_format\x18\x03 \x01(\x0e2\x1f.careeria.vacancy.v1.WorkFormatB\r\xe0A\x02\xfaB\a\x82\x01\x04\x10\x01 \x00R\n" +
+	"workFormat\x12\x1f\n" +
+	"\blocation\x18\x04 \x01(\tH\x00R\blocation\x88\x01\x01\x124\n" +
+	"\x13required_experience\x18\x05 \x01(\tH\x01R\x12requiredExperience\x88\x01\x01\x12,\n" +
+	"\x0femployment_type\x18\x06 \x01(\tH\x02R\x0eemploymentType\x88\x01\x01\x12J\n" +
+	"\fcompensation\x18\a \x01(\v2&.careeria.vacancy.v1.CompensationInputR\fcompensation\x12>\n" +
+	"\x06skills\x18\b \x03(\v2&.careeria.vacancy.v1.VacancySkillInputR\x06skills:\x8f\x01\x92A\x8b\x01\n" +
+	"\x88\x012\x85\x01Содержание вакансии, условия работы, компенсация и требования к навыкам.B\v\n" +
+	"\t_locationB\x16\n" +
+	"\x14_required_experienceB\x12\n" +
+	"\x10_employment_type2\xc9\x15\n" +
 	"\x0eVacancyService\x12\x8e\x04\n" +
 	"\x12CreateDraftVacancy\x12..careeria.vacancy.v1.CreateDraftVacancyRequest\x1a/.careeria.vacancy.v1.CreateDraftVacancyResponse\"\x96\x03\x92A\xdb\x02\n" +
 	"\tVacancies\x120Создать черновик вакансии\x1a\x87\x02Создаёт черновик вакансии компании; текущий пользователь становится автором. Повторный create_request_id с теми же данными не создаёт вторую вакансию.*\x12CreateDraftVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02-:\x01*\"(/api/v1/companies/{company_id}/vacancies\x12\x90\x04\n" +
@@ -915,7 +1187,7 @@ func file_careeria_vacancy_v1_vacancy_service_proto_rawDescGZIP() []byte {
 	return file_careeria_vacancy_v1_vacancy_service_proto_rawDescData
 }
 
-var file_careeria_vacancy_v1_vacancy_service_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_careeria_vacancy_v1_vacancy_service_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_careeria_vacancy_v1_vacancy_service_proto_goTypes = []any{
 	(*CreateDraftVacancyRequest)(nil),
 	(*CreateDraftVacancyResponse)(nil),
@@ -929,31 +1201,36 @@ var file_careeria_vacancy_v1_vacancy_service_proto_goTypes = []any{
 	(*RestoreVacancyResponse)(nil),
 	(*CloseVacancyRequest)(nil),
 	(*CloseVacancyResponse)(nil),
-	(*VacancyDetails)(nil),
+	(*CompensationInput)(nil),
+	(*VacancySkillInput)(nil),
+	(*VacancyDetailsInput)(nil),
 	(VacancyStatus)(0),
 	(*timestamppb.Timestamp)(nil),
 	(*fieldmaskpb.FieldMask)(nil),
 	(WorkFormat)(0),
-	(*Compensation)(nil),
-	(*VacancySkill)(nil),
+	(TaxBasis)(0),
 }
 var file_careeria_vacancy_v1_vacancy_service_proto_depIdxs = []int32{
-	12,
-	13,
 	14,
 	15,
 	16,
 	17,
 	18,
-	14,
+	12,
 	13,
-	14,
+	16,
+	15,
+	16,
+	15,
+	16,
+	15,
+	16,
+	15,
+	16,
+	19,
+	18,
+	12,
 	13,
-	14,
-	13,
-	14,
-	13,
-	14,
 	0,
 	2,
 	4,
@@ -966,10 +1243,10 @@ var file_careeria_vacancy_v1_vacancy_service_proto_depIdxs = []int32{
 	7,
 	9,
 	11,
-	22,
-	16,
-	16,
-	16,
+	26,
+	20,
+	20,
+	20,
 	0,
 }
 
@@ -980,13 +1257,15 @@ func file_careeria_vacancy_v1_vacancy_service_proto_init() {
 	}
 	file_careeria_vacancy_v1_vacancy_proto_init()
 	file_careeria_vacancy_v1_vacancy_service_proto_msgTypes[2].OneofWrappers = []any{}
+	file_careeria_vacancy_v1_vacancy_service_proto_msgTypes[12].OneofWrappers = []any{}
+	file_careeria_vacancy_v1_vacancy_service_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_careeria_vacancy_v1_vacancy_service_proto_rawDesc), len(file_careeria_vacancy_v1_vacancy_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

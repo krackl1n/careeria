@@ -30,7 +30,7 @@ func Exponential(base time.Duration, max time.Duration) Backoff {
 
 		power := attempt - 1
 		if power >= bits.UintSize-2 {
-			return capDuration(base, max)
+			return capDuration(time.Duration(math.MaxInt64), max)
 		}
 
 		if base > time.Duration(math.MaxInt64>>power) {

@@ -4,12 +4,14 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	errorsdomain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
 	"github.com/krackl1n/careeria/services/candidate/internal/repository/pgutil"
 )
 
-const createQuery = `
+func (r *PostgresRepository) Create(ctx context.Context, entity *domain.Profile, requestID uuid.UUID, requestHash string) error {
+	const createQuery = `
 WITH inserted AS
     (INSERT INTO public.candidate_profiles(id, identity_id, display_name, headline, about, LOCATION, timezone, lifecycle, search_status, visibility, contact_visibility, VERSION, created_at, updated_at, create_request_id, create_request_hash)
      VALUES($1,
@@ -40,22 +42,39 @@ ORDINALITY AS item(label, url,
                    ORDINALITY)
 `
 
-func (r *PostgresRepository) Create(ctx context.Context, entity *domain.Profile, requestID uuid.UUID, requestHash string) error {
 	if entity == nil || requestID == uuid.Nil || requestHash == "" {
-		return errorsdomain.ErrInvalid
+		return apperr.Wrap("profile.Create", errorsdomain.ErrInvalid)
 	}
 
 	s := (*entity)
 	if s.Version != 1 {
-		return errorsdomain.ErrInvalid
+		return apperr.Wrap("profile.Create", errorsdomain.ErrInvalid)
 	}
 
-	args, err := values(s)
-	if err != nil {
-		return err
+	labels := make([]string, len(s.Presentation.Links))
+	urls := make([]string, len(s.Presentation.Links))
+	for i, link := range s.Presentation.Links {
+		labels[i] = link.Label
+		urls[i] = link.URL
 	}
 
-	args = append(args, requestID, requestHash)
-	_, err = r.client.Executor(ctx).Exec(ctx, createQuery, args...)
+	_, err := r.client.Executor(ctx).Exec(ctx, createQuery, s.ID,
+		s.IdentityID,
+		s.Presentation.DisplayName,
+		s.Presentation.Headline,
+		s.Presentation.About,
+		s.Presentation.Location,
+		s.Presentation.Timezone,
+		s.Lifecycle,
+		s.SearchStatus,
+		s.Visibility,
+		s.ContactVisibility,
+		s.Version,
+		s.CreatedAt,
+		s.UpdatedAt,
+		labels,
+		urls,
+		requestID,
+		requestHash)
 	return pgutil.Error("create profile", err)
 }

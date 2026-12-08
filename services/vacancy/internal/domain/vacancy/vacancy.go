@@ -1,7 +1,6 @@
 package vacancy
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -11,47 +10,29 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 )
 
 var (
-	ErrPermissionDenied         = errors.New("vacancy access denied")
-	ErrUnauthenticated          = errors.New("authenticated principal is required")
-	ErrAuthorizationUnavailable = errors.New("authorization service unavailable")
-)
-
-const (
-	TaxGross TaxBasis = "GROSS"
-	TaxNet   TaxBasis = "NET"
+	ErrIdempotencyConflict      = apperr.New(apperr.TypeAlreadyExists, "vacancy_operation_reused", "idempotency key reused with different input", nil)
+	ErrPermissionDenied         = apperr.New(apperr.TypeForbidden, "vacancy_access_denied", "vacancy access denied", nil)
+	ErrUnauthenticated          = apperr.New(apperr.TypeUnauthorized, "vacancy_actor_required", "authenticated principal is required", nil)
+	ErrAuthorizationUnavailable = apperr.New(apperr.TypeUnavailable, "vacancy_authorization_unavailable", "authorization service unavailable", nil)
 )
 
 const maxAmount Amount = 999_999_999_999_999_999
 
 var currencyCode = regexp.MustCompile("^[A-Z]{3}$")
 
-const (
-	WorkOffice WorkFormat = "OFFICE"
-	WorkRemote WorkFormat = "REMOTE"
-	WorkHybrid WorkFormat = "HYBRID"
-)
-
 var (
-	ErrNotFound          = errors.New("vacancy not found")
-	ErrConflict          = errors.New("vacancy conflict")
-	ErrInvalidVacancy    = errors.New("invalid vacancy")
-	ErrInvalidDetails    = errors.New("invalid vacancy details")
-	ErrNotPublishable    = errors.New("vacancy is not ready for publication")
-	ErrInvalidTransition = errors.New("operation is not allowed in the current vacancy status")
-	ErrVersionConflict   = errors.New("vacancy version conflict")
+	ErrNotFound          = apperr.New(apperr.TypeNotFound, "vacancy_not_found", "vacancy not found", nil)
+	ErrConflict          = apperr.New(apperr.TypeAlreadyExists, "vacancy_already_exists", "vacancy conflict", nil)
+	ErrInvalidVacancy    = apperr.New(apperr.TypeInvalidArgument, "vacancy_invalid_input", "invalid vacancy", nil)
+	ErrInvalidDetails    = apperr.New(apperr.TypeInvalidArgument, "vacancy_invalid_details", "invalid vacancy details", nil)
+	ErrNotPublishable    = apperr.New(apperr.TypeConflict, "vacancy_not_publishable", "vacancy is not ready for publication", nil)
+	ErrInvalidTransition = apperr.New(apperr.TypeConflict, "vacancy_invalid_transition", "operation is not allowed in the current vacancy status", nil)
+	ErrVersionConflict   = apperr.New(apperr.TypeAborted, "vacancy_version_conflict", "vacancy version conflict", nil)
 )
-
-const (
-	StatusDraft     Status = "DRAFT"
-	StatusPublished Status = "PUBLISHED"
-	StatusArchived  Status = "ARCHIVED"
-	StatusClosed    Status = "CLOSED"
-)
-
-type TaxBasis string
 
 type Amount int64
 
@@ -63,8 +44,6 @@ type Compensation struct {
 	TaxBasis TaxBasis
 	Bonus    *string
 }
-
-type WorkFormat string
 
 type SkillRequirement struct {
 	Key         string
@@ -81,8 +60,6 @@ type JobDescription struct {
 	Compensation       *Compensation
 	Skills             []SkillRequirement
 }
-
-type Status string
 
 type Vacancy struct {
 	ID               uuid.UUID
@@ -229,12 +206,7 @@ func (c *Compensation) validate() error {
 		return fmt.Errorf("%w: compensation amount requires a currency and period", ErrInvalidDetails)
 	}
 
-	switch c.TaxBasis {
-	case "", TaxGross, TaxNet:
-		return nil
-	default:
-		return fmt.Errorf("%w: unknown tax basis %q", ErrInvalidDetails, c.TaxBasis)
-	}
+	return c.TaxBasis.Validate()
 }
 
 func copyPtr[T any](value *T) *T {
@@ -262,10 +234,8 @@ func (d JobDescription) normalized() (JobDescription, error) {
 		return JobDescription{}, fmt.Errorf("%w: title is required", ErrInvalidDetails)
 	}
 
-	switch d.WorkFormat {
-	case WorkOffice, WorkRemote, WorkHybrid:
-	default:
-		return JobDescription{}, fmt.Errorf("%w: unknown work format %q", ErrInvalidDetails, d.WorkFormat)
+	if err := d.WorkFormat.Validate(); err != nil {
+		return JobDescription{}, err
 	}
 
 	if err := d.Compensation.validate(); err != nil {
@@ -345,4 +315,61 @@ func (v *Vacancy) transition(from, to Status, now time.Time) error {
 	v.Status = to
 	v.touch(now)
 	return nil
+}
+
+func (v *Vacancy) ExpectVersion(expected int64) error {
+	if expected < 1 || v.Version != expected {
+		return fmt.Errorf("%w: vacancy version changed", ErrVersionConflict)
+	}
+	return nil
+}
+
+func (v *Vacancy) Creation(details JobDescription, stored, actual string) (*Vacancy, error) {
+	if stored != actual {
+		return nil, fmt.Errorf("%w: creation fingerprint differs", ErrIdempotencyConflict)
+	}
+	return NewDraft(v.ID, v.CompanyID, v.AuthorID, details, v.CreatedAt)
+}
+
+type DescriptionField string
+
+const (
+	TitleField              DescriptionField = "title"
+	DescriptionTextField    DescriptionField = "description"
+	WorkFormatField         DescriptionField = "work_format"
+	LocationField           DescriptionField = "location"
+	RequiredExperienceField DescriptionField = "required_experience"
+	EmploymentTypeField     DescriptionField = "employment_type"
+	CompensationField       DescriptionField = "compensation"
+	SkillsField             DescriptionField = "skills"
+)
+
+func (v *Vacancy) ReviseFields(fields []DescriptionField, values JobDescription, now time.Time) error {
+	if len(fields) == 0 {
+		return fmt.Errorf("%w: description changes are empty", ErrInvalidDetails)
+	}
+	next := v.JobDescription
+	for _, field := range fields {
+		switch field {
+		case TitleField:
+			next.Title = values.Title
+		case DescriptionTextField:
+			next.Description = values.Description
+		case WorkFormatField:
+			next.WorkFormat = values.WorkFormat
+		case LocationField:
+			next.Location = values.Location
+		case RequiredExperienceField:
+			next.RequiredExperience = values.RequiredExperience
+		case EmploymentTypeField:
+			next.EmploymentType = values.EmploymentType
+		case CompensationField:
+			next.Compensation = values.Compensation
+		case SkillsField:
+			next.Skills = values.Skills
+		default:
+			return fmt.Errorf("%w: unsupported description field %q", ErrInvalidDetails, field)
+		}
+	}
+	return v.ReviseDescription(next, now)
 }

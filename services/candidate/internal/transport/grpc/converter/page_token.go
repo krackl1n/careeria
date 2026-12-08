@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
+	"github.com/krackl1n/careeria/apperr"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 )
 
 type pageToken struct {
@@ -29,35 +29,35 @@ func decodePageToken(raw string, scope PageScope) (*view.Cursor, *int32, error) 
 	}
 
 	if len(raw) > 4096 {
-		return nil, nil, domain.ErrInvalid
+		return nil, nil, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	data, err := base64.RawURLEncoding.DecodeString(raw)
 	if err != nil {
-		return nil, nil, domain.ErrInvalid
+		return nil, nil, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	var t pageToken
 	d := json.NewDecoder(bytes.NewReader(data))
 	d.DisallowUnknownFields()
 	if d.Decode(&t) != nil {
-		return nil, nil, domain.ErrInvalid
+		return nil, nil, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	if d.Decode(&struct{}{}) != io.EOF || t.Version != 1 || t.Actor != scope.ActorID || t.Resource != scope.ResourceID || t.Kind != scope.Kind {
-		return nil, nil, domain.ErrInvalid
+		return nil, nil, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	if scope.Kind == "versions" {
 		if t.Ordinal < 1 || !t.CreatedAt.IsZero() || t.ID != uuid.Nil {
-			return nil, nil, domain.ErrInvalid
+			return nil, nil, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 		}
 
 		return nil, &t.Ordinal, nil
 	}
 
 	if t.CreatedAt.IsZero() || t.CreatedAt.Year() < 1 || t.CreatedAt.Year() > 9999 || t.ID == uuid.Nil || t.Ordinal != 0 {
-		return nil, nil, domain.ErrInvalid
+		return nil, nil, apperr.New(apperr.TypeInvalidArgument, "candidate_rpc_invalid_input", "invalid request data", nil)
 	}
 
 	return &view.Cursor{
@@ -94,7 +94,7 @@ func encodePageToken(cursor *view.Cursor, ordinal *int32, scope PageScope) (stri
 
 	data, err := json.Marshal(t)
 	if err != nil {
-		return "", err
+		return "", apperr.Wrap("converter.encodePageToken", err)
 	}
 
 	return base64.RawURLEncoding.EncodeToString(data), nil

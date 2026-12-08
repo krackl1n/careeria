@@ -3,9 +3,7 @@
 package vacancyv1
 
 import (
-	_ "github.com/envoyproxy/protoc-gen-validate/validate"
 	_ "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
-	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -651,14 +649,13 @@ var File_careeria_vacancy_v1_vacancy_proto protoreflect.FileDescriptor
 
 const file_careeria_vacancy_v1_vacancy_proto_rawDesc = "" +
 	"\n" +
-	"!careeria/vacancy/v1/vacancy.proto\x12\x13careeria.vacancy.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x92\b\n" +
-	"\fCompensation\x12\xf2\x01\n" +
-	"\aminimum\x18\x01 \x01(\tB\xd2\x01\x92A\xa1\x012\x9e\x01Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.\xfaB*r(2&^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$H\x00R\aminimum\x88\x01\x01\x12\xf4\x01\n" +
-	"\amaximum\x18\x02 \x01(\tB\xd4\x01\x92A\xa3\x012\xa0\x01Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.\xfaB*r(2&^(0|[1-9][0-9]{0,15})([.][0-9]{1,2})?$H\x01R\amaximum\x88\x01\x01\x12\x9f\x01\n" +
-	"\bcurrency\x18\x03 \x01(\tB~\x92Aj2hТрёхбуквенный код валюты в верхнем регистре, например RUB.\xfaB\x0er\f2\n" +
-	"^[A-Z]{3}$H\x02R\bcurrency\x88\x01\x01\x12$\n" +
-	"\x06period\x18\x04 \x01(\tB\a\xfaB\x04r\x02\x10\x01H\x03R\x06period\x88\x01\x01\x12D\n" +
-	"\ttax_basis\x18\x05 \x01(\x0e2\x1d.careeria.vacancy.v1.TaxBasisB\b\xfaB\x05\x82\x01\x02\x10\x01R\btaxBasis\x12\x19\n" +
+	"!careeria/vacancy/v1/vacancy.proto\x12\x13careeria.vacancy.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\"\x94\a\n" +
+	"\fCompensation\x12\xc5\x01\n" +
+	"\aminimum\x18\x01 \x01(\tB\xa5\x01\x92A\xa1\x012\x9e\x01Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля.H\x00R\aminimum\x88\x01\x01\x12\xc7\x01\n" +
+	"\amaximum\x18\x02 \x01(\tB\xa7\x01\x92A\xa3\x012\xa0\x01Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля.H\x01R\amaximum\x88\x01\x01\x12\x8e\x01\n" +
+	"\bcurrency\x18\x03 \x01(\tBm\x92Aj2hТрёхбуквенный код валюты в верхнем регистре, например RUB.H\x02R\bcurrency\x88\x01\x01\x12\x1b\n" +
+	"\x06period\x18\x04 \x01(\tH\x03R\x06period\x88\x01\x01\x12:\n" +
+	"\ttax_basis\x18\x05 \x01(\x0e2\x1d.careeria.vacancy.v1.TaxBasisR\btaxBasis\x12\x19\n" +
 	"\x05bonus\x18\x06 \x01(\tH\x04R\x05bonus\x88\x01\x01:\xb2\x01\x92A\xae\x01\n" +
 	"\xab\x012\xa8\x01Компенсация по вакансии; суммы передаются десятичными строками в основных единицах валюты.B\n" +
 	"\n" +
@@ -667,15 +664,15 @@ const file_careeria_vacancy_v1_vacancy_proto_rawDesc = "" +
 	"\b_maximumB\v\n" +
 	"\t_currencyB\t\n" +
 	"\a_periodB\b\n" +
-	"\x06_bonus\"\xd6\x01\n" +
-	"\fVacancySkill\x120\n" +
-	"\tskill_key\x18\x01 \x01(\tB\x13\xfaB\x10r\x0e2\f[^[:space:]]R\bskillKey\x126\n" +
-	"\fdisplay_name\x18\x02 \x01(\tB\x13\xfaB\x10r\x0e2\f[^[:space:]]R\vdisplayName:\\\x92AY\n" +
-	"W2UТребование к навыку в пределах одной вакансии.\"\x80\x05\n" +
-	"\x0eVacancyDetails\x12)\n" +
-	"\x05title\x18\x01 \x01(\tB\x13\xfaB\x10r\x0e2\f[^[:space:]]R\x05title\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\x12O\n" +
-	"\vwork_format\x18\x03 \x01(\x0e2\x1f.careeria.vacancy.v1.WorkFormatB\r\xe0A\x02\xfaB\a\x82\x01\x04\x10\x01 \x00R\n" +
+	"\x06_bonus\"\xac\x01\n" +
+	"\fVacancySkill\x12\x1b\n" +
+	"\tskill_key\x18\x01 \x01(\tR\bskillKey\x12!\n" +
+	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName:\\\x92AY\n" +
+	"W2UТребование к навыку в пределах одной вакансии.\"\xdc\x04\n" +
+	"\x0eVacancyDetails\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12@\n" +
+	"\vwork_format\x18\x03 \x01(\x0e2\x1f.careeria.vacancy.v1.WorkFormatR\n" +
 	"workFormat\x12\x1f\n" +
 	"\blocation\x18\x04 \x01(\tH\x00R\blocation\x88\x01\x01\x124\n" +
 	"\x13required_experience\x18\x05 \x01(\tH\x01R\x12requiredExperience\x88\x01\x01\x12,\n" +
@@ -685,32 +682,32 @@ const file_careeria_vacancy_v1_vacancy_proto_rawDesc = "" +
 	"\x88\x012\x85\x01Содержание вакансии, условия работы, компенсация и требования к навыкам.B\v\n" +
 	"\t_locationB\x16\n" +
 	"\x14_required_experienceB\x12\n" +
-	"\x10_employment_type\"\xf9\x03\n" +
-	"\vVacancyCard\x12[\n" +
+	"\x10_employment_type\"\xd6\x03\n" +
+	"\vVacancyCard\x12P\n" +
 	"\n" +
-	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12[\n" +
+	"vacancy_id\x18\x01 \x01(\tB1\x92A.2,Идентификатор вакансии.R\tvacancyId\x12P\n" +
 	"\n" +
-	"company_id\x18\x02 \x01(\tB<\x92A.2,Идентификатор компании.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tcompanyId\x12J\n" +
-	"\adetails\x18\x03 \x01(\v2#.careeria.vacancy.v1.VacancyDetailsB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\adetails\x12\x88\x01\n" +
+	"company_id\x18\x02 \x01(\tB1\x92A.2,Идентификатор компании.R\tcompanyId\x12=\n" +
+	"\adetails\x18\x03 \x01(\v2#.careeria.vacancy.v1.VacancyDetailsR\adetails\x12\x88\x01\n" +
 	"\fpublished_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampBI\x92AF2DВремя последней публикации вакансии.R\vpublishedAt:Y\x92AV\n" +
-	"T2RПубличная карточка опубликованной вакансии.\"\xcf\b\n" +
-	"\x0eCompanyVacancy\x12A\n" +
-	"\x04card\x18\x01 \x01(\v2 .careeria.vacancy.v1.VacancyCardB\v\xe0A\x02\xfaB\x05\x8a\x01\x02\x10\x01R\x04card\x12f\n" +
-	"\tauthor_id\x18\x02 \x01(\tBI\x92A;29Идентификатор автора вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\bauthorId\x12I\n" +
-	"\x06status\x18\x03 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusB\r\xe0A\x02\xfaB\a\x82\x01\x04\x10\x01 \x00R\x06status\x12\x85\x01\n" +
-	"\aversion\x18\x04 \x01(\x03Bk\x92A^2\\Текущая версия объекта для последующих изменений.\xe0A\x02\xfaB\x04\"\x02 \x00R\aversion\x12k\n" +
+	"T2RПубличная карточка опубликованной вакансии.\"\x9d\b\n" +
+	"\x0eCompanyVacancy\x124\n" +
+	"\x04card\x18\x01 \x01(\v2 .careeria.vacancy.v1.VacancyCardR\x04card\x12[\n" +
+	"\tauthor_id\x18\x02 \x01(\tB>\x92A;29Идентификатор автора вакансии.R\bauthorId\x12:\n" +
+	"\x06status\x18\x03 \x01(\x0e2\".careeria.vacancy.v1.VacancyStatusR\x06status\x12{\n" +
+	"\aversion\x18\x04 \x01(\x03Ba\x92A^2\\Текущая версия объекта для последующих изменений.R\aversion\x12k\n" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB0\x92A-2+Время создания объекта.R\tcreatedAt\x12\x82\x01\n" +
 	"\n" +
 	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampBG\x92AD2BВремя последнего изменения объекта.R\tupdatedAt\x12\x8d\x01\n" +
 	"\x12first_published_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampBC\x92A@2>Время первой публикации вакансии.R\x10firstPublishedAt\x12\x99\x01\n" +
 	"\tclosed_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB`\x92A]2[Время закрытия вакансии; отсутствует до закрытия.R\bclosedAt:\xa0\x01\x92A\x9c\x01\n" +
-	"\x99\x012\x96\x01Представление вакансии для компании, включая статус, версию и историю публикации.\"\xc0\x02\n" +
+	"\x99\x012\x96\x01Представление вакансии для компании, включая статус, версию и историю публикации.\"\xbb\x02\n" +
 	"\aVacancy\x12I\n" +
 	"\x0epublic_vacancy\x18\x01 \x01(\v2 .careeria.vacancy.v1.VacancyCardH\x00R\rpublicVacancy\x12N\n" +
 	"\x0fcompany_vacancy\x18\x02 \x01(\v2#.careeria.vacancy.v1.CompanyVacancyH\x00R\x0ecompanyVacancy:\x82\x01\x92A\x7f\n" +
-	"}2{Одно из представлений вакансии: публичное либо доступное компании.B\x15\n" +
-	"\x0erepresentation\x12\x03\xf8B\x01*\x9f\x01\n" +
+	"}2{Одно из представлений вакансии: публичное либо доступное компании.B\x10\n" +
+	"\x0erepresentation*\x9f\x01\n" +
 	"\rVacancyStatus\x12\x1e\n" +
 	"\x1aVACANCY_STATUS_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14VACANCY_STATUS_DRAFT\x10\x01\x12\x1c\n" +

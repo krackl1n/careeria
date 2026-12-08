@@ -18,16 +18,15 @@ import (
 	"github.com/krackl1n/careeria/services/candidate/internal/app"
 	"github.com/krackl1n/careeria/services/candidate/internal/config"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/preferences"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+	profile "github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+	view "github.com/krackl1n/careeria/services/candidate/internal/domain/readmodel"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
+	file "github.com/krackl1n/careeria/services/candidate/internal/domain/resumefile"
+	upload "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeupload"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	"github.com/krackl1n/careeria/services/candidate/internal/domain/skillset"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
-	"github.com/krackl1n/careeria/services/candidate/internal/file"
-	view "github.com/krackl1n/careeria/services/candidate/internal/readmodel"
 	profilehandler "github.com/krackl1n/careeria/services/candidate/internal/transport/grpc/candidateprofile"
 	queryhandler "github.com/krackl1n/careeria/services/candidate/internal/transport/grpc/candidatequery"
+	inputdto "github.com/krackl1n/careeria/services/candidate/internal/transport/grpc/converter"
 	resumehandler "github.com/krackl1n/careeria/services/candidate/internal/transport/grpc/resume"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -40,15 +39,38 @@ import (
 
 type profileStub struct {
 	profilehandler.Service
-	create func(context.Context, dto.CreateProfile) (*profile.Profile, error)
-	update func(context.Context, dto.UpdateProfile) (*profile.Profile, error)
+	create func(context.Context, inputdto.ProfileCreateProfile) (*profile.Profile, error)
+	update func(context.Context, inputdto.ProfileUpdateProfile) (*profile.Profile, error)
 }
 
-func (s *profileStub) CreateProfile(ctx context.Context, in dto.CreateProfile) (*profile.Profile, error) {
+func (s *profileStub) CreateProfile(ctx context.Context, actorID uuid.UUID, requestID uuid.UUID, details profile.Presentation) (*profile.Profile, error) {
+	in := inputdto.ProfileCreateProfile{
+		ActorID:   actorID,
+		RequestID: requestID,
+		Details:   details,
+	}
+
 	return s.create(ctx, in)
 }
 
-func (s *profileStub) UpdateProfile(ctx context.Context, in dto.UpdateProfile) (*profile.Profile, error) {
+func (s *profileStub) UpdateProfile(
+	ctx context.Context,
+	actorID uuid.UUID,
+	candidateID uuid.UUID,
+	expectedProfileVersion int64,
+	fields []profile.PresentationField,
+	values profile.Presentation,
+) (*profile.Profile, error) {
+	in := inputdto.ProfileUpdateProfile{
+		ProfileTarget: inputdto.ProfileTarget{
+			ActorID:                actorID,
+			CandidateID:            candidateID,
+			ExpectedProfileVersion: expectedProfileVersion,
+		},
+		Fields: fields,
+		Values: values,
+	}
+
 	return s.update(ctx, in)
 }
 
@@ -78,10 +100,31 @@ func (s *queryStub) ListResumes(ctx context.Context, a, c uuid.UUID, l int, curs
 
 type resumeStub struct {
 	resumehandler.Service
-	begin func(context.Context, dto.BeginResumeUpload) (dto.UploadResult, error)
+	begin func(context.Context, inputdto.ResumeBeginResumeUpload) (upload.Upload, error)
 }
 
-func (s *resumeStub) BeginResumeUpload(ctx context.Context, in dto.BeginResumeUpload) (dto.UploadResult, error) {
+func (s *resumeStub) BeginResumeUpload(
+	ctx context.Context,
+	actorID uuid.UUID,
+	candidateID uuid.UUID,
+	expectedProfileVersion int64,
+	operationID uuid.UUID,
+	title string,
+	language string,
+	originalFilename string,
+) (upload.Upload, error) {
+	in := inputdto.ResumeBeginResumeUpload{
+		ResumeTarget: inputdto.ResumeTarget{
+			ActorID:                actorID,
+			CandidateID:            candidateID,
+			ExpectedProfileVersion: expectedProfileVersion,
+		},
+		OperationID:      operationID,
+		Title:            title,
+		Language:         language,
+		OriginalFilename: originalFilename,
+	}
+
 	return s.begin(ctx, in)
 }
 
@@ -116,15 +159,7 @@ func server(t *testing.T, p profilehandler.Service, r resumehandler.Service, q q
 	}
 
 	cfg := config.Config{
-		GRPCServer:  grpcserver.Config{Addr: ":0"},
-		Profile:     profile.Config{MaxLinks: 10},
-		Skills:      skillset.Config{MaxSkills: 100},
-		Preferences: preferences.Config{MaxItems: 20},
-	}
-	if len(overrides) > 0 {
-		cfg.Profile = overrides[0].Profile
-		cfg.Skills = overrides[0].Skills
-		cfg.Preferences = overrides[0].Preferences
+		GRPCServer: grpcserver.Config{Addr: ":0"},
 	}
 	s, err := app.NewGRPCServer(cfg, logger, app.Handlers{
 		Profile: ph,
@@ -164,9 +199,9 @@ func checkCode(t *testing.T, err error, want codes.Code) {
 }
 
 func TestGeneratedValidationAndPrincipal(t *testing.T) {
-	calls := make(chan dto.CreateProfile, 10)
+	calls := make(chan inputdto.ProfileCreateProfile, 10)
 	actor := uuid.New()
-	p := &profileStub{create: func(_ context.Context, in dto.CreateProfile) (*profile.Profile, error) {
+	p := &profileStub{create: func(_ context.Context, in inputdto.ProfileCreateProfile) (*profile.Profile, error) {
 		calls <- in
 		return profile.New(uuid.New(), in.ActorID, in.Details, time.Now())
 	}}
@@ -174,7 +209,7 @@ func TestGeneratedValidationAndPrincipal(t *testing.T) {
 	valid := func() *pb.CreateProfileRequest {
 		return &pb.CreateProfileRequest{
 			CreateRequestId: uuid.NewString(),
-			Details:         &pb.ProfileDetails{DisplayName: "Candidate"},
+			Details:         &pb.ProfileDetailsInput{DisplayName: "Candidate"},
 		}
 	}
 	for _, tc := range []struct {
@@ -231,10 +266,10 @@ func TestGeneratedValidationAndPrincipal(t *testing.T) {
 }
 
 func TestPartialUpdateThroughInterceptors(t *testing.T) {
-	calls := make(chan dto.UpdateProfile, 10)
+	calls := make(chan inputdto.ProfileUpdateProfile, 10)
 	actor := uuid.New()
 	id := uuid.New()
-	p := &profileStub{update: func(_ context.Context, in dto.UpdateProfile) (*profile.Profile, error) {
+	p := &profileStub{update: func(_ context.Context, in inputdto.ProfileUpdateProfile) (*profile.Profile, error) {
 		calls <- in
 		return profile.New(id, in.ActorID, profile.Presentation{DisplayName: "Preserved"}, time.Now())
 	}}
@@ -252,7 +287,7 @@ func TestPartialUpdateThroughInterceptors(t *testing.T) {
 	}
 
 	input := <-calls
-	if input.Patch.DisplayName.Set || !input.Patch.Headline.Set || input.Patch.Headline.Value != headline || input.ExpectedProfileVersion != 7 {
+	if len(input.Fields) != 1 || input.Fields[0] != profile.HeadlineField || input.Values.Headline != headline || input.ExpectedProfileVersion != 7 {
 		t.Fatal("partial update overwrote omitted fields")
 	}
 
@@ -267,11 +302,17 @@ func TestPartialUpdateThroughInterceptors(t *testing.T) {
 	}
 
 	input = <-calls
-	if !input.Patch.Headline.Set || input.Patch.Headline.Value != "" {
+	if len(input.Fields) != 1 || input.Fields[0] != profile.HeadlineField || input.Values.Headline != "" {
 		t.Fatal("explicit clearing lost")
 	}
 
-	for _, paths := range [][]string{{}, {"identity_id"}, {"details.headline"}, {"headline", "headline"}, {"display_name"}} {
+	for _, paths := range [][]string{
+		{},
+		{"identity_id"},
+		{"details.headline"},
+		{"headline", "headline"},
+		{"display_name"},
+	} {
 		req.UpdateMask.Paths = paths
 		_, err := c.profiles.UpdateProfile(actorContext(actor), req)
 		checkCode(t, err, codes.InvalidArgument)
@@ -289,7 +330,18 @@ func TestDomainErrorsAndPanicRecovery(t *testing.T) {
 		name string
 		err  error
 		code codes.Code
-	}{{"invalid", domain.ErrInvalid, codes.InvalidArgument}, {"missing", domain.ErrNotFound, codes.NotFound}, {"version", domain.ErrConflict, codes.Aborted}, {"idempotency", domain.ErrIdempotencyConflict, codes.AlreadyExists}, {"state", domain.ErrState, codes.FailedPrecondition}, {"dependency", errors.Join(domain.ErrDependency, errors.New("private address and secret")), codes.Unavailable}, {"canceled", context.Canceled, codes.Canceled}, {"deadline", context.DeadlineExceeded, codes.DeadlineExceeded}, {"unknown", errors.New("private database details"), codes.Internal}, {"panic", nil, codes.Internal}}
+	}{
+		{"invalid", domain.ErrInvalid, codes.InvalidArgument},
+		{"missing", domain.ErrNotFound, codes.NotFound},
+		{"version", domain.ErrConflict, codes.Aborted},
+		{"idempotency", domain.ErrIdempotencyConflict, codes.AlreadyExists},
+		{"state", domain.ErrState, codes.FailedPrecondition},
+		{"dependency", errors.Join(domain.ErrDependency, errors.New("private address and secret")), codes.Unavailable},
+		{"canceled", context.Canceled, codes.Canceled},
+		{"deadline", context.DeadlineExceeded, codes.DeadlineExceeded},
+		{"unknown", errors.New("private database details"), codes.Internal},
+		{"panic", nil, codes.Internal},
+	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			q := &queryStub{own: func(context.Context, uuid.UUID) (view.OwnProfile, error) {
@@ -310,18 +362,18 @@ func TestDomainErrorsAndPanicRecovery(t *testing.T) {
 }
 
 func TestResumeRouting(t *testing.T) {
-	calls := make(chan dto.BeginResumeUpload, 1)
+	calls := make(chan inputdto.ResumeBeginResumeUpload, 1)
 	actor, candidate := uuid.New(), uuid.New()
-	r := &resumeStub{begin: func(_ context.Context, in dto.BeginResumeUpload) (dto.UploadResult, error) {
+	r := &resumeStub{begin: func(_ context.Context, in inputdto.ResumeBeginResumeUpload) (upload.Upload, error) {
 		calls <- in
 		now := time.Now()
 		res, err := resume.New(uuid.New(), candidate, in.Title, in.Language, now)
 		if err != nil {
-			return dto.UploadResult{}, err
+			return upload.Upload{}, err
 		}
 
 		v, err := resumeversion.New(uuid.New(), res.ID, in.OperationID, 1, "hash", in.OriginalFilename, now)
-		return dto.UploadResult{
+		return upload.Upload{
 			Resume:         res,
 			Version:        v,
 			ProfileVersion: in.ExpectedProfileVersion + 1,
@@ -436,26 +488,31 @@ func TestPrimarySelectionRequiresReferencedVersions(t *testing.T) {
 	}
 }
 
-func TestConfiguredCollectionLimitStopsBeforeService(t *testing.T) {
+func TestProtobufCollectionLimitStopsBeforeService(t *testing.T) {
 	called := false
-	p := &profileStub{create: func(_ context.Context, in dto.CreateProfile) (*profile.Profile, error) {
+	p := &profileStub{create: func(_ context.Context, in inputdto.ProfileCreateProfile) (*profile.Profile, error) {
 		called = true
 		return profile.New(uuid.New(), in.ActorID, in.Details, time.Now())
 	}}
-	clients := server(t, p, &resumeStub{}, &queryStub{}, config.Config{
-		Profile:     profile.Config{MaxLinks: 1},
-		Skills:      skillset.Config{MaxSkills: 1},
-		Preferences: preferences.Config{MaxItems: 1},
-	})
+	clients := server(t, p, &resumeStub{}, &queryStub{}, config.Config{})
 	request := &pb.CreateProfileRequest{
 		CreateRequestId: uuid.NewString(),
-		Details: &pb.ProfileDetails{DisplayName: "Candidate", Links: []*pb.ProfileLink{
-			{Label: "Portfolio", Url: "https://portfolio.example"},
-			{Label: "Blog", Url: "https://blog.example"},
-		}},
+		Details: &pb.ProfileDetailsInput{
+			DisplayName: "Candidate",
+			Links: []*pb.ProfileLinkInput{
+				{
+					Label: "Portfolio",
+					Url:   "https://portfolio.example",
+				},
+				{
+					Label: "Blog",
+					Url:   "https://blog.example",
+				},
+			},
+		},
 	}
-	if err := request.ValidateAll(); err != nil {
-		t.Fatalf("request must satisfy protobuf validation: %v", err)
+	for len(request.Details.Links) <= 10 {
+		request.Details.Links = append(request.Details.Links, request.Details.Links[0])
 	}
 	ctx := actorContext(uuid.New())
 	_, err := clients.profiles.CreateProfile(ctx, request)
@@ -479,7 +536,10 @@ func TestResumeDownloadURLRoutesToReadService(t *testing.T) {
 	expires := time.Now().UTC().Truncate(time.Microsecond).Add(time.Minute)
 	query := &queryStub{download: func(_ context.Context, receivedActor, receivedVersion uuid.UUID) (file.Download, error) {
 		calls <- receivedActor == actor && receivedVersion == version
-		return file.Download{URL: "https://files.example/resume", ExpiresAt: expires}, nil
+		return file.Download{
+			URL:       "https://files.example/resume",
+			ExpiresAt: expires,
+		}, nil
 	}}
 	clients := server(t, &profileStub{}, &resumeStub{}, query)
 	response, err := clients.resumes.GetResumeDownloadURL(actorContext(actor), &pb.GetResumeDownloadURLRequest{ResumeVersionId: version.String()})

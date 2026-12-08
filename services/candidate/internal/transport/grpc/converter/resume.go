@@ -3,9 +3,9 @@ package converter
 import (
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
+	file "github.com/krackl1n/careeria/services/candidate/internal/domain/resumefile"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumepreference"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	file "github.com/krackl1n/careeria/services/candidate/internal/file"
 )
 
 func ResumeValue(s resume.Resume) *pb.Resume {

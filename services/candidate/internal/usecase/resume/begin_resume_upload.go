@@ -3,59 +3,62 @@ package resume
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/krackl1n/careeria/apperr"
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	resumedom "github.com/krackl1n/careeria/services/candidate/internal/domain/resume"
+	upload "github.com/krackl1n/careeria/services/candidate/internal/domain/resumeupload"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/resumeversion"
-	dto "github.com/krackl1n/careeria/services/candidate/internal/dto"
-	events "github.com/krackl1n/careeria/services/candidate/internal/event"
-	"github.com/krackl1n/careeria/services/candidate/internal/requesthash"
 )
 
-func (s *Service) BeginResumeUpload(ctx context.Context, in dto.BeginResumeUpload) (dto.UploadResult, error) {
-	if in.OperationID == uuid.Nil {
-		return dto.UploadResult{}, domain.ErrInvalid
+func (s *Service) BeginResumeUpload(
+	ctx context.Context,
+	actorID uuid.UUID,
+	candidateID uuid.UUID,
+	expectedProfileVersion int64,
+	operationID uuid.UUID,
+	title string,
+	language string,
+	originalFilename string,
+) (upload.Upload, error) {
+	if operationID == uuid.Nil {
+		return upload.Upload{}, apperr.Wrap("resume.BeginResumeUpload", domain.ErrInvalid)
 	}
 
-	if _, err := s.ownedProfile(ctx, in.ActorID, in.CandidateID); err != nil {
-		return dto.UploadResult{}, err
+	if _, err := s.deps.Access.Profile(ctx, actorID, candidateID); err != nil {
+		return upload.Upload{}, apperr.Wrap("resume.BeginResumeUpload", err)
 	}
 
-	hash, err := requesthash.Hash(struct {
-		Actor     uuid.UUID
-		Candidate uuid.UUID
-		Title     string
-		Language  string
-		Filename  string
-	}{in.ActorID, in.CandidateID, in.Title, in.Language, in.OriginalFilename})
+	hash, err := s.deps.Fingerprints.Resume(actorID, candidateID, title, language, originalFilename)
 	if err != nil {
-		return dto.UploadResult{}, err
+		return upload.Upload{}, apperr.Wrap("resume.BeginResumeUpload", err)
 	}
 
-	if v, err := s.deps.Versions.GetByOperation(ctx, in.OperationID); err == nil {
-		return s.retryBegin(ctx, in.Target, v, hash)
+	if v, err := s.deps.Versions.GetByOperation(ctx, operationID); err == nil {
+		return s.deps.Uploads.Retry(ctx, actorID, candidateID, expectedProfileVersion, v, hash)
 	} else if !errors.Is(err, domain.ErrNotFound) {
-		return dto.UploadResult{}, err
+		return upload.Upload{}, apperr.Wrap("resume.BeginResumeUpload", err)
 	}
 
-	now := s.now()
-	r, err := resumedom.New(s.deps.IDs.New(), in.CandidateID, in.Title, in.Language, now)
+	now := s.deps.Clock.Now().UTC().Truncate(time.Microsecond)
+	r, err := resumedom.New(s.deps.IDs.New(), candidateID, title, language, now)
 	if err != nil {
-		return dto.UploadResult{}, err
+		return upload.Upload{}, apperr.Wrap("resume.BeginResumeUpload", err)
 	}
 
-	v, err := resumeversion.New(s.deps.IDs.New(), r.ID, in.OperationID, 1, hash, in.OriginalFilename, now)
+	v, err := resumeversion.New(s.deps.IDs.New(), r.ID, operationID, 1, hash, originalFilename, now)
 	if err != nil {
-		return dto.UploadResult{}, err
+		return upload.Upload{}, apperr.Wrap("resume.BeginResumeUpload", err)
 	}
 
 	err = s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
-		if _, err := s.guardProfile(txCtx, in.Target); err != nil {
+		if _, err := s.deps.Access.Guard(txCtx, actorID, candidateID, expectedProfileVersion); err != nil {
 			return err
 		}
 
-		if err := s.deps.Resumes.Create(txCtx, r, in.OperationID, hash); err != nil {
+		if err := s.deps.Resumes.Create(txCtx, r, operationID, hash); err != nil {
 			return err
 		}
 
@@ -63,19 +66,19 @@ func (s *Service) BeginResumeUpload(ctx context.Context, in dto.BeginResumeUploa
 			return err
 		}
 
-		return s.recordEvent(txCtx, events.NewResumeVersionStarted, v.ID, 1)
+		return s.deps.Events.Publish(txCtx, "ResumeVersionStarted", v.ID, 1)
 	})
-	if errors.Is(err, domain.ErrConflict) {
-		if existing, lookup := s.deps.Versions.GetByOperation(ctx, in.OperationID); lookup == nil {
-			return s.retryBegin(ctx, in.Target, existing, hash)
+	if errors.Is(err, domain.ErrConflict) || errors.Is(err, domain.ErrAlreadyExists) {
+		if existing, lookup := s.deps.Versions.GetByOperation(ctx, operationID); lookup == nil {
+			return s.deps.Uploads.Retry(ctx, actorID, candidateID, expectedProfileVersion, existing, hash)
 		} else if !errors.Is(lookup, domain.ErrNotFound) {
-			return dto.UploadResult{}, lookup
+			return upload.Upload{}, apperr.Wrap("resume.BeginResumeUpload", lookup)
 		}
 	}
 
 	if err != nil {
-		return dto.UploadResult{}, err
+		return upload.Upload{}, apperr.Wrap("resume.BeginResumeUpload", err)
 	}
 
-	return s.beginFile(ctx, in.Target, v)
+	return s.deps.Uploads.Begin(ctx, actorID, candidateID, expectedProfileVersion, v)
 }

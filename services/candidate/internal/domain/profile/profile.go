@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"fmt"
 	"net/url"
 	"time"
 	"unicode/utf8"
@@ -9,35 +10,6 @@ import (
 	domain "github.com/krackl1n/careeria/services/candidate/internal/domain"
 	"github.com/krackl1n/careeria/services/candidate/internal/domain/value"
 )
-
-const (
-	Active   Lifecycle = "ACTIVE"
-	Archived Lifecycle = "ARCHIVED"
-)
-
-const (
-	NotLooking   SearchStatus = "NOT_LOOKING"
-	OpenToWork   SearchStatus = "OPEN_TO_WORK"
-	OpenToOffers SearchStatus = "OPEN_TO_OFFERS"
-)
-
-const (
-	Private    Visibility = "PRIVATE"
-	Recruiters Visibility = "RECRUITERS"
-)
-
-const (
-	Hidden               ContactVisibility = "HIDDEN"
-	AuthorizedRecruiters ContactVisibility = "AUTHORIZED_RECRUITERS"
-)
-
-type Lifecycle string
-
-type SearchStatus string
-
-type Visibility string
-
-type ContactVisibility string
 
 type Link struct {
 	Label string
@@ -61,12 +33,14 @@ type Profile struct {
 	SearchStatus      SearchStatus
 	Visibility        Visibility
 	ContactVisibility ContactVisibility
-	value.Revision
+	Version           int64
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
 }
 
 func New(id, identityID uuid.UUID, presentation Presentation, now time.Time) (*Profile, error) {
 	if value.IDs(id, identityID) != nil || now.IsZero() {
-		return nil, domain.ErrInvalid
+		return nil, fmt.Errorf("%w: profile requires valid identifiers and creation data", domain.ErrInvalid)
 	}
 
 	if err := presentation.Validate(); err != nil {
@@ -82,12 +56,14 @@ func New(id, identityID uuid.UUID, presentation Presentation, now time.Time) (*P
 		SearchStatus:      NotLooking,
 		Visibility:        Private,
 		ContactVisibility: Hidden,
-		Revision:          value.NewRevision(now),
+		Version:           1,
+		CreatedAt:         now.UTC(),
+		UpdatedAt:         now.UTC(),
 	}, nil
 }
 
 func (a *Profile) Archive(now time.Time) error {
-	if err := a.CheckChange(now); err != nil {
+	if err := a.checkChange(now); err != nil {
 		return err
 	}
 
@@ -99,7 +75,7 @@ func (a *Profile) Archive(now time.Time) error {
 	a.Visibility = Private
 	a.ContactVisibility = Hidden
 	a.SearchStatus = NotLooking
-	a.Advance(now)
+	a.advance(now)
 	return nil
 }
 
@@ -130,7 +106,7 @@ func (a *Profile) SetLinks(links []Link, now time.Time) error {
 }
 
 func (a *Profile) ChangeSearchStatus(status SearchStatus, now time.Time) error {
-	if err := a.CheckChange(now); err != nil {
+	if err := a.checkChange(now); err != nil {
 		return err
 	}
 
@@ -139,16 +115,16 @@ func (a *Profile) ChangeSearchStatus(status SearchStatus, now time.Time) error {
 	}
 
 	if !status.Valid() {
-		return domain.ErrInvalid
+		return fmt.Errorf("%w: unknown job search status", domain.ErrInvalid)
 	}
 
 	a.SearchStatus = status
-	a.Advance(now)
+	a.advance(now)
 	return nil
 }
 
 func (a *Profile) ChangeVisibility(visibility Visibility, contacts ContactVisibility, now time.Time) error {
-	if err := a.CheckChange(now); err != nil {
+	if err := a.checkChange(now); err != nil {
 		return err
 	}
 
@@ -157,44 +133,46 @@ func (a *Profile) ChangeVisibility(visibility Visibility, contacts ContactVisibi
 	}
 
 	if !visibility.Valid() || !contacts.Valid() {
-		return domain.ErrInvalid
+		return fmt.Errorf("%w: unknown profile or contact visibility", domain.ErrInvalid)
 	}
 
 	a.Visibility = visibility
 	a.ContactVisibility = contacts
-	a.Advance(now)
+	a.advance(now)
 	return nil
 }
 
-func (s SearchStatus) Valid() bool { return s == NotLooking || s == OpenToWork || s == OpenToOffers }
-
-func (v Visibility) Valid() bool { return v == Private || v == Recruiters }
-
-func (v ContactVisibility) Valid() bool { return v == Hidden || v == AuthorizedRecruiters }
-
 func (d Presentation) Validate() error {
-	if !value.Text(d.DisplayName, 200) || utf8.RuneCountInString(d.Headline) > 300 || utf8.RuneCountInString(d.About) > 10000 || utf8.RuneCountInString(d.Location) > 300 {
-		return domain.ErrInvalid
+	if !value.Text(d.DisplayName, 200) {
+		return fmt.Errorf("%w: display name is required and must contain at most 200 characters", domain.ErrInvalid)
 	}
-
+	for _, field := range []struct {
+		name  string
+		value string
+		limit int
+	}{
+		{"headline", d.Headline, 300}, {"about", d.About, 10000}, {"location", d.Location, 300},
+	} {
+		if utf8.RuneCountInString(field.value) > field.limit {
+			return fmt.Errorf("%w: %s exceeds %d characters", domain.ErrInvalid, field.name, field.limit)
+		}
+	}
 	if d.Timezone != "" {
 		if _, err := time.LoadLocation(d.Timezone); err != nil {
-			return domain.ErrInvalid
+			return fmt.Errorf("%w: unknown timezone %q", domain.ErrInvalid, d.Timezone)
 		}
 	}
-
-	for _, l := range d.Links {
-		u, err := url.Parse(l.URL)
-		if err != nil || !value.Text(l.Label, 100) || len(l.URL) > 2048 || u.Host == "" || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") {
-			return domain.ErrInvalid
+	for _, link := range d.Links {
+		u, err := url.Parse(link.URL)
+		if err != nil || !value.Text(link.Label, 100) || len(link.URL) > 2048 || u.Host == "" || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") {
+			return fmt.Errorf("%w: invalid profile link %q", domain.ErrInvalid, link.Label)
 		}
 	}
-
 	return nil
 }
 
 func (a *Profile) Reactivate(now time.Time) error {
-	if err := a.CheckChange(now); err != nil {
+	if err := a.checkChange(now); err != nil {
 		return err
 	}
 
@@ -206,12 +184,12 @@ func (a *Profile) Reactivate(now time.Time) error {
 	a.Visibility = Private
 	a.ContactVisibility = Hidden
 	a.SearchStatus = NotLooking
-	a.Advance(now)
+	a.advance(now)
 	return nil
 }
 
 func (a *Profile) RevisePresentation(details Presentation, now time.Time) error {
-	if err := a.CheckChange(now); err != nil {
+	if err := a.checkChange(now); err != nil {
 		return err
 	}
 
@@ -225,16 +203,113 @@ func (a *Profile) RevisePresentation(details Presentation, now time.Time) error 
 
 	details.Links = append([]Link(nil), details.Links...)
 	a.Presentation = details
-	a.Advance(now)
+	a.advance(now)
 	return nil
 }
 
-type Config struct{ MaxLinks int }
+func (a *Profile) checkChange(now time.Time) error {
+	return value.CheckChange(a.Version, a.UpdatedAt, now)
+}
 
-func (c Config) Validate() error {
-	if c.MaxLinks < 1 {
-		return domain.ErrInvalid
+func (a *Profile) advance(now time.Time) {
+	a.Version++
+	a.UpdatedAt = now.UTC()
+}
+
+func (a *Profile) ExpectVersion(expected int64) error {
+	if expected < 1 || a.Version != expected {
+		return fmt.Errorf("%w: profile version changed", domain.ErrConflict)
 	}
-
 	return nil
+}
+
+func (a *Profile) RequireOwner(actor uuid.UUID) error {
+	if actor == uuid.Nil {
+		return fmt.Errorf("%w: profile actor is required", domain.ErrUnauthenticated)
+	}
+	if a.IdentityID != actor {
+		return fmt.Errorf("%w: profile belongs to another identity", domain.ErrNotFound)
+	}
+	return nil
+}
+
+func (a *Profile) RequireActive() error {
+	if a.Lifecycle != Active {
+		return fmt.Errorf("%w: candidate profile is archived", domain.ErrState)
+	}
+	return nil
+}
+
+func (a *Profile) RegisterSectionChange(actor uuid.UUID, expected int64, now time.Time) error {
+	if err := a.RequireOwner(actor); err != nil {
+		return err
+	}
+	if err := a.ExpectVersion(expected); err != nil {
+		return err
+	}
+	if err := a.RequireActive(); err != nil {
+		return err
+	}
+	if err := a.checkChange(now); err != nil {
+		return err
+	}
+	a.advance(now)
+	return nil
+}
+
+func (a *Profile) ConfirmCreation(actor uuid.UUID, stored, actual string) error {
+	if err := a.RequireOwner(actor); err != nil {
+		return err
+	}
+	return domain.MatchFingerprint(stored, actual)
+}
+
+type PresentationField string
+
+const (
+	DisplayNameField PresentationField = "display_name"
+	HeadlineField    PresentationField = "headline"
+	AboutField       PresentationField = "about"
+	LocationField    PresentationField = "location"
+	TimezoneField    PresentationField = "timezone"
+	LinksField       PresentationField = "links"
+)
+
+func (a *Profile) ReviseFields(fields []PresentationField, values Presentation, now time.Time) error {
+	if len(fields) == 0 {
+		return fmt.Errorf("%w: presentation changes are empty", domain.ErrInvalid)
+	}
+	next := a.Presentation
+	for _, field := range fields {
+		switch field {
+		case DisplayNameField:
+			next.DisplayName = values.DisplayName
+		case HeadlineField:
+			next.Headline = values.Headline
+		case AboutField:
+			next.About = values.About
+		case LocationField:
+			next.Location = values.Location
+		case TimezoneField:
+			next.Timezone = values.Timezone
+		case LinksField:
+			next.Links = values.Links
+		default:
+			return fmt.Errorf("%w: unsupported presentation field %q", domain.ErrInvalid, field)
+		}
+	}
+	return a.RevisePresentation(next, now)
+}
+
+func (p *Profile) ReadableBy(actor uuid.UUID) (bool, error) {
+	if actor == uuid.Nil {
+		return false, fmt.Errorf("%w: profile reader is missing", domain.ErrUnauthenticated)
+	}
+	if p.IdentityID == actor {
+		return true, nil
+	}
+	if p.Lifecycle != Active || p.Visibility != Recruiters {
+		return false, fmt.Errorf("%w: profile is hidden", domain.ErrNotFound)
+	}
+	return false, nil
 }

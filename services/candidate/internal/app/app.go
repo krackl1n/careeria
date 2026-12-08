@@ -6,7 +6,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/krackl1n/careeria/clock"
 	"github.com/krackl1n/careeria/idgen"
+	fileclient "github.com/krackl1n/careeria/services/candidate/internal/integrations/file"
 	queryrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/candidateview"
+	creationrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/creationrequest"
 	educationrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/education"
 	experiencerepo "github.com/krackl1n/careeria/services/candidate/internal/repository/experience"
 	outboxrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/outbox"
@@ -17,6 +19,7 @@ import (
 	resumepreferencerepo "github.com/krackl1n/careeria/services/candidate/internal/repository/resumepreference"
 	resumeversionrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/resumeversion"
 	skillsetrepo "github.com/krackl1n/careeria/services/candidate/internal/repository/skillset"
+	"github.com/krackl1n/careeria/services/candidate/internal/service/candidatevisibility"
 	"github.com/krackl1n/careeria/services/candidate/internal/usecase/candidateprofile"
 	"github.com/krackl1n/careeria/services/candidate/internal/usecase/candidatequery"
 	"github.com/krackl1n/careeria/services/candidate/internal/usecase/resume"
@@ -24,13 +27,9 @@ import (
 	"github.com/krackl1n/careeria/txmanager"
 )
 
-type FileClient interface {
-	resume.FileService
-	candidatequery.FileService
-	resumecleanup.FileService
-}
-
 type App struct {
+	requests          *creationrepo.PostgresRepository
+	fileProvider      fileclient.Provider
 	dependencies      *Dependencies
 	reader            *queryrepo.PostgresReader
 	profiles          *profilerepo.PostgresRepository
@@ -49,23 +48,25 @@ type App struct {
 	query             *candidatequery.Service
 	resume            *resume.Service
 	cleanup           *resumecleanup.Service
-	cleanupPolicy     resumecleanup.Policy
-	files             FileClient
-	authorization     candidatequery.Authorizer
+	cleanupOptions    resumecleanup.Options
+	files             *fileclient.Client
+	authorization     candidatevisibility.Authorizer
 	clock             clock.Clock
 	ids               candidateprofile.IDGenerator
 }
 
 type Option func(*App)
 
-func WithFiles(files FileClient) Option { return func(a *App) { a.files = files } }
+func WithFileProvider(provider fileclient.Provider) Option {
+	return func(a *App) { a.fileProvider = provider }
+}
 
-func WithAuthorization(authorization candidatequery.Authorizer) Option {
+func WithAuthorization(authorization candidatevisibility.Authorizer) Option {
 	return func(a *App) { a.authorization = authorization }
 }
 
-func WithCleanupPolicy(policy resumecleanup.Policy) Option {
-	return func(a *App) { a.cleanupPolicy = policy }
+func WithCleanupOptions(policy resumecleanup.Options) Option {
+	return func(a *App) { a.cleanupOptions = policy }
 }
 
 func WithProviders(c clock.Clock, ids candidateprofile.IDGenerator) Option {
@@ -93,5 +94,12 @@ func New(dependencies *Dependencies, options ...Option) (*App, error) {
 		return nil, errors.New("candidate clock and ID generator are required")
 	}
 
+	if a.fileProvider != nil {
+		client, err := fileclient.New(a.fileProvider, dependencies.Config.Files, a.clock)
+		if err != nil {
+			return nil, err
+		}
+		a.files = client
+	}
 	return a, nil
 }

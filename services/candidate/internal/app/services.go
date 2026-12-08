@@ -1,6 +1,16 @@
 package app
 
 import (
+	"fmt"
+
+	"github.com/krackl1n/careeria/services/candidate/internal/integrations/cleanupretry"
+	eventadapter "github.com/krackl1n/careeria/services/candidate/internal/integrations/events"
+	"github.com/krackl1n/careeria/services/candidate/internal/integrations/fingerprint"
+	"github.com/krackl1n/careeria/services/candidate/internal/repository/cleanupbinding"
+	"github.com/krackl1n/careeria/services/candidate/internal/service/candidateaccess"
+	"github.com/krackl1n/careeria/services/candidate/internal/service/candidatevisibility"
+	creationservice "github.com/krackl1n/careeria/services/candidate/internal/service/creation"
+	uploadservice "github.com/krackl1n/careeria/services/candidate/internal/service/resumeupload"
 	"github.com/krackl1n/careeria/services/candidate/internal/usecase/candidateprofile"
 	"github.com/krackl1n/careeria/services/candidate/internal/usecase/candidatequery"
 	"github.com/krackl1n/careeria/services/candidate/internal/usecase/resume"
@@ -13,8 +23,12 @@ func (a *App) Profile() (*candidateprofile.Service, error) {
 	}
 
 	service, err := candidateprofile.NewService(candidateprofile.Dependencies{
-		Profiles:          a.Profiles(),
-		Outbox:            a.Outbox(),
+		Access:       candidateaccess.New(a.Profiles(), a.Resumes(), a.ResumeVersions(), a.clock),
+		Events:       eventadapter.NewProfileRecorder(a.ids, a.clock, a.Outbox()),
+		Creations:    creationservice.New(a.CreationRequests(), a.Profiles(), a.Experiences(), a.Educations()),
+		Fingerprints: fingerprint.Fingerprint{},
+		Profiles:     a.Profiles(),
+
 		Transactions:      a.Transactions(),
 		Clock:             a.clock,
 		IDs:               a.ids,
@@ -33,13 +47,32 @@ func (a *App) Profile() (*candidateprofile.Service, error) {
 }
 
 func (a *App) Resume() (*resume.Service, error) {
+	if a.files == nil {
+		return nil, fmt.Errorf("candidate file provider is required")
+	}
+
 	if a.resume != nil {
 		return a.resume, nil
 	}
 
-	service, err := resume.NewService(resume.Dependencies{
+	uploads := uploadservice.New(uploadservice.Dependencies{
+		Transactions: a.Transactions(),
 		Profiles:     a.Profiles(),
-		Outbox:       a.Outbox(),
+		Resumes:      a.Resumes(),
+		Versions:     a.ResumeVersions(),
+		Cleanup:      a.CleanupJobs(),
+		Files:        a.files,
+		Clock:        a.clock,
+		Events:       eventadapter.NewResumeRecorder(a.ids, a.clock, a.Outbox()),
+		Access:       candidateaccess.New(a.Profiles(), a.Resumes(), a.ResumeVersions(), a.clock),
+	})
+	service, err := resume.NewService(resume.Dependencies{
+		Uploads:      uploads,
+		Bindings:     cleanupbinding.NewPostgresRepository(a.dependencies.Postgres),
+		Access:       candidateaccess.New(a.Profiles(), a.Resumes(), a.ResumeVersions(), a.clock),
+		Events:       eventadapter.NewResumeRecorder(a.ids, a.clock, a.Outbox()),
+		Fingerprints: fingerprint.Fingerprint{},
+
 		Transactions: a.Transactions(),
 		Clock:        a.clock,
 		IDs:          a.ids,
@@ -47,9 +80,8 @@ func (a *App) Resume() (*resume.Service, error) {
 		Versions:     a.ResumeVersions(),
 		Preferences:  a.ResumePreferences(),
 		Reader:       a.Reader(),
-		Cleanup:      a.CleanupJobs(),
 		Files:        a.files,
-	}, a.dependencies.Config.Limits)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -59,19 +91,26 @@ func (a *App) Resume() (*resume.Service, error) {
 }
 
 func (a *App) Query() (*candidatequery.Service, error) {
+	if a.files == nil {
+		return nil, fmt.Errorf("candidate file provider is required")
+	}
+
 	if a.query != nil {
 		return a.query, nil
 	}
 
 	service, err := candidatequery.NewService(candidatequery.Dependencies{
-		Profiles:   a.Profiles(),
-		Resumes:    a.Resumes(),
-		Versions:   a.ResumeVersions(),
-		Reader:     a.Reader(),
-		Authorizer: a.authorization,
-		Files:      a.files,
-		Clock:      a.clock,
-	}, a.dependencies.Config.Limits)
+		Transactions: a.ReadTransactions(),
+		Profiles:     a.Profiles(),
+		Resumes:      a.Resumes(),
+		Versions:     a.ResumeVersions(),
+		Reader:       a.Reader(),
+		Access: candidatevisibility.Visibility{
+			Profiles:   a.Profiles(),
+			Authorizer: a.authorization,
+		},
+		Files: a.files,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -81,18 +120,34 @@ func (a *App) Query() (*candidatequery.Service, error) {
 }
 
 func (a *App) Cleanup() (*resumecleanup.Service, error) {
+	if a.files == nil {
+		return nil, fmt.Errorf("candidate file provider is required")
+	}
+
 	if a.cleanup != nil {
 		return a.cleanup, nil
 	}
 
+	retrySchedule, err := cleanupretry.New(a.dependencies.Config.CleanupRetry)
+	if err != nil {
+		return nil, err
+	}
+	options := a.cleanupOptions
+	if options.BatchSize == 0 {
+		options = resumecleanup.Options{
+			BatchSize: a.dependencies.Config.Cleanup.BatchSize,
+			Lease:     a.dependencies.Config.Cleanup.Lease,
+		}
+	}
 	service, err := resumecleanup.NewService(resumecleanup.Dependencies{
-		Jobs:     a.CleanupJobs(),
-		Profiles: a.Profiles(),
-		Resumes:  a.Resumes(),
-		Versions: a.ResumeVersions(),
-		Files:    a.files,
-		Clock:    a.clock,
-	}, a.cleanupPolicy)
+		Transactions: a.Transactions(),
+		IDs:          a.ids,
+		Jobs:         a.CleanupJobs(),
+		Bindings:     cleanupbinding.NewPostgresRepository(a.dependencies.Postgres),
+		Retry:        retrySchedule,
+		Files:        a.files,
+		Clock:        a.clock,
+	}, options)
 	if err != nil {
 		return nil, err
 	}
