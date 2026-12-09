@@ -1,0 +1,161 @@
+syntax = "proto3";
+
+package careeria.candidate.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/candidate/v1/candidate.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1";
+
+service CandidateQueryService {
+  rpc GetMyProfile(GetMyProfileRequest) returns (GetMyProfileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/candidates/me/profile"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Получить собственный профиль кандидата"
+      description: "Возвращает собственный профиль текущего пользователя, включая опыт, образование, навыки, предпочтения и выбор основного резюме."
+      operation_id: "GetMyProfile"
+    };
+  }
+  rpc GetCandidateProfile(GetCandidateProfileRequest) returns (GetCandidateProfileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/candidates/{candidate_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Получить разрешённое представление кандидата"
+      description: "Возвращает доступный вызывающему пользователю активный профиль, открытый рекрутерам, с опытом работы и образованием."
+      operation_id: "GetCandidateProfile"
+    };
+  }
+  rpc ListDiscoverableCandidates(ListDiscoverableCandidatesRequest) returns (ListDiscoverableCandidatesResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/candidates"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Profiles"
+      summary: "Найти доступных кандидатов"
+      description: "Постранично возвращает карточки активных профилей, открытых рекрутерам и доступных вызывающему пользователю."
+      operation_id: "ListDiscoverableCandidates"
+    };
+  }
+  rpc GetResume(GetResumeRequest) returns (GetResumeResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/resumes/{resume_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Получить резюме"
+      description: "Возвращает сведения о резюме и его текущей версии с учётом видимости профиля и разрешений вызывающего пользователя."
+      operation_id: "GetResume"
+    };
+  }
+  rpc ListResumes(ListResumesRequest) returns (ListResumesResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/candidates/{candidate_id}/resumes"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Получить список резюме кандидата"
+      description: "Возвращает страницу резюме кандидата с учётом видимости профиля и разрешений вызывающего пользователя."
+      operation_id: "ListResumes"
+    };
+  }
+  rpc ListResumeVersions(ListResumeVersionsRequest) returns (ListResumeVersionsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/resumes/{resume_id}/versions"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Candidate Resumes"
+      summary: "Получить версии резюме"
+      description: "Возвращает владельцу историю версий выбранного резюме от новых к старым."
+      operation_id: "ListResumeVersions"
+    };
+  }
+}
+message GetMyProfileRequest {}
+message GetMyProfileResponse {
+  MyProfile profile = 1;
+}
+message GetCandidateProfileRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+}
+message GetCandidateProfileResponse {
+  CandidateDocument profile = 1;
+}
+message ListDiscoverableCandidatesRequest {
+  int32 page_size = 1 [
+    (validate.rules).int32 = {
+      gte: 0
+      lte: 100
+    },
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Размер страницы от 1 до 100; при 0 или отсутствии используется 20."}
+  ];
+  string page_token = 2 [
+    (validate.rules).string.max_len = 4096,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Непрозрачный токен продолжения из предыдущего ответа для той же выборки."}
+  ];
+}
+message ListDiscoverableCandidatesResponse {
+  repeated CandidateCard candidates = 1;
+  string next_page_token = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице."}];
+}
+message GetResumeRequest {
+  string resume_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор резюме."}
+  ];
+}
+message GetResumeResponse {
+  Resume resume = 1;
+  ResumeVersion active_version = 2;
+}
+message ListResumesRequest {
+  string candidate_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
+  ];
+  int32 page_size = 2 [
+    (validate.rules).int32 = {
+      gte: 0
+      lte: 100
+    },
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Размер страницы от 1 до 100; при 0 или отсутствии используется 20."}
+  ];
+  string page_token = 3 [
+    (validate.rules).string.max_len = 4096,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Непрозрачный токен продолжения из предыдущего ответа для той же выборки."}
+  ];
+}
+message ListResumesResponse {
+  repeated Resume resumes = 1;
+  string next_page_token = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице."}];
+}
+message ListResumeVersionsRequest {
+  string resume_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор резюме."}
+  ];
+  int32 page_size = 2 [
+    (validate.rules).int32 = {
+      gte: 0
+      lte: 100
+    },
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Размер страницы от 1 до 100; при 0 или отсутствии используется 20."}
+  ];
+  string page_token = 3 [
+    (validate.rules).string.max_len = 4096,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Непрозрачный токен продолжения из предыдущего ответа для той же выборки."}
+  ];
+}
+message ListResumeVersionsResponse {
+  repeated ResumeVersion resume_versions = 1;
+  string next_page_token = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице."}];
+}

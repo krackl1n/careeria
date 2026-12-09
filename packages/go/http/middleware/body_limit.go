@@ -7,7 +7,7 @@ import (
 	"github.com/krackl1n/careeria/http/httperror"
 )
 
-const DefaultBodyLimit int64 = 1 << 20 // 1 MiB
+const DefaultBodyLimit int64 = 1 << 20
 
 func BodyLimit(limit int64, errorHandler handler.ErrorHandler) func(http.Handler) http.Handler {
 	if limit <= 0 {

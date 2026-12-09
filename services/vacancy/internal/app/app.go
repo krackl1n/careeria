@@ -1,0 +1,80 @@
+package app
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/krackl1n/careeria/clock"
+	grpcserver "github.com/krackl1n/careeria/grpc/server"
+	"github.com/krackl1n/careeria/idgen"
+	vacancyopenfga "github.com/krackl1n/careeria/services/vacancy/internal/integrations/openfga"
+	creationrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/creationrequest"
+	outboxrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/outbox"
+	vacancyrepo "github.com/krackl1n/careeria/services/vacancy/internal/repository/vacancy"
+	vacancyhandler "github.com/krackl1n/careeria/services/vacancy/internal/transport/grpc/vacancy"
+	commands "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancy"
+	queries "github.com/krackl1n/careeria/services/vacancy/internal/usecase/vacancyquery"
+	"github.com/krackl1n/careeria/txmanager"
+)
+
+type App struct {
+	requests      *creationrepo.PostgresRepository
+	dependencies  *Dependencies
+	vacancies     *vacancyrepo.PostgresRepository
+	outbox        *outboxrepo.PostgresRepository
+	transactions  *txmanager.Manager[pgx.Tx]
+	clock         clock.System
+	ids           idgen.UUID
+	vacancy       *commands.Service
+	vacancyQuery  *queries.Service
+	authorization vacancyhandler.Authorizer
+	handler       *vacancyhandler.Handler
+	queryHandler  *vacancyhandler.QueryHandler
+	authorized    *vacancyhandler.AuthorizedService
+	grpcServer    *grpcserver.Server
+}
+
+type Option func(*App)
+
+func WithAuthorization(authorization vacancyhandler.Authorizer) Option {
+	return func(a *App) { a.authorization = authorization }
+}
+
+func New(dependencies *Dependencies, options ...Option) (*App, error) {
+	if dependencies == nil {
+		return nil, errors.New("vacancy dependencies are required")
+	}
+
+	if dependencies.Postgres == nil {
+		return nil, errors.New("vacancy postgres client is required")
+	}
+
+	if dependencies.Logger == nil {
+		return nil, errors.New("vacancy logger is required")
+	}
+
+	a := &App{
+		dependencies: dependencies,
+		clock:        clock.New(),
+		ids:          idgen.NewUUID(),
+	}
+	for _, option := range options {
+		option(a)
+	}
+
+	if a.authorization == nil {
+		if dependencies.Authorization == nil {
+			return nil, errors.New("vacancy authorization client is required")
+		}
+
+		authorizer, err := vacancyopenfga.NewAuthorizer(dependencies.Authorization)
+		if err != nil {
+			return nil, fmt.Errorf("initialize authorization adapter: %w", err)
+		}
+
+		a.authorization = authorizer
+	}
+
+	return a, nil
+}

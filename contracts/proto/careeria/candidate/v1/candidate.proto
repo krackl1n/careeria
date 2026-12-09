@@ -1,0 +1,310 @@
+syntax = "proto3";
+
+package careeria.candidate.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/type/date.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1;candidatev1";
+
+enum ProfileLifecycle {
+  PROFILE_LIFECYCLE_UNSPECIFIED = 0;
+  PROFILE_LIFECYCLE_ACTIVE = 1;
+  PROFILE_LIFECYCLE_ARCHIVED = 2;
+}
+enum JobSearchStatus {
+  JOB_SEARCH_STATUS_UNSPECIFIED = 0;
+  JOB_SEARCH_STATUS_NOT_LOOKING = 1;
+  JOB_SEARCH_STATUS_OPEN_TO_WORK = 2;
+  JOB_SEARCH_STATUS_OPEN_TO_OFFERS = 3;
+}
+enum ProfileVisibility {
+  PROFILE_VISIBILITY_UNSPECIFIED = 0;
+  PROFILE_VISIBILITY_PRIVATE = 1;
+  PROFILE_VISIBILITY_RECRUITERS = 2;
+}
+enum ContactVisibility {
+  CONTACT_VISIBILITY_UNSPECIFIED = 0;
+  CONTACT_VISIBILITY_HIDDEN = 1;
+  CONTACT_VISIBILITY_AUTHORIZED_RECRUITERS = 2;
+}
+enum ResumeLifecycle {
+  RESUME_LIFECYCLE_UNSPECIFIED = 0;
+  RESUME_LIFECYCLE_ACTIVE = 1;
+  RESUME_LIFECYCLE_DELETED = 2;
+}
+enum ResumeVersionStatus {
+  RESUME_VERSION_STATUS_UNSPECIFIED = 0;
+  RESUME_VERSION_STATUS_UPLOADING = 1;
+  RESUME_VERSION_STATUS_CHECKING = 2;
+  RESUME_VERSION_STATUS_READY = 3;
+  RESUME_VERSION_STATUS_REJECTED = 4;
+  RESUME_VERSION_STATUS_EXPIRED = 5;
+  RESUME_VERSION_STATUS_CANCELLED = 6;
+}
+enum SkillLevel {
+  SKILL_LEVEL_UNSPECIFIED = 0;
+  SKILL_LEVEL_BEGINNER = 1;
+  SKILL_LEVEL_INTERMEDIATE = 2;
+  SKILL_LEVEL_ADVANCED = 3;
+  SKILL_LEVEL_EXPERT = 4;
+}
+enum SeniorityLevel {
+  SENIORITY_LEVEL_UNSPECIFIED = 0;
+  SENIORITY_LEVEL_INTERN = 1;
+  SENIORITY_LEVEL_JUNIOR = 2;
+  SENIORITY_LEVEL_MIDDLE = 3;
+  SENIORITY_LEVEL_SENIOR = 4;
+  SENIORITY_LEVEL_LEAD = 5;
+}
+enum EmploymentType {
+  EMPLOYMENT_TYPE_UNSPECIFIED = 0;
+  EMPLOYMENT_TYPE_FULL_TIME = 1;
+  EMPLOYMENT_TYPE_PART_TIME = 2;
+  EMPLOYMENT_TYPE_CONTRACT = 3;
+  EMPLOYMENT_TYPE_INTERNSHIP = 4;
+}
+enum WorkFormat {
+  WORK_FORMAT_UNSPECIFIED = 0;
+  WORK_FORMAT_OFFICE = 1;
+  WORK_FORMAT_REMOTE = 2;
+  WORK_FORMAT_HYBRID = 3;
+}
+enum CompensationPeriod {
+  COMPENSATION_PERIOD_UNSPECIFIED = 0;
+  COMPENSATION_PERIOD_HOUR = 1;
+  COMPENSATION_PERIOD_MONTH = 2;
+  COMPENSATION_PERIOD_YEAR = 3;
+}
+message ProfileLink {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Ссылка, добавленная владельцем профиля."}
+  };
+
+  string label = 1;
+  string url = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "HTTP- или HTTPS-ссылка на внешний ресурс."}];
+}
+message ProfileDetails {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Отображаемые сведения профиля кандидата."}
+  };
+
+  string display_name = 1;
+  string headline = 2;
+  string about = 3;
+  string location = 4;
+  string timezone = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор часового пояса IANA, например Europe/Moscow."}];
+  repeated ProfileLink links = 6;
+}
+
+message CandidateProfile {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Профиль кандидата с настройками видимости и собственной версией."}
+  };
+
+  string candidate_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}];
+  string identity_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор пользователя, которому принадлежит профиль."}];
+  ProfileDetails details = 3;
+  ProfileLifecycle lifecycle = 4;
+  JobSearchStatus search_status = 5;
+  ProfileVisibility visibility = 6;
+  ContactVisibility contact_visibility = 7;
+  int64 version = 8 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}];
+  google.protobuf.Timestamp created_at = 9 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время создания объекта."}];
+  google.protobuf.Timestamp updated_at = 10 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
+}
+message ExperienceDetails {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Сведения об одном месте работы и периоде занятости."}
+  };
+
+  string company_name = 1;
+  optional string company_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Необязательный идентификатор компании, с которой связана запись об опыте работы."}];
+  string title = 3;
+  string description = 4;
+  google.type.Date started_on = 5;
+  google.type.Date ended_on = 6;
+}
+message WorkExperience {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Отдельная запись об опыте работы со своей версией."}
+  };
+
+  string experience_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор записи об опыте работы."}];
+  string candidate_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}];
+  ExperienceDetails details = 3;
+  int64 version = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}];
+  google.protobuf.Timestamp created_at = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время создания объекта."}];
+  google.protobuf.Timestamp updated_at = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
+}
+message EducationDetails {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Сведения об образовании и необязательном периоде обучения."}
+  };
+
+  string institution = 1;
+  string program = 2;
+  string degree = 3;
+  string field_of_study = 4;
+  google.type.Date started_on = 5;
+  google.type.Date ended_on = 6;
+}
+message Education {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Отдельная запись об образовании со своей версией."}
+  };
+
+  string education_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор записи об образовании."}];
+  string candidate_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}];
+  EducationDetails details = 3;
+  int64 version = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}];
+  google.protobuf.Timestamp created_at = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время создания объекта."}];
+  google.protobuf.Timestamp updated_at = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
+}
+message CandidateSkill {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Навык кандидата и необязательная самооценка уровня."}
+  };
+
+  string skill_key = 1;
+  string display_name = 2;
+  SkillLevel self_assessed_level = 3;
+}
+message CandidateSkillSet {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Набор навыков кандидата с собственной версией."}
+  };
+
+  string candidate_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}];
+  repeated CandidateSkill skills = 2;
+  int64 version = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}];
+  google.protobuf.Timestamp updated_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
+}
+message CompensationExpectation {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Ожидаемая компенсация; суммы передаются десятичными строками в основных единицах валюты."}
+  };
+
+  optional string minimum = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля."}];
+  optional string maximum = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля."}];
+  optional string currency = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Трёхбуквенный код валюты в верхнем регистре, например RUB."}];
+  CompensationPeriod period = 4;
+}
+message CareerPreferenceDetails {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Желаемые роли, условия работы, места и компенсация."}
+  };
+
+  repeated string desired_roles = 1;
+  repeated SeniorityLevel seniority_levels = 2;
+  repeated EmploymentType employment_types = 3;
+  repeated WorkFormat work_formats = 4;
+  repeated string preferred_locations = 5;
+  optional bool willing_to_relocate = 6;
+  CompensationExpectation compensation = 7;
+}
+message CareerPreferences {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Карьерные предпочтения кандидата с собственной версией."}
+  };
+
+  string candidate_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}];
+  CareerPreferenceDetails details = 2;
+  int64 version = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}];
+  google.protobuf.Timestamp updated_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
+}
+message Resume {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Резюме как документ с названием и выбранной текущей файловой версией."}
+  };
+
+  string resume_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор резюме."}];
+  string candidate_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}];
+  string title = 3;
+  string language = 4;
+  ResumeLifecycle lifecycle = 5;
+  optional string active_version_id = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор текущей файловой версии резюме."}];
+  int64 version = 7 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}];
+  google.protobuf.Timestamp created_at = 8 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время создания объекта."}];
+  google.protobuf.Timestamp updated_at = 9 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
+}
+message VerifiedFileMetadata {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Проверенные метаданные готового файла резюме."}
+  };
+
+  string mime_type = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Проверенный MIME-тип файла."}];
+  int64 size_bytes = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Проверенный размер файла в байтах."}];
+  string checksum = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Проверенная контрольная сумма файла."}];
+}
+message ResumeVersion {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Отдельная попытка загрузки файла резюме и её состояние обработки."}
+  };
+
+  string resume_version_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор файловой версии резюме."}];
+  string resume_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор резюме."}];
+  int32 ordinal = 3;
+  string operation_id = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "UUID операции загрузки; повторное начало с тем же ключом и данными продолжает ту же загрузку."}];
+  optional string file_id = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор файла, связанного с загрузкой."}];
+  ResumeVersionStatus status = 6;
+  string original_filename = 7 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Исходное имя загружаемого файла."}];
+  VerifiedFileMetadata verified_metadata = 8 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Проверенные метаданные; заполняются у версии со статусом READY."}];
+  int64 version = 9 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}];
+  google.protobuf.Timestamp created_at = 10 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время создания объекта."}];
+  google.protobuf.Timestamp updated_at = 11 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
+  google.protobuf.Timestamp ready_at = 12 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время перехода файловой версии в READY."}];
+}
+message CandidateResumePreference {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Выбор основного резюме кандидата с собственной версией."}
+  };
+
+  string candidate_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}];
+  optional string primary_resume_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор основного резюме; отсутствие означает, что основное резюме не выбрано."}];
+  int64 version = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}];
+  google.protobuf.Timestamp updated_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
+}
+message MyProfile {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Полное представление собственного профиля кандидата."}
+  };
+
+  CandidateProfile profile = 1;
+  repeated WorkExperience experiences = 2;
+  repeated Education educations = 3;
+  CandidateSkillSet skills = 4;
+  CareerPreferences preferences = 5;
+  CandidateResumePreference resume_preference = 6;
+}
+message CandidateCard {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Карточка кандидата для разрешённой выдачи рекрутерам."}
+  };
+
+  string candidate_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}];
+  ProfileDetails details = 2;
+  JobSearchStatus search_status = 3;
+  repeated CandidateSkill skills = 4;
+  CareerPreferenceDetails preferences = 5;
+}
+message CandidateDocument {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Доступное рекрутеру представление кандидата с опытом и образованием."}
+  };
+
+  CandidateCard card = 1;
+  repeated WorkExperience experiences = 2;
+  repeated Education educations = 3;
+}
+message UploadInstructions {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Временные инструкции для передачи файла по указанному URL, HTTP-методу и заголовкам."}
+  };
+
+  string url = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Временная ссылка для загрузки файла по указанным method и headers."}];
+  string method = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "HTTP-метод для передачи файла по url."}];
+  map<string, string> headers = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Заголовки, которые нужно передать при загрузке файла по url."}];
+  google.protobuf.Timestamp expires_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Момент окончания действия временной ссылки."}];
+}

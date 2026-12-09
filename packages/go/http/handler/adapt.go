@@ -39,9 +39,7 @@ func Adapt(
 		})
 
 		err := handler(wrapped, r)
-		// If the handler already wrote a response, returned errors cannot be safely
-		// converted into an error response because headers may have already been sent.
-		// Handlers must not return an error after writing a response.
+
 		if err == nil || responseWritten {
 			return
 		}

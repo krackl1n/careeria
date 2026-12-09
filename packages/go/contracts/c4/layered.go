@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// ParsePackageToLayer parses a Go package directory and converts its types into a Layer.
 func ParsePackageToLayer(pkgPath, layerName, defaultRole string) (*Layer, error) {
 	fset := token.NewFileSet()
 	pkgs, err := parser.ParseDir(fset, pkgPath, func(fi os.FileInfo) bool {
@@ -26,7 +25,7 @@ func ParsePackageToLayer(pkgPath, layerName, defaultRole string) (*Layer, error)
 
 	for _, pkg := range pkgs {
 		for _, file := range pkg.Files {
-			// Extract structs and interfaces
+
 			for _, decl := range file.Decls {
 				genDecl, ok := decl.(*ast.GenDecl)
 				if !ok {
@@ -80,7 +79,6 @@ func ParsePackageToLayer(pkgPath, layerName, defaultRole string) (*Layer, error)
 				}
 			}
 
-			// Extract methods for structs
 			for _, decl := range file.Decls {
 				funcDecl, ok := decl.(*ast.FuncDecl)
 				if !ok || funcDecl.Recv == nil || len(funcDecl.Recv.List) == 0 {
@@ -100,14 +98,12 @@ func ParsePackageToLayer(pkgPath, layerName, defaultRole string) (*Layer, error)
 		}
 	}
 
-	// Sort elements
 	sort.Slice(layer.Classes, func(i, j int) bool { return layer.Classes[i].Name < layer.Classes[j].Name })
 	sort.Slice(layer.Interfaces, func(i, j int) bool { return layer.Interfaces[i].Name < layer.Interfaces[j].Name })
 
 	return layer, nil
 }
 
-// InferRole assigns an architectural role / stereotype based on naming conventions.
 func InferRole(name, defaultRole string) string {
 	if defaultRole != "" {
 		return defaultRole
@@ -136,14 +132,12 @@ func InferRole(name, defaultRole string) string {
 	}
 }
 
-// AnalyzeTransportComponent builds an L4 model for transport layers (servers, handlers, interceptors).
 func AnalyzeTransportComponent(cfg ComponentConfig) (*ComponentModel, error) {
 	model := &ComponentModel{
 		Config: cfg,
 		Kind:   KindTransport,
 	}
 
-	// 1. Inbound Transport Layer (Handlers / Servers)
 	if cfg.TransportPkg != "" {
 		layer, err := ParsePackageToLayer(cfg.TransportPkg, "Inbound Transport (gRPC / HTTP)", "")
 		if err != nil {
@@ -152,7 +146,6 @@ func AnalyzeTransportComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		model.Layers = append(model.Layers, *layer)
 	}
 
-	// 2. Middlewares & Interceptors
 	if cfg.InterceptorPkg != "" {
 		layer, err := ParsePackageToLayer(cfg.InterceptorPkg, "Middlewares & Interceptors", "Middleware")
 		if err != nil {
@@ -161,7 +154,6 @@ func AnalyzeTransportComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		model.Layers = append(model.Layers, *layer)
 	}
 
-	// 3. Port / Application Contracts
 	if cfg.PortPkg != "" {
 		layer, err := ParsePackageToLayer(cfg.PortPkg, "Invoked UseCase Contracts", "UseCase Contract")
 		if err != nil {
@@ -174,14 +166,12 @@ func AnalyzeTransportComponent(cfg ComponentConfig) (*ComponentModel, error) {
 	return model, nil
 }
 
-// AnalyzeAdapterComponent builds an L4 model for adapters & infrastructure.
 func AnalyzeAdapterComponent(cfg ComponentConfig) (*ComponentModel, error) {
 	model := &ComponentModel{
 		Config: cfg,
 		Kind:   KindAdapter,
 	}
 
-	// 1. Adapter Implementations (Repositories, Clients, Outbox)
 	if cfg.AdapterPkg != "" {
 		layer, err := ParsePackageToLayer(cfg.AdapterPkg, "Adapters & Implementations", "")
 		if err != nil {
@@ -190,7 +180,6 @@ func AnalyzeAdapterComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		model.Layers = append(model.Layers, *layer)
 	}
 
-	// 2. Implemented Ports / Contracts
 	if cfg.PortPkg != "" {
 		layer, err := ParsePackageToLayer(cfg.PortPkg, "Domain Ports (Implemented)", "Domain Port")
 		if err != nil {
@@ -199,7 +188,6 @@ func AnalyzeAdapterComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		model.Layers = append(model.Layers, *layer)
 	}
 
-	// 3. Infrastructure & Database Pools
 	if cfg.InfraPkg != "" {
 		layer, err := ParsePackageToLayer(cfg.InfraPkg, "Infrastructure & Drivers", "Infrastructure Driver")
 		if err != nil {
@@ -212,7 +200,6 @@ func AnalyzeAdapterComponent(cfg ComponentConfig) (*ComponentModel, error) {
 	return model, nil
 }
 
-// AnalyzeGenericComponent builds an L4 model from arbitrary configured layers.
 func AnalyzeGenericComponent(cfg ComponentConfig) (*ComponentModel, error) {
 	model := &ComponentModel{
 		Config: cfg,
@@ -239,7 +226,6 @@ func AnalyzeGenericComponent(cfg ComponentConfig) (*ComponentModel, error) {
 	return model, nil
 }
 
-// InferRelationsAndLayout automatically connects types across layers and establishes vertical layer flow.
 func InferRelationsAndLayout(model *ComponentModel) {
 	allTypes := make(map[string]bool)
 	for _, layer := range model.Layers {
@@ -284,7 +270,6 @@ func InferRelationsAndLayout(model *ComponentModel) {
 		}
 	}
 
-	// Layout rules between layers
 	for i := 0; i < len(model.Layers)-1; i++ {
 		firstTop := getFirstElement(model.Layers[i])
 		firstBottom := getFirstElement(model.Layers[i+1])
@@ -310,4 +295,3 @@ func getFirstElement(l Layer) string {
 	}
 	return ""
 }
-

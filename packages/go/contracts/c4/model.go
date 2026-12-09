@@ -45,14 +45,14 @@ type Layer struct {
 type Relation struct {
 	From  string
 	To    string
-	Arrow string // "-->", "..>", "*--", "o--", "<|.."
+	Arrow string
 	Label string
 }
 
 type LayoutRule struct {
 	From      string
 	To        string
-	Direction string // "down" or "right"
+	Direction string
 }
 
 type ComponentModel struct {
@@ -193,4 +193,3 @@ func ContainsTypeName(s, typeName string) bool {
 	}
 	return false
 }
-

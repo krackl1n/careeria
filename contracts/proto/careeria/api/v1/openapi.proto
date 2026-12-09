@@ -64,4 +64,16 @@ option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
     name: "Registration"
     description: "Самостоятельная регистрация identity и запуск подтверждения контакта."
   }
+  tags: {
+    name: "Candidate Profiles"
+    description: "Профили кандидатов, опыт работы, образование, навыки и предпочтения."
+  }
+  tags: {
+    name: "Candidate Resumes"
+    description: "Загрузка резюме, управление версиями и получение ссылок на скачивание."
+  }
+  tags: {
+    name: "Vacancies"
+    description: "Вакансии компаний и управление их жизненным циклом."
+  }
 };

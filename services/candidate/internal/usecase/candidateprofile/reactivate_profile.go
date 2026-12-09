@@ -1,0 +1,43 @@
+package candidateprofile
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	uuid "github.com/google/uuid"
+	"github.com/krackl1n/careeria/services/candidate/internal/domain/profile"
+)
+
+func (s *Service) ReactivateProfile(ctx context.Context, actorID uuid.UUID, candidateID uuid.UUID, expectedProfileVersion int64) (*profile.Profile, error) {
+	var p *profile.Profile
+	err := s.deps.Transactions.Do(ctx, func(txCtx context.Context) error {
+		var err error
+		p, err = s.deps.Profiles.Get(txCtx, candidateID)
+		if err != nil {
+			return err
+		}
+		if err := p.RequireOwner(actorID); err != nil {
+			return err
+		}
+		if err := p.ExpectVersion(expectedProfileVersion); err != nil {
+			return err
+		}
+		before := p.Version
+		now := s.deps.Clock.Now().UTC().Truncate(time.Microsecond)
+		if err := p.Reactivate(now); err != nil {
+			return err
+		}
+		if p.Version == before {
+			return nil
+		}
+		if err := s.deps.Profiles.Update(txCtx, p, expectedProfileVersion); err != nil {
+			return err
+		}
+		return s.deps.Events.Publish(txCtx, "CandidateProfileRestored", p.ID, p.Version)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("ReactivateProfile: %w", err)
+	}
+	return p, nil
+}

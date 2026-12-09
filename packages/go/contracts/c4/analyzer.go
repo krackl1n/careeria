@@ -10,7 +10,6 @@ import (
 	"strings"
 )
 
-// AnalyzeComponent routes analysis based on ComponentKind.
 func AnalyzeComponent(cfg ComponentConfig) (*ComponentModel, error) {
 	switch cfg.Kind {
 	case KindTransport:
@@ -27,7 +26,6 @@ func AnalyzeComponent(cfg ComponentConfig) (*ComponentModel, error) {
 	}
 }
 
-// AnalyzeDomainComponent analyzes Go DDD code (Application Service, Domain Aggregates, Policies, Ports).
 func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 	model := &ComponentModel{
 		Config: cfg,
@@ -36,7 +34,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 
 	fset := token.NewFileSet()
 
-	// 1. Parse Usecase Package
 	usecasePkgs, err := parser.ParseDir(fset, cfg.UsecasePkg, func(fi os.FileInfo) bool {
 		return !strings.HasSuffix(fi.Name(), "_test.go")
 	}, parser.ParseComments)
@@ -102,7 +99,7 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 								}
 							}
 						}
-						// Only treat as external contract if it represents a port/repository
+
 						if strings.HasSuffix(typeName, "Repository") ||
 							strings.HasSuffix(typeName, "Checker") ||
 							strings.HasSuffix(typeName, "Port") ||
@@ -117,7 +114,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 				}
 			}
 
-			// Service methods
 			for _, decl := range file.Decls {
 				funcDecl, ok := decl.(*ast.FuncDecl)
 				if !ok || funcDecl.Recv == nil || len(funcDecl.Recv.List) == 0 {
@@ -139,7 +135,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		return model.Service.Methods[i].Name < model.Service.Methods[j].Name
 	})
 
-	// 2. Parse Domain Package
 	domainPkgs, err := parser.ParseDir(fset, cfg.DomainPkg, func(fi os.FileInfo) bool {
 		return !strings.HasSuffix(fi.Name(), "_test.go")
 	}, parser.ParseComments)
@@ -246,7 +241,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		}
 	}
 
-	// Methods on domain structs
 	for _, pkg := range domainPkgs {
 		for _, file := range pkg.Files {
 			for _, decl := range file.Decls {
@@ -266,7 +260,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		}
 	}
 
-	// Populate enum values generically from collected constants
 	for _, c := range allConstants {
 		if c.Type != "" {
 			if enum, ok := allDomainEnums[c.Type]; ok {
@@ -275,7 +268,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		}
 	}
 
-	// Categorize domain types
 	for name, sInfo := range allDomainStructs {
 		if strings.HasSuffix(name, "Payload") || strings.HasSuffix(name, "Request") || strings.HasSuffix(name, "Result") || strings.HasSuffix(name, "Event") {
 			continue
@@ -293,7 +285,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		}
 	}
 
-	// 3. Parse Policies if in separate pkg
 	if cfg.PolicyPkg != "" {
 		policyPkgs, err := parser.ParseDir(fset, cfg.PolicyPkg, func(fi os.FileInfo) bool {
 			return !strings.HasSuffix(fi.Name(), "_test.go")
@@ -342,7 +333,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		}
 	}
 
-	// 4. Parse Subpackages (e.g. Strategy patterns)
 	for _, subpkg := range cfg.Subpackages {
 		subPkgs, err := parser.ParseDir(fset, subpkg, func(fi os.FileInfo) bool {
 			return !strings.HasSuffix(fi.Name(), "_test.go")
@@ -397,7 +387,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 									continue
 								}
 
-								// Generic Strategy Registry detection: has map to a Strategy interface or name contains Registry / Strategy Coordinator
 								isStrategyRegistry := false
 								var registryFields []FieldInfo
 								for _, field := range t.Fields.List {
@@ -468,7 +457,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		}
 	}
 
-	// 5. Parse Cross-Domain Package (referenced external aggregates or projections)
 	if cfg.CrossDomainPkg != "" {
 		crossPkgs, err := parser.ParseDir(fset, cfg.CrossDomainPkg, func(fi os.FileInfo) bool {
 			return !strings.HasSuffix(fi.Name(), "_test.go")
@@ -554,7 +542,6 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		}
 	}
 
-	// Deterministic sorting
 	if model.Registry != nil {
 		sort.Slice(model.Registry.Methods, func(i, j int) bool {
 			return model.Registry.Methods[i].Name < model.Registry.Methods[j].Name
@@ -573,7 +560,7 @@ func AnalyzeDomainComponent(cfg ComponentConfig) (*ComponentModel, error) {
 		cI := hasClient(model.StrategyImpls[i])
 		cJ := hasClient(model.StrategyImpls[j])
 		if cI != cJ {
-			return !cI // Implementations using clients go on the right edge
+			return !cI
 		}
 		return model.StrategyImpls[i].Name < model.StrategyImpls[j].Name
 	})

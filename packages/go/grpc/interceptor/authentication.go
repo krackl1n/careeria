@@ -16,8 +16,9 @@ type Authenticator interface {
 }
 
 type AuthenticationConfig struct {
-	Authenticator Authenticator
-	Matcher       matcher.Matcher
+	AllowAnonymous bool
+	Authenticator  Authenticator
+	Matcher        matcher.Matcher
 }
 
 func UnaryAuthentication(cfg AuthenticationConfig) grpc.UnaryServerInterceptor {
@@ -40,7 +41,7 @@ func UnaryAuthentication(cfg AuthenticationConfig) grpc.UnaryServerInterceptor {
 			return nil, normalizeAuthenticationError(err)
 		}
 
-		if principal.SubjectID == "" {
+		if principal.SubjectID == "" && !cfg.AllowAnonymous {
 			return nil, status.Error(codes.Unauthenticated, "unauthenticated")
 		}
 
@@ -70,7 +71,7 @@ func StreamAuthentication(cfg AuthenticationConfig) grpc.StreamServerInterceptor
 			return normalizeAuthenticationError(err)
 		}
 
-		if principal.SubjectID == "" {
+		if principal.SubjectID == "" && !cfg.AllowAnonymous {
 			return status.Error(codes.Unauthenticated, "unauthenticated")
 		}
 

@@ -6,6 +6,7 @@ inputs:
 managed:
   enabled: true
   disable:
+    - path: buf
     - path: careeria
   override:
     - file_option: go_package

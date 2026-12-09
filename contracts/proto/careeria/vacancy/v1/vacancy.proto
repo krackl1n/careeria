@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package careeria.vacancy.v1;
+
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1";
+
+enum VacancyStatus {
+  VACANCY_STATUS_UNSPECIFIED = 0;
+  VACANCY_STATUS_DRAFT = 1;
+  VACANCY_STATUS_PUBLISHED = 2;
+  VACANCY_STATUS_ARCHIVED = 3;
+  VACANCY_STATUS_CLOSED = 4;
+}
+
+enum WorkFormat {
+  WORK_FORMAT_UNSPECIFIED = 0;
+  WORK_FORMAT_OFFICE = 1;
+  WORK_FORMAT_REMOTE = 2;
+  WORK_FORMAT_HYBRID = 3;
+}
+
+enum TaxBasis {
+  TAX_BASIS_UNSPECIFIED = 0;
+  TAX_BASIS_GROSS = 1;
+  TAX_BASIS_NET = 2;
+}
+
+message Compensation {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Компенсация по вакансии; суммы передаются десятичными строками в основных единицах валюты."}
+  };
+
+  optional string minimum = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Нижняя граница суммы десятичной строкой, например 1000.00; отсутствие отличается от нуля."}];
+  optional string maximum = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Верхняя граница суммы десятичной строкой, например 2000.00; отсутствие отличается от нуля."}];
+  optional string currency = 3 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Трёхбуквенный код валюты в верхнем регистре, например RUB."}];
+  optional string period = 4;
+  TaxBasis tax_basis = 5;
+  optional string bonus = 6;
+}
+
+message VacancySkill {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Требование к навыку в пределах одной вакансии."}
+  };
+
+  string skill_key = 1;
+  string display_name = 2;
+}
+message VacancyDetails {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Содержание вакансии, условия работы, компенсация и требования к навыкам."}
+  };
+
+  string title = 1;
+  string description = 2;
+  WorkFormat work_format = 3;
+  optional string location = 4;
+  optional string required_experience = 5;
+  optional string employment_type = 6;
+  Compensation compensation = 7;
+  repeated VacancySkill skills = 8;
+}
+
+message VacancyCard {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Публичная карточка опубликованной вакансии."}
+  };
+
+  string vacancy_id = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор вакансии."}];
+  string company_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор компании."}];
+  VacancyDetails details = 3;
+  google.protobuf.Timestamp published_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последней публикации вакансии."}];
+}
+message CompanyVacancy {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Представление вакансии для компании, включая статус, версию и историю публикации."}
+  };
+
+  VacancyCard card = 1;
+  string author_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор автора вакансии."}];
+  VacancyStatus status = 3;
+  int64 version = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Текущая версия объекта для последующих изменений."}];
+  google.protobuf.Timestamp created_at = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время создания объекта."}];
+  google.protobuf.Timestamp updated_at = 6 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последнего изменения объекта."}];
+  google.protobuf.Timestamp first_published_at = 7 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время первой публикации вакансии."}];
+  google.protobuf.Timestamp closed_at = 8 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время закрытия вакансии; отсутствует до закрытия."}];
+}
+
+message Vacancy {
+  option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {
+    json_schema: {description: "Одно из представлений вакансии: публичное либо доступное компании."}
+  };
+
+  oneof representation {
+    VacancyCard public_vacancy = 1;
+    CompanyVacancy company_vacancy = 2;
+  }
+}
