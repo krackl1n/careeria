@@ -3,6 +3,7 @@ SHELL := /bin/sh
 .DEFAULT_GOAL := help
 
 GO ?= go
+NPM ?= npm
 
 COMPOSE_LOCAL ?= docker compose -f docker-compose.local.yaml
 COMPOSE_SERVER ?= docker compose -f docker-compose.server.yaml
@@ -69,7 +70,8 @@ MIGRATION_SERVICES := identity vacancy candidate
 	docs docs-build docs-stop docs-test idef0-render \
 	architecture-validate \
 	plantuml-architecture plantuml-architecture-validate \
-	run-gateway run-identity run-vacancy run-candidate \
+	run-gateway run-identity run-vacancy run-candidate run-web \
+	web-install web-build web-test web-typecheck \
 	migrate-new migrate-up migrate-status migrate-version \
 	proto-generate proto-lint proto-format
 
@@ -287,6 +289,22 @@ run-candidate: ## Run Candidate infrastructure from source.
 
 run-vacancy: ## Run Vacancy from source.
 	$(GO) -C services/vacancy run ./cmd/service
+
+run-web: ## Run Next.js Web Application & Server BFF on http://localhost:3000.
+	@test -d web/node_modules || $(NPM) --prefix web install
+	$(NPM) --prefix web run dev
+
+web-install: ## Install frontend npm dependencies.
+	$(NPM) --prefix web install
+
+web-build: ## Build production Next.js standalone bundle.
+	$(NPM) --prefix web run build
+
+web-test: ## Run frontend Vitest unit tests.
+	$(NPM) --prefix web run test
+
+web-typecheck: ## Run TypeScript compiler checks for frontend.
+	$(NPM) --prefix web run typecheck
 
 migrate-new: install-goose ## Create a Goose SQL migration; SERVICE and NAME are required.
 	@case "$(SERVICE)" in \
