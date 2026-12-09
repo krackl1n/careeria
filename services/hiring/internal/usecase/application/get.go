@@ -3,31 +3,32 @@ package application
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	applicationdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	accessdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-func (s *Service) GetApplication(ctx context.Context, appID, actorID uuid.UUID) (*applicationdomain.JobApplication, error) {
-	if appID == uuid.Nil {
-		return nil, apperr.InvalidArgument("empty_application_id", "application ID is required", nil)
+func (s *Service) GetApplication(ctx context.Context, id, actorID uuid.UUID) (result *a.JobApplication, resultErr error) {
+	if id == uuid.Nil {
+		return nil, apperr.InvalidArgument("application_invalid_input", "invalid hiring data", a.ErrEmptyID)
 	}
-
-	app, err := s.appRepo.GetByID(ctx, appID)
+	if actorID == uuid.Nil {
+		return nil, apperr.InvalidArgument("application_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
+	}
+	if err := s.authorizer.CanViewApplication(ctx, actorID, id); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return nil, apperr.Forbidden("application_forbidden", "actor cannot perform this action", err)
+		}
+		return nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
+	}
+	value, err := s.appRepo.GetByID(ctx, id)
 	if err != nil {
-		if errors.Is(err, applicationdomain.ErrNotFound) {
-			return nil, apperr.NotFound("application_not_found", "application not found", err)
+		if errors.Is(err, a.ErrNotFound) {
+			return nil, apperr.NotFound("application_not_found", "application was not found", err)
 		}
-		return nil, fmt.Errorf("load application: %w", err)
+		return nil, apperr.Unavailable("application_storage_failed", "hiring storage operation failed", err)
 	}
-
-	if app.CandidateID != actorID {
-		if err := s.authPort.CanManageApplication(ctx, actorID, appID); err != nil {
-			return nil, apperr.Forbidden("not_authorized", "actor is not authorized to view application", nil)
-		}
-	}
-
-	return app, nil
+	return value, nil
 }

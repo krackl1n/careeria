@@ -11,6 +11,7 @@ import (
 	openapiv2 "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/api/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	_ "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/identity/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	"google.golang.org/protobuf/proto"
@@ -27,6 +28,7 @@ var schemaPackages = map[protoreflect.FullName]struct{}{
 	"careeria.api.v1":       {},
 	"careeria.identity.v1":  {},
 	"careeria.candidate.v1": {},
+	"careeria.hiring.v1":    {},
 	"careeria.vacancy.v1":   {},
 }
 

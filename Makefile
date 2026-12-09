@@ -54,7 +54,7 @@ PLANTUML_ARCHITECTURE_OUTPUT_DIR := $(PLANTUML_ARCHITECTURE_DIR)/images/generate
 PLANTUML_ARCHITECTURE_SOURCES := $(shell find $(PLANTUML_ARCHITECTURE_SOURCE_DIR) -type f -name '*.puml' ! -path '*/common/*' ! -path '*/model/*' | sort | sed "s/.*/'&'/")
 
 MODULE_DIRS := $(shell find . -name go.mod -not -path '*/vendor/*' -exec dirname {} \; | sort)
-MIGRATION_SERVICES := identity vacancy candidate
+MIGRATION_SERVICES := identity vacancy candidate hiring
 
 .PHONY: \
 	help \
@@ -69,7 +69,7 @@ MIGRATION_SERVICES := identity vacancy candidate
 	docs docs-build docs-stop docs-test idef0-render \
 	architecture-validate \
 	plantuml-architecture plantuml-architecture-validate \
-	run-gateway run-identity run-vacancy run-candidate \
+	run-gateway run-identity run-vacancy run-candidate run-hiring \
 	migrate-new migrate-up migrate-status migrate-version \
 	proto-generate proto-lint proto-format
 
@@ -288,9 +288,12 @@ run-candidate: ## Run Candidate infrastructure from source.
 run-vacancy: ## Run Vacancy from source.
 	$(GO) -C services/vacancy run ./cmd/service
 
+run-hiring: ## Run Hiring infrastructure from source.
+	$(GO) -C services/hiring run ./cmd/service
+
 migrate-new: install-goose ## Create a Goose SQL migration; SERVICE and NAME are required.
 	@case "$(SERVICE)" in \
-		identity|vacancy|candidate) ;; \
+		identity|vacancy|candidate|hiring) ;; \
 		*) \
 			printf '%s\n' 'SERVICE must be one of: $(MIGRATION_SERVICES)' >&2; \
 			exit 2; \
@@ -319,7 +322,7 @@ migrate-version: ## Show the current migration version; SERVICE is required.
 
 define require_migration_service
 	@case "$(SERVICE)" in \
-		identity|vacancy|candidate|meeting|document|organization) ;; \
+		identity|vacancy|candidate|hiring|meeting|document|organization) ;; \
 		*) \
 			printf '%s\n' 'SERVICE must be one of: $(MIGRATION_SERVICES)' >&2; \
 			exit 2; \

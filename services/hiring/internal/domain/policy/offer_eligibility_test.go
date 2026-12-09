@@ -1,79 +1,79 @@
 package policy
 
 import (
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/krackl1n/careeria/services/hiring/internal/domain/application"
 	"github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
-	"github.com/stretchr/testify/require"
 )
 
-func TestOfferEligibilityPolicy(t *testing.T) {
-	policy := NewOfferEligibilityPolicy()
-	now := time.Now().UTC()
-	actorID := uuid.New()
-
-	app, err := application.New(uuid.New(), uuid.New(), uuid.New(), actorID, now)
-	require.NoError(t, err)
-
-	// In APPLIED stage - should fail
-	err = policy.CanInitiateOffer(app, nil)
-	require.ErrorIs(t, err, ErrInvalidStageForOffer)
-
-	// Move to SCREENING -> INTERVIEW
-	err = app.ChangeStage(application.StageScreening, actorID, "screening", now)
-	require.NoError(t, err)
-	err = app.MarkInterview(actorID, "invited to interview", now)
-	require.NoError(t, err)
-
-	// In INTERVIEW stage, but no interviews - should fail
-	err = policy.CanInitiateOffer(app, nil)
-	require.ErrorIs(t, err, ErrMissingCompletedInterview)
-
-	// In INTERVIEW stage, with only SCHEDULED interview - should fail
-	itScheduled, err := interview.Schedule(
-		uuid.New(), uuid.New(), interview.TypeTechnical, interview.FormatOnlineLiveKit,
-		now, now.Add(time.Hour),
-		[]interview.Participant{{UserID: uuid.New(), Role: interview.RoleLeadInterviewer}},
-		"https://meet.careeria.com/room",
-		now,
-	)
-	require.NoError(t, err)
-	err = policy.CanInitiateOffer(app, []*interview.Interview{itScheduled})
-	require.ErrorIs(t, err, ErrMissingCompletedInterview)
-
-	// In INTERVIEW stage, with COMPLETED interview, but no feedback - should fail
-	itCompletedWithoutFeedback, err := interview.Schedule(
-		uuid.New(), uuid.New(), interview.TypeTechnical, interview.FormatOnlineLiveKit,
-		now, now.Add(time.Hour),
-		[]interview.Participant{{UserID: uuid.New(), Role: interview.RoleLeadInterviewer}},
-		"https://meet.careeria.com/room",
-		now,
-	)
-	require.NoError(t, err)
-	err = itCompletedWithoutFeedback.Complete(now)
-	require.NoError(t, err)
-	err = policy.CanInitiateOffer(app, []*interview.Interview{itCompletedWithoutFeedback})
-	require.ErrorIs(t, err, ErrMissingCompletedInterview)
-
-	// In INTERVIEW stage, with COMPLETED interview and feedback - should PASS
-	interviewerID := uuid.New()
-	itWithFeedback, err := interview.Schedule(
-		uuid.New(), uuid.New(), interview.TypeTechnical, interview.FormatOnlineLiveKit,
-		now, now.Add(time.Hour),
-		[]interview.Participant{{UserID: interviewerID, Role: interview.RoleLeadInterviewer}},
-		"https://meet.careeria.com/room",
-		now,
-	)
-	require.NoError(t, err)
-	fb, err := interview.NewFeedback(interviewerID, 4, "Strong candidate", now)
-	require.NoError(t, err)
-	err = itWithFeedback.SubmitFeedback(fb, now)
-	require.NoError(t, err)
-	err = itWithFeedback.Complete(now)
-	require.NoError(t, err)
-	err = policy.CanInitiateOffer(app, []*interview.Interview{itWithFeedback})
-	require.NoError(t, err)
+func TestCanInitiateOffer(t *testing.T) {
+	for _, tc := range []struct {
+		name                                          string
+		foreign, observer, missingFeedback, scheduled bool
+		want                                          error
+	}{
+		{name: "valid"},
+		{name: "foreign interview", foreign: true, want: ErrMissingCompletedInterview},
+		{name: "observer feedback", observer: true, want: ErrMissingCompletedInterview},
+		{name: "missing feedback", missingFeedback: true, want: ErrMissingCompletedInterview},
+		{name: "scheduled", scheduled: true, want: ErrMissingCompletedInterview},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			now := time.Now()
+			actor := uuid.New()
+			app, err := application.New(uuid.New(), uuid.New(), uuid.New(), actor, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := app.ChangeStage(application.StageScreening, actor, "", now); err != nil {
+				t.Fatal(err)
+			}
+			if err := app.MarkInterview(actor, "", now); err != nil {
+				t.Fatal(err)
+			}
+			id := app.ID
+			if tc.foreign {
+				id = uuid.New()
+			}
+			it, err := interview.Schedule(
+				uuid.New(),
+				id,
+				interview.TypeTechnical,
+				interview.FormatOnsite,
+				now,
+				now.Add(time.Hour),
+				[]interview.Participant{{UserID: actor, Role: interview.RoleInterviewer}},
+				"Office",
+				now,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !tc.missingFeedback {
+				fb, err := interview.NewFeedback(actor, 4, "good", now)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := it.SubmitFeedback(fb, now); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if !tc.scheduled {
+				if err := it.Complete(now); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.observer {
+				it.Participants[0].Role = interview.RoleObserver
+			}
+			err = NewOfferEligibilityPolicy().CanInitiateOffer(app, []*interview.Interview{it})
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("error=%v, want %v", err, tc.want)
+			}
+		})
+	}
 }

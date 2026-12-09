@@ -2,43 +2,46 @@ package conference
 
 import (
 	"context"
-	"fmt"
 	"strings"
+
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
 type LiveKitClient interface {
-	CreateRoom(ctx context.Context, roomName string) (string, error)
-	DeleteRoom(ctx context.Context, roomName string) error
+	CreateRoom(context.Context, string) (string, error)
+	DeleteRoom(context.Context, string) error
 }
-
-type Service struct {
-	client LiveKitClient
-}
+type Service struct{ client LiveKitClient }
 
 func NewService(client LiveKitClient) *Service {
 	return &Service{client: client}
 }
 
-func (s *Service) CreateRoom(ctx context.Context, roomName string) (string, error) {
-	if strings.TrimSpace(roomName) == "" {
-		return "", fmt.Errorf("room name is required")
+func (s *Service) CreateRoom(ctx context.Context, name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "", apperr.InvalidArgument("room_name_required", "room name is required", nil)
 	}
-
 	if s.client == nil {
-		return fmt.Sprintf("https://livekit.careeria.internal/rooms/%s", roomName), nil
+		return "", apperr.Unavailable("conference_unavailable", "conference provider is unavailable", nil)
 	}
-
-	return s.client.CreateRoom(ctx, roomName)
+	url, err := s.client.CreateRoom(ctx, name)
+	if err != nil || url == "" {
+		return "", apperr.Unavailable("conference_unavailable", "conference provider is unavailable", err)
+	}
+	return url, nil
 }
 
-func (s *Service) EndRoom(ctx context.Context, roomName string) error {
-	if strings.TrimSpace(roomName) == "" {
-		return fmt.Errorf("room name is required")
+func (s *Service) EndRoom(ctx context.Context, name string) error {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return apperr.InvalidArgument("room_name_required", "room name is required", nil)
 	}
-
 	if s.client == nil {
-		return nil
+		return apperr.Unavailable("conference_unavailable", "conference provider is unavailable", nil)
 	}
-
-	return s.client.DeleteRoom(ctx, roomName)
+	if err := s.client.DeleteRoom(ctx, name); err != nil {
+		return apperr.Unavailable("conference_unavailable", "conference provider is unavailable", err)
+	}
+	return nil
 }

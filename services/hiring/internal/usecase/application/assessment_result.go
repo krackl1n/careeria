@@ -6,120 +6,99 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	applicationdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-type AssessmentCompletedInput struct {
-	ApplicationID uuid.UUID
-	Score         int
-	Passed        bool
-	ActorID       uuid.UUID
-}
-
-func (s *Service) HandleAssessmentResult(ctx context.Context, input AssessmentCompletedInput) error {
-	if input.ApplicationID == uuid.Nil {
-		return apperr.InvalidArgument("empty_application_id", "application ID is required", nil)
+func (s *Service) HandleAssessmentResult(ctx context.Context, id, actorID uuid.UUID, expected int64, score int, passed bool) (resultErr error) {
+	if id == uuid.Nil {
+		return apperr.InvalidArgument("application_invalid_input", "invalid hiring data", a.ErrEmptyID)
 	}
-
-	app, err := s.appRepo.GetByID(ctx, input.ApplicationID)
-	if err != nil {
-		return fmt.Errorf("load application: %w", err)
+	if actorID == uuid.Nil {
+		return apperr.InvalidArgument("application_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
 	}
-
-	if app.CurrentStage != applicationdomain.StageTechAssessment {
-		return nil
-	}
-
-	now := s.clock.Now().UTC()
-	fromStage := app.CurrentStage
-
-	if input.Passed {
-		if err := app.AdvanceFromAssessment(input.Score, input.ActorID, now); err != nil {
-			if errors.Is(err, applicationdomain.ErrInvalidStageTransition) {
-				return apperr.Conflict("invalid_stage_transition", err.Error(), err)
-			}
-			return err
-		}
-
-		payload := applicationdomain.StageChangedPayload{
-			ApplicationID: app.ID,
-			FromStage:     fromStage,
-			ToStage:       applicationdomain.StageInterview,
-			ChangedBy:     input.ActorID,
-			ChangedAt:     now,
-			Reason:        fmt.Sprintf("tech assessment passed with score %d", input.Score),
-		}
-
-		version := app.Version
-		eventMsg, err := s.eventFactory.Create(
-			applicationdomain.EventTypeStageChanged,
-			applicationdomain.AggregateTypeJobApplication,
-			app.ID,
-			&version,
-			payload,
-			now,
-		)
+	resultErr = s.txManager.Do(ctx, func(txCtx context.Context) error {
+		app, err := s.appRepo.Lock(txCtx, id)
 		if err != nil {
-			return fmt.Errorf("create stage changed event: %w", err)
+			if errors.Is(err, a.ErrNotFound) {
+				return apperr.NotFound("application_not_found", "application was not found", err)
+			}
+			if errors.Is(err, a.ErrVersionConflict) {
+				return apperr.New(apperr.TypeAborted, "application_version_conflict", "resource version changed", err)
+			}
+			if errors.Is(err, a.ErrActiveApplicationExists) {
+				return apperr.Conflict("application_already_active", "an active resource already exists", err)
+			}
+			return apperr.Unavailable("application_storage_failed", "hiring storage operation failed", err)
 		}
-
-		return s.txManager.Do(ctx, func(txCtx context.Context) error {
-			if err := s.appRepo.Update(txCtx, app); err != nil {
-				return fmt.Errorf("update application: %w", err)
-			}
-			if err := s.outboxRepo.Save(txCtx, eventMsg); err != nil {
-				return fmt.Errorf("save outbox event: %w", err)
-			}
+		if app.CurrentStage != a.StageTechAssessment {
 			return nil
-		})
-	}
-
-	reason, err := applicationdomain.NewRejectReason(
-		applicationdomain.RejectCodeAssessmentFailed,
-		fmt.Sprintf("score %d below passing threshold", input.Score),
-	)
-	if err != nil {
-		return err
-	}
-	if err := app.Reject(reason, input.ActorID, now); err != nil {
-		if errors.Is(err, applicationdomain.ErrTerminalStage) {
-			return apperr.Conflict("terminal_stage", err.Error(), err)
 		}
-		if errors.Is(err, applicationdomain.ErrInvalidStageTransition) {
-			return apperr.Conflict("invalid_stage_transition", err.Error(), err)
+		if err := app.ExpectVersion(expected); err != nil {
+			return apperr.New(apperr.TypeAborted, "application_version_conflict", "resource version changed", err)
 		}
-		return err
-	}
-
-	payload := applicationdomain.ApplicationRejectedPayload{
-		ApplicationID: app.ID,
-		FromStage:     fromStage,
-		RejectReason:  reason,
-		RejectedBy:    input.ActorID,
-		RejectedAt:    now,
-	}
-
-	version := app.Version
-	eventMsg, err := s.eventFactory.Create(
-		applicationdomain.EventTypeApplicationRejected,
-		applicationdomain.AggregateTypeJobApplication,
-		app.ID,
-		&version,
-		payload,
-		now,
-	)
-	if err != nil {
-		return fmt.Errorf("create rejected event: %w", err)
-	}
-
-	return s.txManager.Do(ctx, func(txCtx context.Context) error {
-		if err := s.appRepo.Update(txCtx, app); err != nil {
-			return fmt.Errorf("update application: %w", err)
+		now := s.clock.Now().UTC()
+		from := app.CurrentStage
+		if passed {
+			if err := app.AdvanceFromAssessment(score, actorID, now); err != nil {
+				return apperr.Conflict("application_invalid_state", "operation is not allowed in the current state", err)
+			}
+		} else {
+			reason, err := a.NewRejectReason(a.RejectCodeAssessmentFailed, fmt.Sprintf("assessment score %d", score))
+			if err != nil {
+				return apperr.InvalidArgument("application_invalid_input", "invalid hiring data", err)
+			}
+			if err := app.Reject(reason, actorID, now); err != nil {
+				return apperr.Conflict("application_invalid_state", "operation is not allowed in the current state", err)
+			}
 		}
-		if err := s.outboxRepo.Save(txCtx, eventMsg); err != nil {
-			return fmt.Errorf("save outbox event: %w", err)
+		if err := s.appRepo.Update(txCtx, app, expected); err != nil {
+			if errors.Is(err, a.ErrNotFound) {
+				return apperr.NotFound("application_not_found", "application was not found", err)
+			}
+			if errors.Is(err, a.ErrVersionConflict) {
+				return apperr.New(apperr.TypeAborted, "application_version_conflict", "resource version changed", err)
+			}
+			if errors.Is(err, a.ErrActiveApplicationExists) {
+				return apperr.Conflict("application_already_active", "an active resource already exists", err)
+			}
+			return apperr.Unavailable("application_storage_failed", "hiring storage operation failed", err)
+		}
+		{
+			message, eventErr := s.eventFactory.Create(
+				a.EventTypeStageChanged,
+				a.AggregateTypeJobApplication,
+				app.ID,
+				&app.Version,
+				a.StageChangedPayload{
+					ApplicationID: app.ID,
+					FromStage:     from,
+					ToStage:       app.CurrentStage,
+					ChangedBy:     actorID,
+					ChangedAt:     now,
+					Reason:        "assessment result",
+				},
+				now,
+			)
+			if eventErr != nil {
+				return apperr.Internal(
+					"application_event_failed",
+					"could not prepare hiring event",
+					fmt.Errorf("create event: %w", eventErr),
+				)
+			}
+			if err := s.outboxRepo.Save(txCtx, message); err != nil {
+				return apperr.Unavailable("application_storage_failed", "hiring storage operation failed", fmt.Errorf("save event: %w", err))
+			}
 		}
 		return nil
 	})
+	if resultErr != nil {
+		var applicationError *apperr.Error
+		if !errors.As(resultErr, &applicationError) {
+			return apperr.Unavailable("application_transaction_failed", "could not save hiring changes", resultErr)
+		}
+		return resultErr
+	}
+	return nil
 }

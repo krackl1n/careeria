@@ -6,79 +6,112 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	applicationdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	accessdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-type WithdrawInput struct {
-	ApplicationID uuid.UUID
-	Reason        string
-	ActorID       uuid.UUID
-}
-
-func (s *Service) WithdrawApplication(ctx context.Context, input WithdrawInput) error {
-	if input.ApplicationID == uuid.Nil {
-		return apperr.InvalidArgument("empty_application_id", "application ID is required", nil)
+func (s *Service) WithdrawApplication(ctx context.Context, id, actorID uuid.UUID, expected int64, reason string) (resultErr error) {
+	if id == uuid.Nil {
+		return apperr.InvalidArgument("application_invalid_input", "invalid hiring data", a.ErrEmptyID)
 	}
-	if input.ActorID == uuid.Nil {
-		return apperr.InvalidArgument("empty_actor_id", "actor ID is required", nil)
+	if actorID == uuid.Nil {
+		return apperr.InvalidArgument("application_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
 	}
-
-	app, err := s.appRepo.GetByID(ctx, input.ApplicationID)
-	if err != nil {
-		if errors.Is(err, applicationdomain.ErrNotFound) {
-			return apperr.NotFound("application_not_found", "application not found", err)
+	if err := s.authorizer.CanWithdrawApplication(ctx, actorID, id); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return apperr.Forbidden("application_forbidden", "actor cannot perform this action", err)
 		}
-		return fmt.Errorf("load application: %w", err)
+		return apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
 	}
-
-	if app.CandidateID != input.ActorID {
-		if err := s.authPort.CanManageApplication(ctx, input.ActorID, input.ApplicationID); err != nil {
-			return apperr.Forbidden("not_authorized", "actor is not authorized to withdraw application", nil)
+	resultErr = s.txManager.Do(ctx, func(txCtx context.Context) error {
+		app, err := s.appRepo.Lock(txCtx, id)
+		if err != nil {
+			if errors.Is(err, a.ErrNotFound) {
+				return apperr.NotFound("application_not_found", "application was not found", fmt.Errorf("lock application: %w", err))
+			}
+			if errors.Is(err, a.ErrVersionConflict) {
+				return apperr.New(
+					apperr.TypeAborted,
+					"application_version_conflict",
+					"resource version changed",
+					fmt.Errorf("lock application: %w", err),
+				)
+			}
+			if errors.Is(err, a.ErrActiveApplicationExists) {
+				return apperr.Conflict(
+					"application_already_active",
+					"an active resource already exists",
+					fmt.Errorf("lock application: %w", err),
+				)
+			}
+			return apperr.Unavailable(
+				"application_storage_failed",
+				"hiring storage operation failed",
+				fmt.Errorf("lock application: %w", err),
+			)
 		}
-	}
-
-	fromStage := app.CurrentStage
-	now := s.clock.Now().UTC()
-
-	if err := app.Withdraw(input.ActorID, input.Reason, now); err != nil {
-		if errors.Is(err, applicationdomain.ErrTerminalStage) {
-			return apperr.Conflict("terminal_stage", err.Error(), err)
+		if err := app.ExpectVersion(expected); err != nil {
+			return apperr.New(apperr.TypeAborted, "application_version_conflict", "resource version changed", err)
 		}
-		if errors.Is(err, applicationdomain.ErrInvalidStageTransition) {
-			return apperr.Conflict("invalid_stage_transition", err.Error(), err)
+		from := app.CurrentStage
+		now := s.clock.Now().UTC()
+		if err := app.Withdraw(actorID, reason, now); err != nil {
+			return apperr.Conflict("application_invalid_state", "operation is not allowed in the current state", err)
 		}
-		return err
-	}
-
-	payload := applicationdomain.ApplicationWithdrawnPayload{
-		ApplicationID: app.ID,
-		FromStage:     fromStage,
-		WithdrawnBy:   input.ActorID,
-		WithdrawnAt:   now,
-		Reason:        input.Reason,
-	}
-
-	version := app.Version
-	eventMsg, err := s.eventFactory.Create(
-		applicationdomain.EventTypeApplicationWithdrawn,
-		applicationdomain.AggregateTypeJobApplication,
-		app.ID,
-		&version,
-		payload,
-		now,
-	)
-	if err != nil {
-		return fmt.Errorf("create withdrawn event: %w", err)
-	}
-
-	return s.txManager.Do(ctx, func(txCtx context.Context) error {
-		if err := s.appRepo.Update(txCtx, app); err != nil {
-			return fmt.Errorf("update application: %w", err)
+		if err := s.appRepo.Update(txCtx, app, expected); err != nil {
+			if errors.Is(err, a.ErrNotFound) {
+				return apperr.NotFound("application_not_found", "application was not found", fmt.Errorf("update application: %w", err))
+			}
+			if errors.Is(err, a.ErrVersionConflict) {
+				return apperr.New(
+					apperr.TypeAborted,
+					"application_version_conflict",
+					"resource version changed",
+					fmt.Errorf("update application: %w", err),
+				)
+			}
+			if errors.Is(err, a.ErrActiveApplicationExists) {
+				return apperr.Conflict(
+					"application_already_active",
+					"an active resource already exists",
+					fmt.Errorf("update application: %w", err),
+				)
+			}
+			return apperr.Unavailable(
+				"application_storage_failed",
+				"hiring storage operation failed",
+				fmt.Errorf("update application: %w", err),
+			)
 		}
-		if err := s.outboxRepo.Save(txCtx, eventMsg); err != nil {
-			return fmt.Errorf("save outbox event: %w", err)
+		{
+			message, eventErr := s.eventFactory.Create(
+				a.EventTypeApplicationWithdrawn,
+				a.AggregateTypeJobApplication,
+				app.ID,
+				&app.Version,
+				a.ApplicationWithdrawnPayload{ApplicationID: app.ID, FromStage: from, WithdrawnBy: actorID, WithdrawnAt: now, Reason: reason},
+				now,
+			)
+			if eventErr != nil {
+				return apperr.Internal(
+					"application_event_failed",
+					"could not prepare hiring event",
+					fmt.Errorf("create event: %w", eventErr),
+				)
+			}
+			if err := s.outboxRepo.Save(txCtx, message); err != nil {
+				return apperr.Unavailable("application_storage_failed", "hiring storage operation failed", fmt.Errorf("save event: %w", err))
+			}
 		}
 		return nil
 	})
+	if resultErr != nil {
+		var applicationError *apperr.Error
+		if !errors.As(resultErr, &applicationError) {
+			return apperr.Unavailable("application_transaction_failed", "could not save hiring changes", resultErr)
+		}
+		return resultErr
+	}
+	return nil
 }
