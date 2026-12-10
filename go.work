@@ -28,6 +28,7 @@ use (
 	./packages/go/txmanager
 	./services/api-gateway
 	./services/candidate
+	./services/company
 	./services/hiring
 	./services/identity
 	./services/vacancy

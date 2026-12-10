@@ -2,6 +2,7 @@ package application
 
 import (
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,6 +26,9 @@ func New(
 	actorID uuid.UUID,
 	now time.Time,
 ) (*JobApplication, error) {
+	if now.IsZero() {
+		return nil, ErrInvalidTime
+	}
 	if id == uuid.Nil {
 		return nil, ErrEmptyID
 	}
@@ -71,6 +75,9 @@ func (a *JobApplication) ChangeStage(
 	reason string,
 	now time.Time,
 ) error {
+	if err := a.checkTime(now); err != nil {
+		return err
+	}
 	if actorID == uuid.Nil {
 		return ErrEmptyActorID
 	}
@@ -79,8 +86,7 @@ func (a *JobApplication) ChangeStage(
 		return fmt.Errorf("%w: cannot transition from %s to %s", ErrInvalidStageTransition, a.CurrentStage, targetStage)
 	}
 
-	a.addTransition(targetStage, actorID, reason, now)
-	return nil
+	return a.addTransition(targetStage, actorID, reason, now)
 }
 
 func (a *JobApplication) MarkInterview(actorID uuid.UUID, comment string, now time.Time) error {
@@ -125,14 +131,29 @@ func (a *JobApplication) addTransition(
 	by uuid.UUID,
 	reason string,
 	now time.Time,
-) {
+) error {
 	transition, err := NewStageTransition(a.CurrentStage, to, by, reason, now)
 	if err != nil {
-		return
+		return err
 	}
 
 	a.History = append(a.History, transition)
 	a.CurrentStage = to
 	a.Version++
 	a.UpdatedAt = now
+	return nil
+}
+
+func (a *JobApplication) ExpectVersion(expected int64) error {
+	if expected < 1 || a.Version != expected {
+		return fmt.Errorf("%w: expected %d, actual %d", ErrVersionConflict, expected, a.Version)
+	}
+	return nil
+}
+
+func (a *JobApplication) checkTime(now time.Time) error {
+	if now.IsZero() || now.Before(a.UpdatedAt) || a.Version < 1 || a.Version == math.MaxInt64 {
+		return ErrInvalidTime
+	}
+	return nil
 }

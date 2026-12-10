@@ -2,6 +2,7 @@ package offer
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -32,6 +33,9 @@ func Create(
 	expiresAt time.Time,
 	now time.Time,
 ) (*JobOffer, error) {
+	if now.IsZero() {
+		return nil, ErrInvalidTime
+	}
 	if id == uuid.Nil {
 		return nil, ErrEmptyID
 	}
@@ -71,14 +75,15 @@ func (o *JobOffer) IsExpired(now time.Time) bool {
 }
 
 func (o *JobOffer) Send(now time.Time) error {
+	if err := o.checkTime(now); err != nil {
+		return err
+	}
+
 	if o.Status != StatusDraft {
 		return fmt.Errorf("%w: cannot send offer in status %s", ErrInvalidStatus, o.Status)
 	}
 
 	if o.IsExpired(now) {
-		o.Status = StatusExpired
-		o.Version++
-		o.UpdatedAt = now
 		return ErrOfferExpired
 	}
 
@@ -89,14 +94,15 @@ func (o *JobOffer) Send(now time.Time) error {
 }
 
 func (o *JobOffer) Accept(now time.Time) error {
+	if err := o.checkTime(now); err != nil {
+		return err
+	}
+
 	if o.Status != StatusSent {
 		return fmt.Errorf("%w: cannot accept offer in status %s", ErrInvalidStatus, o.Status)
 	}
 
 	if o.IsExpired(now) {
-		o.Status = StatusExpired
-		o.Version++
-		o.UpdatedAt = now
 		return ErrOfferExpired
 	}
 
@@ -107,6 +113,10 @@ func (o *JobOffer) Accept(now time.Time) error {
 }
 
 func (o *JobOffer) Decline(reason string, now time.Time) error {
+	if err := o.checkTime(now); err != nil {
+		return err
+	}
+
 	if o.Status != StatusSent {
 		return fmt.Errorf("%w: cannot decline offer in status %s", ErrInvalidStatus, o.Status)
 	}
@@ -118,6 +128,10 @@ func (o *JobOffer) Decline(reason string, now time.Time) error {
 }
 
 func (o *JobOffer) Revoke(reason string, now time.Time) error {
+	if err := o.checkTime(now); err != nil {
+		return err
+	}
+
 	if o.Status != StatusDraft && o.Status != StatusSent {
 		return fmt.Errorf("%w: cannot revoke offer in status %s", ErrInvalidStatus, o.Status)
 	}
@@ -129,6 +143,14 @@ func (o *JobOffer) Revoke(reason string, now time.Time) error {
 }
 
 func (o *JobOffer) Expire(now time.Time) error {
+	if err := o.checkTime(now); err != nil {
+		return err
+	}
+
+	if o.Status == StatusExpired {
+		return nil
+	}
+
 	if o.Status != StatusSent {
 		return fmt.Errorf("%w: cannot expire offer in status %s", ErrInvalidStatus, o.Status)
 	}
@@ -140,5 +162,19 @@ func (o *JobOffer) Expire(now time.Time) error {
 	o.Status = StatusExpired
 	o.Version++
 	o.UpdatedAt = now
+	return nil
+}
+
+func (a *JobOffer) ExpectVersion(expected int64) error {
+	if expected < 1 || a.Version != expected {
+		return fmt.Errorf("%w: expected %d, actual %d", ErrVersionConflict, expected, a.Version)
+	}
+	return nil
+}
+
+func (a *JobOffer) checkTime(now time.Time) error {
+	if now.IsZero() || now.Before(a.UpdatedAt) || a.Version < 1 || a.Version == math.MaxInt64 {
+		return ErrInvalidTime
+	}
 	return nil
 }

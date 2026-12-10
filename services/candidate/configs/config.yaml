@@ -1,0 +1,86 @@
+logger:
+  level: info
+  format: json
+  add_source: false
+  service: candidate
+  env: production
+  version: dev
+
+grpc_server:
+  addr: :50055
+  enable_health: false
+  enable_reflection: false
+  connection_timeout: 5s
+  max_recv_msg_size: 4194304
+  max_send_msg_size: 4194304
+
+shutdown:
+  timeout: 15s
+
+migration_timeout: 1m
+
+postgres:
+  connection:
+    port: 5432
+    database: candidate
+    ssl_mode: disable
+  max_conns: 10
+  min_conns: 1
+  max_conn_lifetime: 1h
+  max_conn_idle_time: 30m
+  health_check_period: 1m
+
+metrics:
+  enabled: true
+  addr: :9095
+  namespace: careeria_candidate
+  read_header_timeout: 5s
+
+authorization:
+  timeout: 5s
+
+authorization_client:
+  insecure: true
+  tls:
+    enabled: false
+    ca_file: ""
+    client_cert_file: ""
+    client_key_file: ""
+    server_name: ""
+  user_agent: careeria-candidate
+  max_recv_message_size: 4194304
+  max_send_message_size: 4194304
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false
+
+file_client:
+  insecure: true
+  tls:
+    enabled: false
+    ca_file: ""
+    client_cert_file: ""
+    client_key_file: ""
+    server_name: ""
+  user_agent: careeria-candidate
+  max_recv_message_size: 4194304
+  max_send_message_size: 4194304
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false
+
+cleanup:
+  batch_size: 20
+  lease: 1m
+
+cleanup_retry:
+  initial_delay: 1s
+  max_delay: 1024s

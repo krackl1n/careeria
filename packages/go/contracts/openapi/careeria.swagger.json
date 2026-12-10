@@ -3,6 +3,85 @@
     "application/json"
   ],
   "definitions": {
+    "ApplicationServiceChangeStageBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        },
+        "stage": {
+          "enum": [
+            "PIPELINE_STAGE_APPLIED",
+            "PIPELINE_STAGE_SCREENING",
+            "PIPELINE_STAGE_TECH_ASSESSMENT",
+            "PIPELINE_STAGE_INTERVIEW",
+            "PIPELINE_STAGE_OFFER_PENDING",
+            "PIPELINE_STAGE_OFFER_ACCEPTED",
+            "PIPELINE_STAGE_HIRED",
+            "PIPELINE_STAGE_REJECTED",
+            "PIPELINE_STAGE_WITHDRAWN"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "stage"
+      ],
+      "type": "object"
+    },
+    "ApplicationServiceRejectApplicationBody": {
+      "properties": {
+        "code": {
+          "enum": [
+            "REJECT_CODE_NOT_QUALIFIED",
+            "REJECT_CODE_ASSESSMENT_FAILED",
+            "REJECT_CODE_CULTURE_MISMATCH",
+            "REJECT_CODE_CANDIDATE_WITHDREW",
+            "REJECT_CODE_VACANCY_CLOSED",
+            "REJECT_CODE_OVERQUALIFIED",
+            "REJECT_CODE_OTHER"
+          ],
+          "type": "string"
+        },
+        "comment": {
+          "type": "string"
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "code"
+      ],
+      "type": "object"
+    },
+    "ApplicationServiceWithdrawApplicationBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
     "CandidateProfileServiceAddEducationBody": {
       "properties": {
         "createRequestId": {
@@ -271,6 +350,560 @@
         "expectedVersion",
         "updateMask",
         "details"
+      ],
+      "type": "object"
+    },
+    "CompanyServiceBlockCompanyBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "CompanyServiceDecideVerificationBody": {
+      "properties": {
+        "decision": {
+          "enum": [
+            "VERIFICATION_DECISION_APPROVE",
+            "VERIFICATION_DECISION_REJECT"
+          ],
+          "type": "string"
+        },
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "expectedVersion",
+        "decision"
+      ],
+      "type": "object"
+    },
+    "CompanyServiceSubmitVerificationBody": {
+      "properties": {
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "createRequestId"
+      ],
+      "type": "object"
+    },
+    "CompanyServiceUnblockCompanyBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "CompanyServiceUpdateCompanyBody": {
+      "properties": {
+        "details": {
+          "$ref": "#/definitions/v1CompanyDetailsInput"
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "details"
+      ],
+      "type": "object"
+    },
+    "InterviewServiceCancelInterviewBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "InterviewServiceCompleteInterviewBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "InterviewServiceScheduleInterviewBody": {
+      "properties": {
+        "format": {
+          "enum": [
+            "MEETING_FORMAT_ONLINE_LIVEKIT",
+            "MEETING_FORMAT_ONSITE",
+            "MEETING_FORMAT_EXTERNAL_LINK"
+          ],
+          "type": "string"
+        },
+        "interviewType": {
+          "enum": [
+            "INTERVIEW_TYPE_SCREENING",
+            "INTERVIEW_TYPE_TECHNICAL",
+            "INTERVIEW_TYPE_SYSTEM_DESIGN",
+            "INTERVIEW_TYPE_BEHAVIORAL",
+            "INTERVIEW_TYPE_BAR_RAISER",
+            "INTERVIEW_TYPE_EXECUTIVE"
+          ],
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/definitions/v1InterviewParticipantInput",
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "scheduledEndAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "scheduledStartAt": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "interviewType",
+        "format",
+        "scheduledStartAt",
+        "scheduledEndAt",
+        "participants"
+      ],
+      "type": "object"
+    },
+    "InterviewServiceSubmitFeedbackBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "notes": {
+          "type": "string"
+        },
+        "score": {
+          "format": "int32",
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "score"
+      ],
+      "type": "object"
+    },
+    "MembershipServiceAcceptInvitationBody": {
+      "properties": {
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "MembershipServiceChangeRoleBody": {
+      "properties": {
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "role": {
+          "enum": [
+            "MEMBER_ROLE_ADMIN",
+            "MEMBER_ROLE_RECRUITER",
+            "MEMBER_ROLE_HIRING_MANAGER"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "expectedVersion",
+        "role"
+      ],
+      "type": "object"
+    },
+    "MembershipServiceGrantOwnershipBody": {
+      "properties": {
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "MembershipServiceInviteMemberBody": {
+      "properties": {
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "inviteeIdentityId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "proposedRole": {
+          "enum": [
+            "MEMBER_ROLE_ADMIN",
+            "MEMBER_ROLE_RECRUITER",
+            "MEMBER_ROLE_HIRING_MANAGER"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "createRequestId",
+        "inviteeIdentityId",
+        "proposedRole",
+        "expiresAt"
+      ],
+      "type": "object"
+    },
+    "MembershipServiceLeaveCompanyBody": {
+      "properties": {
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedMemberVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "expectedMemberVersion"
+      ],
+      "type": "object"
+    },
+    "MembershipServiceRemoveMemberBody": {
+      "properties": {
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "MembershipServiceRestoreMemberBody": {
+      "properties": {
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "MembershipServiceRevokeInvitationBody": {
+      "properties": {
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "MembershipServiceSuspendMemberBody": {
+      "properties": {
+        "expectedCompanyVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedCompanyVersion",
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "OfferServiceAcceptOfferBody": {
+      "properties": {
+        "expectedApplicationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "expectedApplicationVersion"
+      ],
+      "type": "object"
+    },
+    "OfferServiceCreateOfferBody": {
+      "properties": {
+        "compensation": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        "expectedApplicationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "grade": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedApplicationVersion",
+        "compensation",
+        "currency",
+        "grade",
+        "expiresAt"
+      ],
+      "type": "object"
+    },
+    "OfferServiceDeclineOfferBody": {
+      "properties": {
+        "expectedApplicationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "expectedApplicationVersion"
+      ],
+      "type": "object"
+    },
+    "OfferServiceRevokeOfferBody": {
+      "properties": {
+        "expectedApplicationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "expectedApplicationVersion"
+      ],
+      "type": "object"
+    },
+    "OfferServiceSendOfferBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion"
       ],
       "type": "object"
     },
@@ -646,6 +1279,17 @@
       ],
       "type": "string"
     },
+    "companyV1VerificationState": {
+      "default": "VERIFICATION_STATE_UNSPECIFIED",
+      "enum": [
+        "VERIFICATION_STATE_UNSPECIFIED",
+        "VERIFICATION_STATE_UNVERIFIED",
+        "VERIFICATION_STATE_PENDING",
+        "VERIFICATION_STATE_VERIFIED",
+        "VERIFICATION_STATE_REJECTED"
+      ],
+      "type": "string"
+    },
     "protobufAny": {
       "additionalProperties": {},
       "properties": {
@@ -729,6 +1373,24 @@
       ],
       "type": "object"
     },
+    "v1AcceptInvitationResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "invitation": {
+          "$ref": "#/definitions/v1Invitation"
+        },
+        "member": {
+          "$ref": "#/definitions/v1Member"
+        }
+      },
+      "type": "object"
+    },
+    "v1AcceptOfferResponse": {
+      "type": "object"
+    },
     "v1ActivateResumeVersionResponse": {
       "properties": {
         "profileVersion": {
@@ -763,6 +1425,60 @@
         "profileVersion": {
           "description": "Версия профиля после выполнения операции.",
           "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1Application": {
+      "properties": {
+        "candidateId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "currentStage": {
+          "$ref": "#/definitions/v1PipelineStage"
+        },
+        "id": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "vacancyId": {
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ApplyVacancyRequest": {
+      "properties": {
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "vacancyId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "vacancyId",
+        "candidateId"
+      ],
+      "type": "object"
+    },
+    "v1ApplyVacancyResponse": {
+      "properties": {
+        "applicationId": {
           "type": "string"
         }
       },
@@ -1036,6 +1752,17 @@
           "$ref": "#/definitions/v1UploadInstructions"
         }
       },
+      "type": "object"
+    },
+    "v1BlockCompanyResponse": {
+      "properties": {
+        "company": {
+          "$ref": "#/definitions/v1Company"
+        }
+      },
+      "type": "object"
+    },
+    "v1CancelInterviewResponse": {
       "type": "object"
     },
     "v1CancelResumeUploadResponse": {
@@ -1380,6 +2107,21 @@
       },
       "type": "object"
     },
+    "v1ChangeRoleResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "member": {
+          "$ref": "#/definitions/v1Member"
+        }
+      },
+      "type": "object"
+    },
+    "v1ChangeStageResponse": {
+      "type": "object"
+    },
     "v1ChangeVisibilityResponse": {
       "properties": {
         "profile": {
@@ -1433,6 +2175,110 @@
         "version"
       ],
       "type": "object"
+    },
+    "v1Company": {
+      "properties": {
+        "block": {
+          "$ref": "#/definitions/v1CompanyBlock"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1CompanyDetails"
+        },
+        "id": {
+          "type": "string"
+        },
+        "latestVerificationRequestId": {
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/definitions/v1CompanyLifecycle"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "verificationState": {
+          "$ref": "#/definitions/companyV1VerificationState"
+        },
+        "verifiedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CompanyBlock": {
+      "properties": {
+        "blockedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "blockedBy": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CompanyDetails": {
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "registration": {
+          "$ref": "#/definitions/v1RegistrationDetails"
+        },
+        "websiteUrl": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CompanyDetailsInput": {
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "type": "string"
+        },
+        "registration": {
+          "$ref": "#/definitions/v1RegistrationInput"
+        },
+        "websiteUrl": {
+          "format": "uri",
+          "pattern": "^https?://",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "v1CompanyLifecycle": {
+      "default": "COMPANY_LIFECYCLE_UNSPECIFIED",
+      "enum": [
+        "COMPANY_LIFECYCLE_UNSPECIFIED",
+        "COMPANY_LIFECYCLE_ACTIVE",
+        "COMPANY_LIFECYCLE_BLOCKED"
+      ],
+      "type": "string"
     },
     "v1CompanyVacancy": {
       "description": "Представление вакансии для компании, включая статус, версию и историю публикации.",
@@ -1599,6 +2445,9 @@
       ],
       "type": "string"
     },
+    "v1CompleteInterviewResponse": {
+      "type": "object"
+    },
     "v1CompleteResumeUploadResponse": {
       "properties": {
         "profileVersion": {
@@ -1668,6 +2517,33 @@
       ],
       "type": "object"
     },
+    "v1CreateCompanyRequest": {
+      "properties": {
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "details": {
+          "$ref": "#/definitions/v1CompanyDetailsInput"
+        }
+      },
+      "required": [
+        "createRequestId",
+        "details"
+      ],
+      "type": "object"
+    },
+    "v1CreateCompanyResponse": {
+      "properties": {
+        "company": {
+          "$ref": "#/definitions/v1Company"
+        },
+        "owner": {
+          "$ref": "#/definitions/v1Member"
+        }
+      },
+      "type": "object"
+    },
     "v1CreateDraftVacancyResponse": {
       "properties": {
         "createdAt": {
@@ -1697,6 +2573,14 @@
       ],
       "type": "object"
     },
+    "v1CreateOfferResponse": {
+      "properties": {
+        "offerId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1CreateProfileRequest": {
       "properties": {
         "createRequestId": {
@@ -1720,6 +2604,21 @@
           "$ref": "#/definitions/v1CandidateProfile"
         }
       },
+      "type": "object"
+    },
+    "v1DecideVerificationResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "verificationRequest": {
+          "$ref": "#/definitions/v1VerificationRequest"
+        }
+      },
+      "type": "object"
+    },
+    "v1DeclineOfferResponse": {
       "type": "object"
     },
     "v1DeleteResumeResponse": {
@@ -2107,6 +3006,14 @@
       ],
       "type": "object"
     },
+    "v1GetApplicationResponse": {
+      "properties": {
+        "application": {
+          "$ref": "#/definitions/v1Application"
+        }
+      },
+      "type": "object"
+    },
     "v1GetAuthenticationContextResponse": {
       "properties": {
         "context": {
@@ -2140,6 +3047,14 @@
       },
       "type": "object"
     },
+    "v1GetCompanyResponse": {
+      "properties": {
+        "company": {
+          "$ref": "#/definitions/v1Company"
+        }
+      },
+      "type": "object"
+    },
     "v1GetIdentitySessionResponse": {
       "properties": {
         "session": {
@@ -2149,6 +3064,26 @@
       "required": [
         "session"
       ],
+      "type": "object"
+    },
+    "v1GetInterviewResponse": {
+      "properties": {
+        "interview": {
+          "$ref": "#/definitions/v1Interview"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetInvitationResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "invitation": {
+          "$ref": "#/definitions/v1Invitation"
+        }
+      },
       "type": "object"
     },
     "v1GetJSONWebKeySetResponse": {
@@ -2165,10 +3100,40 @@
       },
       "type": "object"
     },
+    "v1GetMeetingAccessResponse": {
+      "properties": {
+        "instructions": {
+          "type": "string"
+        },
+        "joinUrl": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1GetMyProfileResponse": {
       "properties": {
         "profile": {
           "$ref": "#/definitions/v1MyProfile"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetOfferByApplicationResponse": {
+      "properties": {
+        "offer": {
+          "$ref": "#/definitions/v1Offer"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetOfferResponse": {
+      "properties": {
+        "offer": {
+          "$ref": "#/definitions/v1Offer"
         }
       },
       "type": "object"
@@ -2328,6 +3293,21 @@
       ],
       "type": "object"
     },
+    "v1GetPipelineHistoryResponse": {
+      "properties": {
+        "application": {
+          "$ref": "#/definitions/v1Application"
+        },
+        "transitions": {
+          "items": {
+            "$ref": "#/definitions/v1StageTransition",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "v1GetResumeDownloadURLResponse": {
       "properties": {
         "expiresAt": {
@@ -2417,6 +3397,18 @@
       ],
       "type": "object"
     },
+    "v1GetVerificationRequestResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "verificationRequest": {
+          "$ref": "#/definitions/v1VerificationRequest"
+        }
+      },
+      "type": "object"
+    },
     "v1GrantAuthorizationConsentRequest": {
       "properties": {
         "authorizationTransactionId": {
@@ -2453,6 +3445,18 @@
       "required": [
         "context"
       ],
+      "type": "object"
+    },
+    "v1GrantOwnershipResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "member": {
+          "$ref": "#/definitions/v1Member"
+        }
+      },
       "type": "object"
     },
     "v1IdentityAssuranceLevel": {
@@ -2649,6 +3653,207 @@
       ],
       "type": "object"
     },
+    "v1Interview": {
+      "properties": {
+        "applicationId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "feedback": {
+          "items": {
+            "$ref": "#/definitions/v1InterviewFeedback",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "format": {
+          "$ref": "#/definitions/v1MeetingFormat"
+        },
+        "id": {
+          "type": "string"
+        },
+        "interviewType": {
+          "$ref": "#/definitions/v1InterviewType"
+        },
+        "meetingRoomUrl": {
+          "type": "string"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/definitions/v1InterviewParticipant",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "scheduledEndAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "scheduledStartAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1InterviewStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1InterviewFeedback": {
+      "properties": {
+        "interviewerIdentityId": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "score": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "submittedAt": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1InterviewParticipant": {
+      "properties": {
+        "identityId": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/definitions/v1ParticipantRole"
+        }
+      },
+      "type": "object"
+    },
+    "v1InterviewParticipantInput": {
+      "properties": {
+        "identityId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "PARTICIPANT_ROLE_LEAD_INTERVIEWER",
+            "PARTICIPANT_ROLE_INTERVIEWER",
+            "PARTICIPANT_ROLE_HIRING_MANAGER",
+            "PARTICIPANT_ROLE_RECRUITER",
+            "PARTICIPANT_ROLE_BAR_RAISER",
+            "PARTICIPANT_ROLE_OBSERVER",
+            "PARTICIPANT_ROLE_CANDIDATE"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "identityId",
+        "role"
+      ],
+      "type": "object"
+    },
+    "v1InterviewStatus": {
+      "default": "INTERVIEW_STATUS_UNSPECIFIED",
+      "enum": [
+        "INTERVIEW_STATUS_UNSPECIFIED",
+        "INTERVIEW_STATUS_SCHEDULED",
+        "INTERVIEW_STATUS_COMPLETED",
+        "INTERVIEW_STATUS_CANCELLED"
+      ],
+      "type": "string"
+    },
+    "v1InterviewType": {
+      "default": "INTERVIEW_TYPE_UNSPECIFIED",
+      "enum": [
+        "INTERVIEW_TYPE_UNSPECIFIED",
+        "INTERVIEW_TYPE_SCREENING",
+        "INTERVIEW_TYPE_TECHNICAL",
+        "INTERVIEW_TYPE_SYSTEM_DESIGN",
+        "INTERVIEW_TYPE_BEHAVIORAL",
+        "INTERVIEW_TYPE_BAR_RAISER",
+        "INTERVIEW_TYPE_EXECUTIVE"
+      ],
+      "type": "string"
+    },
+    "v1Invitation": {
+      "properties": {
+        "acceptedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "companyId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "invitedBy": {
+          "type": "string"
+        },
+        "inviteeIdentityId": {
+          "type": "string"
+        },
+        "proposedRole": {
+          "$ref": "#/definitions/v1MemberRole"
+        },
+        "status": {
+          "$ref": "#/definitions/v1InvitationStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1InvitationStatus": {
+      "default": "INVITATION_STATUS_UNSPECIFIED",
+      "enum": [
+        "INVITATION_STATUS_UNSPECIFIED",
+        "INVITATION_STATUS_PENDING",
+        "INVITATION_STATUS_ACCEPTED",
+        "INVITATION_STATUS_REVOKED",
+        "INVITATION_STATUS_EXPIRED"
+      ],
+      "type": "string"
+    },
+    "v1InviteMemberResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "invitation": {
+          "$ref": "#/definitions/v1Invitation"
+        }
+      },
+      "type": "object"
+    },
     "v1JobSearchStatus": {
       "default": "JOB_SEARCH_STATUS_UNSPECIFIED",
       "enum": [
@@ -2658,6 +3863,18 @@
         "JOB_SEARCH_STATUS_OPEN_TO_OFFERS"
       ],
       "type": "string"
+    },
+    "v1LeaveCompanyResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "member": {
+          "$ref": "#/definitions/v1Member"
+        }
+      },
+      "type": "object"
     },
     "v1ListCompanyVacanciesResponse": {
       "properties": {
@@ -2691,6 +3908,56 @@
       },
       "type": "object"
     },
+    "v1ListInterviewsByApplicationResponse": {
+      "properties": {
+        "interviews": {
+          "items": {
+            "$ref": "#/definitions/v1Interview",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListInvitationsResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "invitations": {
+          "items": {
+            "$ref": "#/definitions/v1Invitation",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListMembersResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "members": {
+          "items": {
+            "$ref": "#/definitions/v1Member",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1ListResumeVersionsResponse": {
       "properties": {
         "nextPageToken": {
@@ -2716,6 +3983,25 @@
         "resumes": {
           "items": {
             "$ref": "#/definitions/v1Resume",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListVerificationRequestsResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "nextPageToken": {
+          "type": "string"
+        },
+        "verificationRequests": {
+          "items": {
+            "$ref": "#/definitions/v1VerificationRequest",
             "type": "object"
           },
           "type": "array"
@@ -2767,6 +4053,69 @@
         "availableMethods"
       ],
       "type": "object"
+    },
+    "v1MeetingFormat": {
+      "default": "MEETING_FORMAT_UNSPECIFIED",
+      "enum": [
+        "MEETING_FORMAT_UNSPECIFIED",
+        "MEETING_FORMAT_ONLINE_LIVEKIT",
+        "MEETING_FORMAT_ONSITE",
+        "MEETING_FORMAT_EXTERNAL_LINK"
+      ],
+      "type": "string"
+    },
+    "v1Member": {
+      "properties": {
+        "companyId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "identityId": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/definitions/v1MemberRole"
+        },
+        "status": {
+          "$ref": "#/definitions/v1MemberStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1MemberRole": {
+      "default": "MEMBER_ROLE_UNSPECIFIED",
+      "enum": [
+        "MEMBER_ROLE_UNSPECIFIED",
+        "MEMBER_ROLE_OWNER",
+        "MEMBER_ROLE_ADMIN",
+        "MEMBER_ROLE_RECRUITER",
+        "MEMBER_ROLE_HIRING_MANAGER"
+      ],
+      "type": "string"
+    },
+    "v1MemberStatus": {
+      "default": "MEMBER_STATUS_UNSPECIFIED",
+      "enum": [
+        "MEMBER_STATUS_UNSPECIFIED",
+        "MEMBER_STATUS_ACTIVE",
+        "MEMBER_STATUS_SUSPENDED",
+        "MEMBER_STATUS_REMOVED"
+      ],
+      "type": "string"
     },
     "v1MyProfile": {
       "description": "Полное представление собственного профиля кандидата.",
@@ -2849,6 +4198,73 @@
       ],
       "type": "object"
     },
+    "v1Offer": {
+      "properties": {
+        "applicationId": {
+          "type": "string"
+        },
+        "compensation": {
+          "format": "int64",
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "grade": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1OfferStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1OfferStatus": {
+      "default": "OFFER_STATUS_UNSPECIFIED",
+      "enum": [
+        "OFFER_STATUS_UNSPECIFIED",
+        "OFFER_STATUS_DRAFT",
+        "OFFER_STATUS_SENT",
+        "OFFER_STATUS_ACCEPTED",
+        "OFFER_STATUS_DECLINED",
+        "OFFER_STATUS_EXPIRED",
+        "OFFER_STATUS_REVOKED"
+      ],
+      "type": "string"
+    },
+    "v1ParticipantRole": {
+      "default": "PARTICIPANT_ROLE_UNSPECIFIED",
+      "enum": [
+        "PARTICIPANT_ROLE_UNSPECIFIED",
+        "PARTICIPANT_ROLE_LEAD_INTERVIEWER",
+        "PARTICIPANT_ROLE_INTERVIEWER",
+        "PARTICIPANT_ROLE_HIRING_MANAGER",
+        "PARTICIPANT_ROLE_RECRUITER",
+        "PARTICIPANT_ROLE_BAR_RAISER",
+        "PARTICIPANT_ROLE_OBSERVER",
+        "PARTICIPANT_ROLE_CANDIDATE"
+      ],
+      "type": "string"
+    },
     "v1PasswordChangeStep": {
       "type": "object"
     },
@@ -2869,6 +4285,22 @@
         "challengeExpiresAt"
       ],
       "type": "object"
+    },
+    "v1PipelineStage": {
+      "default": "PIPELINE_STAGE_UNSPECIFIED",
+      "enum": [
+        "PIPELINE_STAGE_UNSPECIFIED",
+        "PIPELINE_STAGE_APPLIED",
+        "PIPELINE_STAGE_SCREENING",
+        "PIPELINE_STAGE_TECH_ASSESSMENT",
+        "PIPELINE_STAGE_INTERVIEW",
+        "PIPELINE_STAGE_OFFER_PENDING",
+        "PIPELINE_STAGE_OFFER_ACCEPTED",
+        "PIPELINE_STAGE_HIRED",
+        "PIPELINE_STAGE_REJECTED",
+        "PIPELINE_STAGE_WITHDRAWN"
+      ],
+      "type": "string"
     },
     "v1ProfileDetails": {
       "description": "Отображаемые сведения профиля кандидата.",
@@ -3114,6 +4546,35 @@
       ],
       "type": "object"
     },
+    "v1RegistrationDetails": {
+      "properties": {
+        "country": {
+          "type": "string"
+        },
+        "legalName": {
+          "type": "string"
+        },
+        "number": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1RegistrationInput": {
+      "properties": {
+        "country": {
+          "pattern": "^([A-Z]{2})?$",
+          "type": "string"
+        },
+        "legalName": {
+          "type": "string"
+        },
+        "number": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1RegistrationProfile": {
       "properties": {
         "familyName": {
@@ -3138,6 +4599,23 @@
       ],
       "type": "object"
     },
+    "v1RejectApplicationResponse": {
+      "type": "object"
+    },
+    "v1RejectCode": {
+      "default": "REJECT_CODE_UNSPECIFIED",
+      "enum": [
+        "REJECT_CODE_UNSPECIFIED",
+        "REJECT_CODE_NOT_QUALIFIED",
+        "REJECT_CODE_ASSESSMENT_FAILED",
+        "REJECT_CODE_CULTURE_MISMATCH",
+        "REJECT_CODE_CANDIDATE_WITHDREW",
+        "REJECT_CODE_VACANCY_CLOSED",
+        "REJECT_CODE_OVERQUALIFIED",
+        "REJECT_CODE_OTHER"
+      ],
+      "type": "string"
+    },
     "v1RemoveEducationResponse": {
       "properties": {
         "profileVersion": {
@@ -3158,6 +4636,18 @@
       },
       "type": "object"
     },
+    "v1RemoveMemberResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "member": {
+          "$ref": "#/definitions/v1Member"
+        }
+      },
+      "type": "object"
+    },
     "v1RenameResumeResponse": {
       "properties": {
         "profileVersion": {
@@ -3167,6 +4657,18 @@
         },
         "resume": {
           "$ref": "#/definitions/v1Resume"
+        }
+      },
+      "type": "object"
+    },
+    "v1RestoreMemberResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "member": {
+          "$ref": "#/definitions/v1Member"
         }
       },
       "type": "object"
@@ -3329,6 +4831,21 @@
       ],
       "type": "string"
     },
+    "v1RevokeInvitationResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "invitation": {
+          "$ref": "#/definitions/v1Invitation"
+        }
+      },
+      "type": "object"
+    },
+    "v1RevokeOfferResponse": {
+      "type": "object"
+    },
     "v1RevokeTokenRequest": {
       "description": "Отзыв access token или refresh token.",
       "properties": {
@@ -3357,6 +4874,17 @@
       "type": "object"
     },
     "v1RevokeTokenResponse": {
+      "type": "object"
+    },
+    "v1ScheduleInterviewResponse": {
+      "properties": {
+        "interviewId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1SendOfferResponse": {
       "type": "object"
     },
     "v1SeniorityLevel": {
@@ -3431,6 +4959,57 @@
       ],
       "type": "object"
     },
+    "v1StageTransition": {
+      "properties": {
+        "changedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string"
+        },
+        "fromStage": {
+          "$ref": "#/definitions/v1PipelineStage"
+        },
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "toStage": {
+          "$ref": "#/definitions/v1PipelineStage"
+        }
+      },
+      "type": "object"
+    },
+    "v1SubmitFeedbackResponse": {
+      "type": "object"
+    },
+    "v1SubmitVerificationResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "verificationRequest": {
+          "$ref": "#/definitions/v1VerificationRequest"
+        }
+      },
+      "type": "object"
+    },
+    "v1SuspendMemberResponse": {
+      "properties": {
+        "companyVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "member": {
+          "$ref": "#/definitions/v1Member"
+        }
+      },
+      "type": "object"
+    },
     "v1TaxBasis": {
       "default": "TAX_BASIS_UNSPECIFIED",
       "enum": [
@@ -3439,6 +5018,22 @@
         "TAX_BASIS_NET"
       ],
       "type": "string"
+    },
+    "v1UnblockCompanyResponse": {
+      "properties": {
+        "company": {
+          "$ref": "#/definitions/v1Company"
+        }
+      },
+      "type": "object"
+    },
+    "v1UpdateCompanyResponse": {
+      "properties": {
+        "company": {
+          "$ref": "#/definitions/v1Company"
+        }
+      },
+      "type": "object"
     },
     "v1UpdateEducationResponse": {
       "properties": {
@@ -3705,6 +5300,69 @@
       ],
       "type": "string"
     },
+    "v1VerificationDecision": {
+      "default": "VERIFICATION_DECISION_UNSPECIFIED",
+      "enum": [
+        "VERIFICATION_DECISION_UNSPECIFIED",
+        "VERIFICATION_DECISION_APPROVE",
+        "VERIFICATION_DECISION_REJECT"
+      ],
+      "type": "string"
+    },
+    "v1VerificationRequest": {
+      "properties": {
+        "companyId": {
+          "type": "string"
+        },
+        "decidedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "decidedBy": {
+          "type": "string"
+        },
+        "decisionReason": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ordinal": {
+          "format": "int64",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1VerificationRequestStatus"
+        },
+        "submittedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "submittedBy": {
+          "type": "string"
+        },
+        "submittedRegistration": {
+          "$ref": "#/definitions/v1RegistrationDetails"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1VerificationRequestStatus": {
+      "default": "VERIFICATION_REQUEST_STATUS_UNSPECIFIED",
+      "enum": [
+        "VERIFICATION_REQUEST_STATUS_UNSPECIFIED",
+        "VERIFICATION_REQUEST_STATUS_PENDING",
+        "VERIFICATION_REQUEST_STATUS_APPROVED",
+        "VERIFICATION_REQUEST_STATUS_REJECTED",
+        "VERIFICATION_REQUEST_STATUS_CANCELLED",
+        "VERIFICATION_REQUEST_STATUS_SUPERSEDED"
+      ],
+      "type": "string"
+    },
     "v1VerifiedFileMetadata": {
       "description": "Проверенные метаданные готового файла резюме.",
       "properties": {
@@ -3778,6 +5436,9 @@
       "required": [
         "context"
       ],
+      "type": "object"
+    },
+    "v1WithdrawApplicationResponse": {
       "type": "object"
     },
     "v1WorkExperience": {
@@ -5210,6 +6871,730 @@
         ]
       }
     },
+    "/api/v1/companies": {
+      "post": {
+        "description": "Создаёт ACTIVE-компанию и первое ACTIVE OWNER-членство атомарно; повтор create_request_id с теми же данными возвращает ранее созданную компанию.",
+        "operationId": "CompanyCreateCompany",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateCompanyRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateCompanyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать компанию",
+        "tags": [
+          "Company Management"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}": {
+      "get": {
+        "description": "Возвращает разрешённое представление компании и состояние верификации по последней заявке.",
+        "operationId": "CompanyGetCompany",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetCompanyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить компанию",
+        "tags": [
+          "Company Management"
+        ]
+      },
+      "put": {
+        "description": "Полностью заменяет сведения компании; изменение проверяемых реквизитов отменяет PENDING-заявку или переводит APPROVED в SUPERSEDED в той же транзакции.",
+        "operationId": "CompanyUpdateCompany",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CompanyServiceUpdateCompanyBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateCompanyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить сведения о компании",
+        "tags": [
+          "Company Management"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/block": {
+      "post": {
+        "description": "Уполномоченный платформенный оператор блокирует компанию с причиной; членства и верификация не удаляются.",
+        "operationId": "CompanyBlockCompany",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CompanyServiceBlockCompanyBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BlockCompanyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Заблокировать компанию",
+        "tags": [
+          "Company Management"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/invitations": {
+      "get": {
+        "description": "Уполномоченный представитель получает страницу приглашений с указанными состояниями в порядке created_at и id.",
+        "operationId": "CompanyListInvitations",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "collectionFormat": "multi",
+            "in": "query",
+            "items": {
+              "enum": [
+                "INVITATION_STATUS_PENDING",
+                "INVITATION_STATUS_ACCEPTED",
+                "INVITATION_STATUS_REVOKED",
+                "INVITATION_STATUS_EXPIRED"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "name": "statuses",
+            "required": true,
+            "type": "array",
+            "uniqueItems": true
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 1,
+            "name": "pageSize",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListInvitationsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить приглашения компании",
+        "tags": [
+          "Company Membership"
+        ]
+      },
+      "post": {
+        "description": "Создаёт приглашение существующей identity на указанную роль и срок; OWNER назначается отдельной командой, уведомление доставляется асинхронно.",
+        "operationId": "CompanyInviteMember",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MembershipServiceInviteMemberBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1InviteMemberResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Пригласить участника",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/invitations/{invitationId}": {
+      "get": {
+        "description": "Возвращает конкретное приглашение его получателю или уполномоченному представителю и текущую версию компании для последующей команды.",
+        "operationId": "CompanyGetInvitation",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "invitationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetInvitationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить приглашение",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/invitations/{invitationId}/accept": {
+      "post": {
+        "description": "Получатель принимает действующее приглашение и создаёт членство или реактивирует REMOVED; повтор принятия не восстанавливает впоследствии удалённого участника.",
+        "operationId": "CompanyAcceptInvitation",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "invitationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MembershipServiceAcceptInvitationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AcceptInvitationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Принять приглашение",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/invitations/{invitationId}/revoke": {
+      "post": {
+        "description": "Отзывает PENDING-приглашение с проверкой версии; уже принятое приглашение не удаляет членство.",
+        "operationId": "CompanyRevokeInvitation",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "invitationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MembershipServiceRevokeInvitationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RevokeInvitationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отозвать приглашение",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/members": {
+      "get": {
+        "description": "Возвращает страницу участников с указанными состояниями в порядке created_at и id; контакты Identity не раскрываются.",
+        "operationId": "CompanyListMembers",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "collectionFormat": "multi",
+            "in": "query",
+            "items": {
+              "enum": [
+                "MEMBER_STATUS_ACTIVE",
+                "MEMBER_STATUS_SUSPENDED",
+                "MEMBER_STATUS_REMOVED"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "name": "statuses",
+            "required": true,
+            "type": "array",
+            "uniqueItems": true
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 1,
+            "name": "pageSize",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListMembersResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить участников компании",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/members/me/leave": {
+      "post": {
+        "description": "Инициатор из доверенного контекста прекращает собственное членство; выход последнего ACTIVE OWNER запрещён.",
+        "operationId": "CompanyLeaveCompany",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MembershipServiceLeaveCompanyBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1LeaveCompanyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Покинуть компанию",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/members/{memberId}/ownership": {
+      "post": {
+        "description": "По отдельному полномочию назначает OWNER уже активному участнику; операция не выполняется через приглашение.",
+        "operationId": "CompanyGrantOwnership",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MembershipServiceGrantOwnershipBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GrantOwnershipResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Назначить владельца",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/members/{memberId}/remove": {
+      "post": {
+        "description": "Переводит членство в REMOVED и сохраняет историю; последний ACTIVE OWNER защищён от исключения.",
+        "operationId": "CompanyRemoveMember",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MembershipServiceRemoveMemberBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RemoveMemberResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Исключить участника",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/members/{memberId}/restore": {
+      "post": {
+        "description": "Возвращает SUSPENDED в ACTIVE с прежней ролью; REMOVED восстанавливается только новым приглашением.",
+        "operationId": "CompanyRestoreMember",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MembershipServiceRestoreMemberBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RestoreMemberResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Восстановить приостановленное членство",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/members/{memberId}/role": {
+      "put": {
+        "description": "Меняет роль ACTIVE-участника; понижение последнего ACTIVE OWNER запрещено, назначение OWNER требует GrantOwnership.",
+        "operationId": "CompanyChangeRole",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MembershipServiceChangeRoleBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ChangeRoleResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить роль участника",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/members/{memberId}/suspend": {
+      "post": {
+        "description": "Переводит ACTIVE-членство в SUSPENDED, сохраняя роль; последнего ACTIVE OWNER приостановить нельзя.",
+        "operationId": "CompanySuspendMember",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MembershipServiceSuspendMemberBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SuspendMemberResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Приостановить членство",
+        "tags": [
+          "Company Membership"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/unblock": {
+      "post": {
+        "description": "Уполномоченный платформенный оператор возвращает компанию в ACTIVE без автоматического изменения верификации.",
+        "operationId": "CompanyUnblockCompany",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CompanyServiceUnblockCompanyBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UnblockCompanyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Разблокировать компанию",
+        "tags": [
+          "Company Management"
+        ]
+      }
+    },
     "/api/v1/companies/{companyId}/vacancies": {
       "get": {
         "description": "Возвращает страницу вакансий компании. PUBLIC показывает опубликованные вакансии по времени публикации; COMPANY требует Bearer-токен и право просмотра и сортируется по времени создания.",
@@ -5311,6 +7696,883 @@
         "summary": "Создать черновик вакансии",
         "tags": [
           "Vacancies"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/verification-requests": {
+      "get": {
+        "description": "Возвращает страницу доступных заявок с указанными состояниями по убыванию ordinal; page_token связан с компанией и фильтрами.",
+        "operationId": "CompanyListVerificationRequests",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "collectionFormat": "multi",
+            "in": "query",
+            "items": {
+              "enum": [
+                "VERIFICATION_REQUEST_STATUS_PENDING",
+                "VERIFICATION_REQUEST_STATUS_APPROVED",
+                "VERIFICATION_REQUEST_STATUS_REJECTED",
+                "VERIFICATION_REQUEST_STATUS_CANCELLED",
+                "VERIFICATION_REQUEST_STATUS_SUPERSEDED"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "name": "statuses",
+            "required": true,
+            "type": "array",
+            "uniqueItems": true
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 1,
+            "name": "pageSize",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListVerificationRequestsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить историю проверок",
+        "tags": [
+          "Company Management"
+        ]
+      },
+      "post": {
+        "description": "Создаёт заявку со снимком юридического названия, страны и регистрационного номера из актуальной компании; параллельная PENDING-заявка не допускается.",
+        "operationId": "CompanySubmitVerification",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CompanyServiceSubmitVerificationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SubmitVerificationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Подать компанию на проверку",
+        "tags": [
+          "Company Management"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/verification-requests/{verificationRequestId}": {
+      "get": {
+        "description": "Возвращает снимок реквизитов и решение по конкретной доступной заявке; право проверяющего проверяется отдельно от корпоративной роли.",
+        "operationId": "CompanyGetVerificationRequest",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "verificationRequestId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetVerificationRequestResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить заявку на проверку",
+        "tags": [
+          "Company Management"
+        ]
+      }
+    },
+    "/api/v1/companies/{companyId}/verification-requests/{verificationRequestId}/decision": {
+      "post": {
+        "description": "Уполномоченный платформенный проверяющий подтверждает или отклоняет актуальную PENDING-заявку; устаревшие реквизиты не подтверждаются.",
+        "operationId": "CompanyDecideVerification",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "verificationRequestId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CompanyServiceDecideVerificationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DecideVerificationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Принять решение о верификации",
+        "tags": [
+          "Company Management"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications": {
+      "post": {
+        "description": "Создаёт активный отклик кандидата на вакансию.",
+        "operationId": "HiringApplyVacancy",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1ApplyVacancyRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ApplyVacancyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать отклик",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}": {
+      "get": {
+        "description": "Возвращает текущее состояние доступного отклика.",
+        "operationId": "HiringGetApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить отклик",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/history": {
+      "get": {
+        "description": "Возвращает этапы отклика в порядке переходов.",
+        "operationId": "HiringGetPipelineHistory",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetPipelineHistoryResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить историю этапов",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/interviews": {
+      "get": {
+        "description": "Возвращает интервью доступного отклика.",
+        "operationId": "HiringListInterviewsByApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListInterviewsByApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить интервью отклика",
+        "tags": [
+          "Hiring Interview"
+        ]
+      },
+      "post": {
+        "description": "Планирует интервью и его участников в допустимом этапе отклика.",
+        "operationId": "HiringScheduleInterview",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/InterviewServiceScheduleInterviewBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ScheduleInterviewResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Назначить интервью",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/offer": {
+      "get": {
+        "description": "Возвращает последнее предложение по доступному отклику.",
+        "operationId": "HiringGetOfferByApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetOfferByApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить последний оффер отклика",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/offers": {
+      "post": {
+        "description": "Создаёт черновик оффера и переводит отклик в этап подготовки оффера.",
+        "operationId": "HiringCreateOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OfferServiceCreateOfferBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать оффер",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/reject": {
+      "post": {
+        "description": "Фиксирует отказ и причину в истории отклика.",
+        "operationId": "HiringRejectApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApplicationServiceRejectApplicationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RejectApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отклонить отклик",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/stage": {
+      "patch": {
+        "description": "Выполняет допустимый переход с проверкой ожидаемой версии.",
+        "operationId": "HiringChangeStage",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApplicationServiceChangeStageBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ChangeStageResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить этап отклика",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/withdraw": {
+      "post": {
+        "description": "Кандидат отзывает свой отклик.",
+        "operationId": "HiringWithdrawApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApplicationServiceWithdrawApplicationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WithdrawApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отозвать отклик",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/interviews/{interviewId}": {
+      "get": {
+        "description": "Возвращает интервью и feedback после проверки права управления.",
+        "operationId": "HiringGetInterview",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "interviewId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetInterviewResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить сведения об интервью",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/interviews/{interviewId}/access": {
+      "get": {
+        "description": "Выдаёт назначенному участнику параметры входа в запланированную встречу.",
+        "operationId": "HiringGetMeetingAccess",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "interviewId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetMeetingAccessResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить доступ к встрече",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/interviews/{interviewId}/cancel": {
+      "post": {
+        "description": "Отменяет интервью и освобождает комнату встречи.",
+        "operationId": "HiringCancelInterview",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "interviewId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/InterviewServiceCancelInterviewBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CancelInterviewResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отменить интервью",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/interviews/{interviewId}/complete": {
+      "post": {
+        "description": "Завершает запланированное интервью с проверкой версии.",
+        "operationId": "HiringCompleteInterview",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "interviewId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/InterviewServiceCompleteInterviewBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CompleteInterviewResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Завершить интервью",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/interviews/{interviewId}/feedback": {
+      "post": {
+        "description": "Назначенный участник с правом оценки оставляет feedback.",
+        "operationId": "HiringSubmitFeedback",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "interviewId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/InterviewServiceSubmitFeedbackBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SubmitFeedbackResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Оставить оценку интервью",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/offers/{offerId}": {
+      "get": {
+        "description": "Возвращает доступное предложение.",
+        "operationId": "HiringGetOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить оффер",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/offers/{offerId}/accept": {
+      "post": {
+        "description": "Атомарно фиксирует принятие непросроченного оффера и этап отклика.",
+        "operationId": "HiringAcceptOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OfferServiceAcceptOfferBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AcceptOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Принять оффер",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/offers/{offerId}/decline": {
+      "post": {
+        "description": "Отклоняет предложение и возвращает отклик к интервью.",
+        "operationId": "HiringDeclineOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OfferServiceDeclineOfferBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeclineOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отклонить оффер",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/offers/{offerId}/revoke": {
+      "post": {
+        "description": "Отзывает предложение и возвращает отклик к интервью.",
+        "operationId": "HiringRevokeOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OfferServiceRevokeOfferBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RevokeOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отозвать оффер",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/offers/{offerId}/send": {
+      "post": {
+        "description": "Проверяет интервью, feedback, состояние и срок предложения.",
+        "operationId": "HiringSendOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OfferServiceSendOfferBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SendOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отправить оффер",
+        "tags": [
+          "Hiring Offer"
         ]
       }
     },

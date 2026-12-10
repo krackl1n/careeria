@@ -15,8 +15,9 @@ import (
 )
 
 type Config struct {
-	CleanupRetry cleanupretry.Config
-	Cleanup      struct {
+	MigrationTimeout time.Duration
+	CleanupRetry     cleanupretry.Config
+	Cleanup          struct {
 		BatchSize int
 		Lease     time.Duration
 	}
@@ -31,6 +32,9 @@ type Config struct {
 }
 
 func (c Config) Validate() error {
+	if c.MigrationTimeout <= 0 {
+		return fmt.Errorf("migration timeout must be positive")
+	}
 	for _, check := range []struct {
 		name     string
 		validate func() error
