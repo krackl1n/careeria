@@ -115,10 +115,10 @@ up: ## Start the local stack in the foreground.
 up-d: ## Start the local stack in the background.
 	$(COMPOSE) up --build --detach
 
-up-server: ## Start the server stack in the foreground (only Web apps are public).
+up-server: ## Start the server stack without published service or database ports.
 	$(COMPOSE_SERVER) up --build
 
-up-server-d: ## Start the server stack in the background (only Web apps are public).
+up-server-d: ## Start the server stack in the background without published ports.
 	$(COMPOSE_SERVER) up --build --detach
 
 server-openfga-bootstrap: ## Create or reuse the server OpenFGA store, publish the current model, and update .env IDs.
@@ -282,14 +282,14 @@ run-gateway: ## Run API Gateway from source.
 run-identity: ## Run Identity from source.
 	$(GO) -C services/identity run ./cmd/service
 
-run-candidate: ## Run Candidate infrastructure from source.
-	$(GO) -C services/candidate run ./cmd/service
+run-candidate: ## Run Candidate using the local Compose configuration.
+	$(COMPOSE) up --build candidate
 
-run-vacancy: ## Run Vacancy from source.
-	$(GO) -C services/vacancy run ./cmd/service
+run-vacancy: ## Run Vacancy using the local Compose configuration.
+	$(COMPOSE) up --build vacancy
 
-run-hiring: ## Run Hiring infrastructure from source.
-	$(GO) -C services/hiring run ./cmd/service
+run-hiring: ## Run Hiring using the local Compose configuration.
+	$(COMPOSE) up --build hiring
 
 migrate-new: install-goose ## Create a Goose SQL migration; SERVICE and NAME are required.
 	@case "$(SERVICE)" in \
@@ -310,15 +310,22 @@ migrate-new: install-goose ## Create a Goose SQL migration; SERVICE and NAME are
 
 migrate-up: ## Apply migrations through the service Goose runner; SERVICE is required.
 	$(call require_migration_service)
-	$(GO) -C services/$(SERVICE) run ./cmd/migrate up
+	$(call run_migration,up)
 	
 migrate-status: ## Show migration status through the service Goose runner; SERVICE is required.
 	$(call require_migration_service)
-	$(GO) -C services/$(SERVICE) run ./cmd/migrate status
+	$(call run_migration,status)
 
 migrate-version: ## Show the current migration version; SERVICE is required.
 	$(call require_migration_service)
-	$(GO) -C services/$(SERVICE) run ./cmd/migrate version
+	$(call run_migration,version)
+
+define run_migration
+	@case "$(SERVICE)" in \
+		hiring|candidate|vacancy) $(COMPOSE) run --rm --build $(SERVICE)-migrate $(1) ;; \
+		*) $(GO) -C services/$(SERVICE) run ./cmd/migrate $(1) ;; \
+	esac
+endef
 
 define require_migration_service
 	@case "$(SERVICE)" in \

@@ -3,8 +3,8 @@ package config
 import (
 	"fmt"
 	"strings"
+	"time"
 
-	sharedconfig "github.com/krackl1n/careeria/config"
 	grpcserver "github.com/krackl1n/careeria/grpc/server"
 	sharedlogger "github.com/krackl1n/careeria/logger"
 	sharedmetrics "github.com/krackl1n/careeria/metrics"
@@ -15,17 +15,21 @@ import (
 )
 
 type Config struct {
-	Logger     sharedlogger.Config
-	Metrics    sharedmetrics.Config
-	Tracing    sharedtracing.Config
-	Postgres   postgres.Config
-	GRPCServer grpcserver.Config
-	Shutdown   sharedshutdown.Config
-	Topic      string
-	Outbox     sharedoutbox.Config
+	MigrationTimeout time.Duration
+	Logger           sharedlogger.Config
+	Metrics          sharedmetrics.Config
+	Tracing          sharedtracing.Config
+	Postgres         postgres.Config
+	GRPCServer       grpcserver.Config
+	Shutdown         sharedshutdown.Config
+	Topic            string
+	Outbox           sharedoutbox.Config
 }
 
 func (c Config) Validate() error {
+	if c.MigrationTimeout <= 0 {
+		return fmt.Errorf("migration timeout must be positive")
+	}
 	if err := c.Logger.Validate(); err != nil {
 		return fmt.Errorf("validate logger config: %w", err)
 	}
@@ -52,12 +56,4 @@ func (c Config) Validate() error {
 	}
 
 	return nil
-}
-
-func Load() (Config, error) {
-	var cfg Config
-	if err := sharedconfig.LoadEnv("HIRING", &cfg); err != nil {
-		return Config{}, fmt.Errorf("load hiring config: %w", err)
-	}
-	return cfg, nil
 }

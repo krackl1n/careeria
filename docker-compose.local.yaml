@@ -1,0 +1,75 @@
+name: careeria-local
+
+services:
+  postgres:
+    extends:
+      file: docker-compose.server.yaml
+      service: postgres
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PUBLISHED_PORT:-5432}:${POSTGRES_PORT:-5432}"
+
+  hiring-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: hiring-migrate
+    environment:
+      HIRING_LOGGER_ENV: ${HIRING_LOGGER_ENV:-local}
+      HIRING_TRACING_ENVIRONMENT: ${HIRING_TRACING_ENVIRONMENT:-local}
+
+  hiring:
+    extends:
+      file: docker-compose.server.yaml
+      service: hiring
+    environment:
+      HIRING_LOGGER_ENV: ${HIRING_LOGGER_ENV:-local}
+      HIRING_TRACING_ENVIRONMENT: ${HIRING_TRACING_ENVIRONMENT:-local}
+      HIRING_GRPC_SERVER_ENABLE_REFLECTION: ${HIRING_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${HIRING_GRPC_PUBLISHED_PORT:-50053}:50053"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${HIRING_METRICS_PUBLISHED_PORT:-9093}:9093"
+
+  vacancy-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: vacancy-migrate
+    environment:
+      VACANCY_LOGGER_ENV: ${VACANCY_LOGGER_ENV:-local}
+
+  vacancy:
+    extends:
+      file: docker-compose.server.yaml
+      service: vacancy
+    environment:
+      VACANCY_LOGGER_ENV: ${VACANCY_LOGGER_ENV:-local}
+      VACANCY_GRPC_SERVER_ENABLE_REFLECTION: ${VACANCY_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${VACANCY_GRPC_PUBLISHED_PORT:-50054}:50054"
+
+  candidate-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: candidate-migrate
+    environment:
+      CANDIDATE_LOGGER_ENV: ${CANDIDATE_LOGGER_ENV:-local}
+
+  candidate:
+    extends:
+      file: docker-compose.server.yaml
+      service: candidate
+    environment:
+      CANDIDATE_LOGGER_ENV: ${CANDIDATE_LOGGER_ENV:-local}
+      CANDIDATE_GRPC_SERVER_ENABLE_REFLECTION: ${CANDIDATE_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${CANDIDATE_GRPC_PUBLISHED_PORT:-50055}:50055"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${CANDIDATE_METRICS_PUBLISHED_PORT:-9095}:9095"
+
+configs:
+  hiring_config:
+    file: ./services/hiring/configs/config.yaml
+  vacancy_config:
+    file: ./services/vacancy/configs/config.yaml
+  candidate_config:
+    file: ./services/candidate/configs/config.yaml
+
+volumes:
+  postgres_data:
