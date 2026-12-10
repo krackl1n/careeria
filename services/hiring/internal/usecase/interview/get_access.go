@@ -3,81 +3,69 @@ package interview
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	interviewdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
-	"github.com/krackl1n/careeria/services/hiring/internal/usecase/interview/room"
+	accessdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	i "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-type GetMeetingAccessInput struct {
-	InterviewID uuid.UUID
-	ActorID     uuid.UUID
-}
-
-type MeetingAccessOutput struct {
-	InterviewID  uuid.UUID
-	Format       interviewdomain.MeetingFormat
-	JoinURL      string
-	Token        string
-	Instructions string
-}
-
-func (s *Service) GetMeetingAccess(ctx context.Context, input GetMeetingAccessInput) (*MeetingAccessOutput, error) {
-	if input.InterviewID == uuid.Nil {
-		return nil, apperr.InvalidArgument("empty_interview_id", "interview ID is required", nil)
+func (s *Service) GetMeetingAccess(ctx context.Context, id, actorID uuid.UUID) (result *i.MeetingAccess, resultErr error) {
+	if id == uuid.Nil {
+		return nil, apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", i.ErrEmptyID)
 	}
-	if input.ActorID == uuid.Nil {
-		return nil, apperr.InvalidArgument("empty_actor_id", "actor ID is required", nil)
+	if actorID == uuid.Nil {
+		return nil, apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
 	}
-
-	it, err := s.interviewRepo.GetByID(ctx, input.InterviewID)
+	if err := s.authorizer.CanAccessInterview(ctx, actorID, id); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return nil, apperr.Forbidden("interview_forbidden", "actor cannot perform this action", err)
+		}
+		return nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
+	}
+	it, err := s.interviewRepo.GetByID(ctx, id)
 	if err != nil {
-		if errors.Is(err, interviewdomain.ErrNotFound) {
-			return nil, apperr.NotFound("interview_not_found", "interview not found", err)
+		if errors.Is(err, i.ErrNotFound) {
+			return nil, apperr.NotFound("interview_not_found", "interview was not found", err)
 		}
-		return nil, fmt.Errorf("load interview: %w", err)
-	}
-
-	if it.Status != interviewdomain.StatusScheduled {
-		return nil, apperr.Conflict("invalid_status", "interview is not in scheduled status", nil)
-	}
-
-	userRole := interviewdomain.RoleCandidate
-	for _, p := range it.Participants {
-		if p.UserID == input.ActorID {
-			userRole = p.Role
-			break
+		if errors.Is(err, i.ErrVersionConflict) {
+			return nil, apperr.New(apperr.TypeAborted, "interview_version_conflict", "resource version changed", err)
 		}
+		return nil, apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
 	}
-
-	if s.roomStrategy == nil {
-		return &MeetingAccessOutput{
-			InterviewID: it.ID,
-			Format:      it.Format,
-			JoinURL:     it.MeetingRoomURL,
-		}, nil
-	}
-
-	res, err := s.roomStrategy.GenerateAccess(ctx, it.Format, room.AccessRequest{
-		InterviewID: it.ID,
-		UserID:      input.ActorID,
-		UserRole:    userRole,
-		MeetingURL:  it.MeetingRoomURL,
-	})
+	role, err := it.RoleFor(actorID)
 	if err != nil {
-		if errors.Is(err, room.ErrUnsupportedFormat) {
-			return nil, apperr.Conflict("unsupported_format", err.Error(), err)
+		if errors.Is(err, i.ErrNotParticipant) || errors.Is(err, i.ErrParticipantCannotEvaluate) {
+			return nil, apperr.Forbidden("interview_forbidden", "actor cannot perform this interview action", err)
 		}
-		return nil, fmt.Errorf("generate access: %w", err)
+		return nil, apperr.Conflict("interview_invalid_state", "operation is not allowed in the current interview state", err)
 	}
-
-	return &MeetingAccessOutput{
-		InterviewID:  it.ID,
-		Format:       it.Format,
-		JoinURL:      res.JoinURL,
-		Token:        res.Token,
-		Instructions: res.Instructions,
-	}, nil
+	access, err := s.roomStrategy.Access(ctx, it.Format, id, actorID, role, it.MeetingRoomURL)
+	if err != nil {
+		return nil, apperr.Unavailable("meeting_access_failed", "meeting access is unavailable", err)
+	}
+	current, err := s.interviewRepo.GetByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, i.ErrNotFound) {
+			return nil, apperr.NotFound("interview_not_found", "interview was not found", err)
+		}
+		if errors.Is(err, i.ErrVersionConflict) {
+			return nil, apperr.New(apperr.TypeAborted, "interview_version_conflict", "resource version changed", err)
+		}
+		return nil, apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
+	}
+	if _, err := current.RoleFor(actorID); err != nil {
+		if errors.Is(err, i.ErrNotParticipant) || errors.Is(err, i.ErrParticipantCannotEvaluate) {
+			return nil, apperr.Forbidden("interview_forbidden", "actor cannot perform this interview action", err)
+		}
+		return nil, apperr.Conflict("interview_invalid_state", "operation is not allowed in the current interview state", err)
+	}
+	if err := s.authorizer.CanAccessInterview(ctx, actorID, id); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return nil, apperr.Forbidden("interview_forbidden", "actor cannot perform this action", err)
+		}
+		return nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
+	}
+	return &access, nil
 }

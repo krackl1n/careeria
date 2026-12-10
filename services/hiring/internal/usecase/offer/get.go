@@ -3,45 +3,62 @@ package offer
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	offerdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/offer"
+	accessdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	d "github.com/krackl1n/careeria/services/hiring/internal/domain/offer"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-func (s *Service) GetOffer(ctx context.Context, offerID, actorID uuid.UUID) (*offerdomain.JobOffer, error) {
-	if offerID == uuid.Nil {
-		return nil, apperr.InvalidArgument("empty_offer_id", "offer ID is required", nil)
+func (s *Service) GetOffer(ctx context.Context, id, actor uuid.UUID) (result *d.JobOffer, resultErr error) {
+	if id == uuid.Nil {
+		return nil, apperr.InvalidArgument("offer_invalid_input", "invalid hiring data", d.ErrEmptyID)
 	}
-
-	of, err := s.offerRepo.GetByID(ctx, offerID)
+	if actor == uuid.Nil {
+		return nil, apperr.InvalidArgument("offer_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
+	}
+	of, err := s.offerRepo.GetByID(ctx, id)
 	if err != nil {
-		if errors.Is(err, offerdomain.ErrNotFound) {
-			return nil, apperr.NotFound("offer_not_found", "job offer not found", err)
+		if errors.Is(err, d.ErrNotFound) {
+			return nil, apperr.NotFound("offer_not_found", "offer was not found", err)
 		}
-		return nil, fmt.Errorf("load offer: %w", err)
-	}
-
-	if err := s.authPort.CanManageOffer(ctx, actorID, of.ApplicationID); err != nil {
-		if errResp := s.authPort.CanRespondToOffer(ctx, actorID, of.ApplicationID); errResp != nil {
-			return nil, apperr.Forbidden("not_authorized", "actor is not authorized to view offer", nil)
+		if errors.Is(err, d.ErrVersionConflict) {
+			return nil, apperr.New(apperr.TypeAborted, "offer_version_conflict", "resource version changed", err)
 		}
+		if errors.Is(err, d.ErrActiveOfferExists) {
+			return nil, apperr.Conflict("offer_already_active", "an active resource already exists", err)
+		}
+		return nil, apperr.Unavailable("offer_storage_failed", "hiring storage operation failed", err)
 	}
-
+	if err := s.authorizer.CanViewOffer(ctx, actor, of.ApplicationID); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return nil, apperr.Forbidden("offer_forbidden", "actor cannot perform this action", err)
+		}
+		return nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
+	}
 	return of, nil
 }
 
-func (s *Service) GetOfferByApplication(ctx context.Context, appID, actorID uuid.UUID) (*offerdomain.JobOffer, error) {
-	if appID == uuid.Nil {
-		return nil, apperr.InvalidArgument("empty_application_id", "application ID is required", nil)
+func (s *Service) GetOfferByApplication(ctx context.Context, id, actor uuid.UUID) (result *d.JobOffer, resultErr error) {
+	if id == uuid.Nil {
+		return nil, apperr.InvalidArgument("offer_invalid_input", "invalid hiring data", d.ErrEmptyApplicationID)
 	}
-
-	if err := s.authPort.CanManageOffer(ctx, actorID, appID); err != nil {
-		if errResp := s.authPort.CanRespondToOffer(ctx, actorID, appID); errResp != nil {
-			return nil, apperr.Forbidden("not_authorized", "actor is not authorized to view offer", nil)
+	if actor == uuid.Nil {
+		return nil, apperr.InvalidArgument("offer_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
+	}
+	if err := s.authorizer.CanViewOffer(ctx, actor, id); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return nil, apperr.Forbidden("offer_forbidden", "actor cannot perform this action", err)
 		}
+		return nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
 	}
-
-	return s.offerRepo.GetByApplicationID(ctx, appID)
+	value, err := s.offerRepo.GetByApplicationID(ctx, id)
+	if err != nil {
+		if errors.Is(err, d.ErrNotFound) {
+			return nil, apperr.NotFound("offer_not_found", "offer was not found", err)
+		}
+		return nil, apperr.Unavailable("offer_storage_failed", "hiring storage operation failed", err)
+	}
+	return value, nil
 }

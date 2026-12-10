@@ -6,227 +6,494 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	applicationdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
-	eventdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/event"
-	offerdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/offer"
-	"github.com/stretchr/testify/require"
+	access "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	i "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
+	o "github.com/krackl1n/careeria/services/hiring/internal/domain/offer"
+	policy "github.com/krackl1n/careeria/services/hiring/internal/domain/policy"
+	events "github.com/krackl1n/careeria/services/hiring/internal/integrations/events"
+	f "github.com/krackl1n/careeria/services/hiring/internal/testutil"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-type mockOfferRepo struct {
-	offers map[uuid.UUID]*offerdomain.JobOffer
-}
-
-func newMockOfferRepo() *mockOfferRepo {
-	return &mockOfferRepo{offers: make(map[uuid.UUID]*offerdomain.JobOffer)}
-}
-
-func (m *mockOfferRepo) Create(_ context.Context, of *offerdomain.JobOffer) error {
-	m.offers[of.ID] = of
-	return nil
-}
-
-func (m *mockOfferRepo) Update(_ context.Context, of *offerdomain.JobOffer) error {
-	m.offers[of.ID] = of
-	return nil
-}
-
-func (m *mockOfferRepo) GetByID(_ context.Context, id uuid.UUID) (*offerdomain.JobOffer, error) {
-	of, ok := m.offers[id]
-	if !ok {
-		return nil, offerdomain.ErrNotFound
+func fixture(t *testing.T) (*Service, *f.Store, *f.Authorization, *f.Clock, *a.JobApplication, *o.JobOffer, uuid.UUID) {
+	t.Helper()
+	store := f.NewStore()
+	auth := &f.Authorization{}
+	clock := &f.Clock{Time: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	actor := uuid.New()
+	app, err := a.New(uuid.New(), uuid.New(), uuid.New(), actor, clock.Time)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return of, nil
-}
-
-func (m *mockOfferRepo) GetByApplicationID(_ context.Context, appID uuid.UUID) (*offerdomain.JobOffer, error) {
-	for _, of := range m.offers {
-		if of.ApplicationID == appID {
-			return of, nil
-		}
+	if err := app.ChangeStage(a.StageScreening, actor, "", clock.Time); err != nil {
+		t.Fatal(err)
 	}
-	return nil, offerdomain.ErrNotFound
-}
-
-type mockAppRepo struct {
-	apps map[uuid.UUID]*applicationdomain.JobApplication
-}
-
-func newMockAppRepo() *mockAppRepo {
-	return &mockAppRepo{apps: make(map[uuid.UUID]*applicationdomain.JobApplication)}
-}
-
-func (m *mockAppRepo) GetByID(_ context.Context, id uuid.UUID) (*applicationdomain.JobApplication, error) {
-	app, ok := m.apps[id]
-	if !ok {
-		return nil, applicationdomain.ErrNotFound
+	if err := app.MarkInterview(actor, "", clock.Time); err != nil {
+		t.Fatal(err)
 	}
-	return app, nil
+	store.Apps[app.ID] = app
+	it, err := i.Schedule(
+		uuid.New(),
+		app.ID,
+		i.TypeTechnical,
+		i.FormatOnsite,
+		clock.Time,
+		clock.Time.Add(time.Hour),
+		[]i.Participant{{UserID: actor, Role: i.RoleInterviewer}},
+		"Office",
+		clock.Time,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fb, err := i.NewFeedback(actor, 4, "good", clock.Time)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := it.SubmitFeedback(fb, clock.Time); err != nil {
+		t.Fatal(err)
+	}
+	if err := it.Complete(clock.Time); err != nil {
+		t.Fatal(err)
+	}
+	store.Interviews[it.ID] = it
+	of, err := o.Create(uuid.New(), app.ID, 100, o.CurrencyRUB, "Senior", clock.Time.Add(48*time.Hour), clock.Time)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.Offers[of.ID] = of
+	ids := f.IDs{}
+	svc, constructorErr := NewService(
+		f.Offers{S: store},
+		f.Applications{S: store},
+		f.Outbox{S: store},
+		auth,
+		store,
+		events.NewFactory(ids),
+		clock,
+		ids,
+		f.Interviews{S: store},
+		policy.NewOfferEligibilityPolicy(),
+	)
+	if constructorErr != nil {
+		t.Fatal(constructorErr)
+	}
+	return svc, store, auth, clock, app, of, actor
 }
 
-func (m *mockAppRepo) Update(_ context.Context, app *applicationdomain.JobApplication) error {
-	m.apps[app.ID] = app
-	return nil
+func TestCreateOffer(t *testing.T) {
+	for _, tc := range []struct {
+		name                                       string
+		noEvidence, foreignEvidence, stale, outbox bool
+		secondEvent                                bool
+		want                                       apperr.Type
+	}{
+		{name: "second event rollback", secondEvent: true, want: apperr.TypeUnavailable},
+		{name: "success"},
+		{name: "no feedback evidence", noEvidence: true, want: apperr.TypeConflict},
+		{name: "foreign evidence", foreignEvidence: true, want: apperr.TypeConflict},
+		{name: "stale application", stale: true, want: apperr.TypeAborted},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, clock, app, of, actor := fixture(t)
+			delete(store.Offers, of.ID)
+			if tc.noEvidence {
+				store.Interviews = map[uuid.UUID]*i.Interview{}
+			}
+			if tc.foreignEvidence {
+				for _, it := range store.Interviews {
+					it.ApplicationID = uuid.New()
+				}
+			}
+			expected := app.Version
+			if tc.stale {
+				expected++
+			}
+			store.FailOutbox = tc.outbox
+			if tc.secondEvent {
+				store.FailOutboxAt = 2
+			}
+			id, err := s.CreateOffer(
+				context.Background(),
+				app.ID,
+				actor,
+				expected,
+				100,
+				o.CurrencyRUB,
+				"Senior",
+				clock.Time.Add(48*time.Hour),
+			)
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Apps[app.ID].CurrentStage != a.StageInterview || len(store.Offers) != 0 || len(store.Messages) != 0 {
+					t.Fatal("failed create committed aggregate or event")
+				}
+				return
+			}
+			if err != nil || store.Offers[id] == nil || store.Apps[app.ID].CurrentStage != a.StageOfferPending || len(store.Messages) != 2 {
+				t.Fatalf("create failed: %v", err)
+			}
+		})
+	}
 }
 
-type mockOutboxRepo struct {
-	messages []eventdomain.Message
+func TestAcceptOfferConcurrent(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		expired    bool
+		wantStatus o.OfferStatus
+		wantStage  a.PipelineStage
+		wantEvents int
+	}{
+		{"same version accepted once", false, o.StatusAccepted, a.StageOfferAccepted, 2},
+		{"deadline cannot be bypassed", true, o.StatusExpired, a.StageOfferPending, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, clock, app, of, actor := fixture(t)
+			if err := app.MarkOfferPending(actor, clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			if err := of.Send(clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			if tc.expired {
+				clock.Time = of.ExpiresAt
+			}
+			start := make(chan struct{})
+			results := make(chan error, 2)
+			for worker := 0; worker < 2; worker++ {
+				go func(worker int) {
+					<-start
+					if tc.expired && worker == 1 {
+						results <- s.ExpireOffer(context.Background(), of.ID, of.Version)
+						return
+					}
+					results <- s.AcceptOffer(context.Background(), of.ID, actor, of.Version, app.Version)
+				}(worker)
+			}
+			close(start)
+			successes := 0
+			for worker := 0; worker < 2; worker++ {
+				err := <-results
+				if err == nil {
+					successes++
+				} else if !apperr.IsType(err, apperr.TypeAborted) && !apperr.IsType(err, apperr.TypeConflict) {
+					t.Fatalf("unexpected error: %v", err)
+				}
+			}
+			if successes != 1 || store.Offers[of.ID].Status != tc.wantStatus ||
+				store.Apps[app.ID].CurrentStage != tc.wantStage || len(store.Messages) != tc.wantEvents {
+				t.Fatalf("inconsistent concurrent decisions: successes=%d, offer=%s, stage=%s, events=%d",
+					successes, store.Offers[of.ID].Status, store.Apps[app.ID].CurrentStage, len(store.Messages))
+			}
+		})
+	}
 }
 
-func (m *mockOutboxRepo) Save(_ context.Context, msg eventdomain.Message) error {
-	m.messages = append(m.messages, msg)
-	return nil
+func TestSendOffer(t *testing.T) {
+	for _, tc := range []struct {
+		name                   string
+		stale, outbox, expired bool
+		noEvidence             bool
+		want                   apperr.Type
+	}{
+		{name: "success"}, {name: "missing interview evidence", noEvidence: true, want: apperr.TypeConflict},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+		{name: "deadline", expired: true, want: apperr.TypeConflict},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, clock, app, of, actor := fixture(t)
+			if err := app.MarkOfferPending(actor, clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			if tc.expired {
+				clock.Time = of.ExpiresAt
+			}
+			expected := of.Version
+			beforeOffer, beforeApp := of.Version, app.Version
+			if tc.stale {
+				expected++
+			}
+			store.FailOutbox = tc.outbox
+			if tc.noEvidence {
+				store.Interviews = map[uuid.UUID]*i.Interview{}
+			}
+			err := s.SendOffer(context.Background(), of.ID, actor, expected)
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Offers[of.ID].Version != beforeOffer || store.Apps[app.ID].Version != beforeApp || len(store.Messages) != 0 {
+					t.Fatal("failed command changed state or outbox")
+				}
+				return
+			}
+			if err != nil || store.Apps[app.ID].CurrentStage != a.StageOfferPending {
+				t.Fatalf("command failed: %v", err)
+			}
+			if len(store.Messages) != 1 {
+				t.Fatal("linked aggregate events lost")
+			}
+		})
+	}
 }
 
-type mockAuthPort struct{}
-
-func (m *mockAuthPort) CanManageOffer(_ context.Context, _, _ uuid.UUID) error {
-	return nil
+func TestAcceptOffer(t *testing.T) {
+	for _, tc := range []struct {
+		name                   string
+		stale, outbox, expired bool
+		secondEvent            bool
+		want                   apperr.Type
+	}{
+		{name: "second event rollback", secondEvent: true, want: apperr.TypeUnavailable},
+		{name: "success"},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+		{name: "deadline", expired: true, want: apperr.TypeConflict},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, clock, app, of, actor := fixture(t)
+			if err := app.MarkOfferPending(actor, clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			if err := of.Send(clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			if tc.expired {
+				clock.Time = of.ExpiresAt
+			}
+			expected := of.Version
+			beforeOffer, beforeApp := of.Version, app.Version
+			if tc.stale {
+				expected++
+			}
+			store.FailOutbox = tc.outbox
+			if tc.secondEvent {
+				store.FailOutboxAt = 2
+			}
+			err := s.AcceptOffer(context.Background(), of.ID, actor, expected, app.Version)
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Offers[of.ID].Version != beforeOffer || store.Apps[app.ID].Version != beforeApp || len(store.Messages) != 0 {
+					t.Fatal("failed command changed state or outbox")
+				}
+				return
+			}
+			if err != nil || store.Apps[app.ID].CurrentStage != a.StageOfferAccepted {
+				t.Fatalf("command failed: %v", err)
+			}
+			if len(store.Messages) != 2 {
+				t.Fatal("linked aggregate events lost")
+			}
+		})
+	}
 }
 
-func (m *mockAuthPort) CanRespondToOffer(_ context.Context, _, _ uuid.UUID) error {
-	return nil
+func TestDeclineOffer(t *testing.T) {
+	for _, tc := range []struct {
+		name                   string
+		stale, outbox, expired bool
+		secondEvent            bool
+		want                   apperr.Type
+	}{
+		{name: "second event rollback", secondEvent: true, want: apperr.TypeUnavailable},
+		{name: "success"},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, clock, app, of, actor := fixture(t)
+			if err := app.MarkOfferPending(actor, clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			if err := of.Send(clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			if tc.expired {
+				clock.Time = of.ExpiresAt
+			}
+			expected := of.Version
+			beforeOffer, beforeApp := of.Version, app.Version
+			if tc.stale {
+				expected++
+			}
+			store.FailOutbox = tc.outbox
+			if tc.secondEvent {
+				store.FailOutboxAt = 2
+			}
+			err := s.DeclineOffer(context.Background(), of.ID, actor, expected, app.Version, "reason")
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Offers[of.ID].Version != beforeOffer || store.Apps[app.ID].Version != beforeApp || len(store.Messages) != 0 {
+					t.Fatal("failed command changed state or outbox")
+				}
+				return
+			}
+			if err != nil || store.Apps[app.ID].CurrentStage != a.StageInterview {
+				t.Fatalf("command failed: %v", err)
+			}
+			if len(store.Messages) != 2 {
+				t.Fatal("linked aggregate events lost")
+			}
+		})
+	}
 }
 
-type mockTxManager struct{}
-
-func (m *mockTxManager) Do(ctx context.Context, fn func(context.Context) error) error {
-	return fn(ctx)
+func TestRevokeOffer(t *testing.T) {
+	for _, tc := range []struct {
+		name                   string
+		stale, outbox, expired bool
+		secondEvent            bool
+		want                   apperr.Type
+	}{
+		{name: "second event rollback", secondEvent: true, want: apperr.TypeUnavailable},
+		{name: "success"},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, clock, app, of, actor := fixture(t)
+			if err := app.MarkOfferPending(actor, clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			if tc.expired {
+				clock.Time = of.ExpiresAt
+			}
+			expected := of.Version
+			beforeOffer, beforeApp := of.Version, app.Version
+			if tc.stale {
+				expected++
+			}
+			store.FailOutbox = tc.outbox
+			if tc.secondEvent {
+				store.FailOutboxAt = 2
+			}
+			err := s.RevokeOffer(context.Background(), of.ID, actor, expected, app.Version, "reason")
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Offers[of.ID].Version != beforeOffer || store.Apps[app.ID].Version != beforeApp || len(store.Messages) != 0 {
+					t.Fatal("failed command changed state or outbox")
+				}
+				return
+			}
+			if err != nil || store.Apps[app.ID].CurrentStage != a.StageInterview {
+				t.Fatalf("command failed: %v", err)
+			}
+			if len(store.Messages) != 2 {
+				t.Fatal("linked aggregate events lost")
+			}
+		})
+	}
 }
 
-type fixedClock struct {
-	now time.Time
+func TestExpireOffer(t *testing.T) {
+	for _, tc := range []struct {
+		name                   string
+		stale, outbox, expired bool
+		repeat                 bool
+		want                   apperr.Type
+	}{
+		{name: "success"}, {name: "repeat expiration", repeat: true},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, clock, app, of, actor := fixture(t)
+			if err := app.MarkOfferPending(actor, clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			if err := of.Send(clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			clock.Time = of.ExpiresAt
+			expected := of.Version
+			beforeOffer, beforeApp := of.Version, app.Version
+			if tc.stale {
+				expected++
+			}
+			store.FailOutbox = tc.outbox
+			err := s.ExpireOffer(context.Background(), of.ID, expected)
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Offers[of.ID].Version != beforeOffer || store.Apps[app.ID].Version != beforeApp || len(store.Messages) != 0 {
+					t.Fatal("failed command changed state or outbox")
+				}
+				return
+			}
+			if err != nil || store.Apps[app.ID].CurrentStage != a.StageOfferPending {
+				t.Fatalf("command failed: %v", err)
+			}
+			if tc.repeat {
+				if err := s.ExpireOffer(context.Background(), of.ID, expected); err != nil {
+					t.Fatalf("retry: %v", err)
+				}
+			}
+			if len(store.Messages) != 1 {
+				t.Fatal("linked aggregate events lost")
+			}
+		})
+	}
 }
 
-func (c fixedClock) Now() time.Time {
-	return c.now
+func TestGetOffer(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		denied bool
+	}{{"visible", false}, {"denied", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _, auth, _, _, of, actor := fixture(t)
+			_ = of
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			got, err := s.GetOffer(context.Background(), of.ID, actor)
+			if tc.denied {
+				if !apperr.IsType(err, apperr.TypeForbidden) {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err != nil || got.ID != of.ID {
+				t.Fatalf("query failed: %v", err)
+			}
+		})
+	}
 }
 
-type fixedIDGen struct {
-	id uuid.UUID
-}
-
-func (g fixedIDGen) New() uuid.UUID {
-	return g.id
-}
-
-func TestOfferService(t *testing.T) {
-	ctx := context.Background()
-	offerRepo := newMockOfferRepo()
-	outboxRepo := &mockOutboxRepo{}
-	authPort := &mockAuthPort{}
-	txMgr := &mockTxManager{}
-
-	now := time.Now().UTC()
-	clock := fixedClock{now: now}
-	offerID := uuid.New()
-	idGen := fixedIDGen{id: offerID}
-	eventFactory := eventdomain.NewFactory(idGen)
-
-	appID := uuid.New()
-	candidateID := uuid.New()
-	actorID := uuid.New()
-
-	app, err := applicationdomain.New(appID, uuid.New(), candidateID, actorID, now)
-	require.NoError(t, err)
-
-	_ = app.ChangeStage(applicationdomain.StageScreening, actorID, "screening", now)
-	_ = app.MarkInterview(actorID, "interview", now)
-
-	appRepo := newMockAppRepo()
-	appRepo.apps[appID] = app
-
-	svc := NewService(offerRepo, appRepo, outboxRepo, authPort, txMgr, eventFactory, clock, idGen)
-
-	expiresAt := now.Add(72 * time.Hour)
-
-	id, err := svc.CreateOffer(ctx, CreateOfferInput{
-		ApplicationID: appID,
-		Compensation:  350000,
-		Currency:      offerdomain.CurrencyRUB,
-		Grade:         "Principal Engineer",
-		ExpiresAt:     expiresAt,
-		ActorID:       actorID,
-	})
-	require.NoError(t, err)
-	require.Equal(t, offerID, id)
-	require.Equal(t, applicationdomain.StageOfferPending, app.CurrentStage)
-	require.Len(t, outboxRepo.messages, 1)
-
-	err = svc.SendOffer(ctx, SendOfferInput{
-		OfferID: offerID,
-		ActorID: actorID,
-	})
-	require.NoError(t, err)
-	require.Len(t, outboxRepo.messages, 2)
-
-	err = svc.AcceptOffer(ctx, AcceptOfferInput{
-		OfferID: offerID,
-		ActorID: candidateID,
-	})
-	require.NoError(t, err)
-	require.Equal(t, applicationdomain.StageOfferAccepted, app.CurrentStage)
-	require.Len(t, outboxRepo.messages, 3)
-
-	of, err := svc.GetOffer(ctx, offerID, actorID)
-	require.NoError(t, err)
-	require.Equal(t, offerdomain.StatusAccepted, of.Status)
-
-	// Test Decline
-	app2, err := applicationdomain.New(uuid.New(), uuid.New(), candidateID, actorID, now)
-	require.NoError(t, err)
-	_ = app2.ChangeStage(applicationdomain.StageScreening, actorID, "screening", now)
-	_ = app2.MarkInterview(actorID, "interview", now)
-	appRepo.apps[app2.ID] = app2
-
-	offerID2 := uuid.New()
-	svc.idGen = fixedIDGen{id: offerID2}
-	_, err = svc.CreateOffer(ctx, CreateOfferInput{
-		ApplicationID: app2.ID,
-		Compensation:  300000,
-		Currency:      offerdomain.CurrencyRUB,
-		Grade:         "Senior",
-		ExpiresAt:     expiresAt,
-		ActorID:       actorID,
-	})
-	require.NoError(t, err)
-	require.Equal(t, applicationdomain.StageOfferPending, app2.CurrentStage)
-
-	err = svc.SendOffer(ctx, SendOfferInput{OfferID: offerID2, ActorID: actorID})
-	require.NoError(t, err)
-
-	err = svc.DeclineOffer(ctx, DeclineOfferInput{
-		OfferID: offerID2,
-		Reason:  "accepted another offer",
-		ActorID: candidateID,
-	})
-	require.NoError(t, err)
-	require.Equal(t, applicationdomain.StageInterview, app2.CurrentStage)
-
-	// Test Revoke
-	app3, err := applicationdomain.New(uuid.New(), uuid.New(), candidateID, actorID, now)
-	require.NoError(t, err)
-	_ = app3.ChangeStage(applicationdomain.StageScreening, actorID, "screening", now)
-	_ = app3.MarkInterview(actorID, "interview", now)
-	appRepo.apps[app3.ID] = app3
-
-	offerID3 := uuid.New()
-	svc.idGen = fixedIDGen{id: offerID3}
-	_, err = svc.CreateOffer(ctx, CreateOfferInput{
-		ApplicationID: app3.ID,
-		Compensation:  400000,
-		Currency:      offerdomain.CurrencyRUB,
-		Grade:         "Lead",
-		ExpiresAt:     expiresAt,
-		ActorID:       actorID,
-	})
-	require.NoError(t, err)
-	require.Equal(t, applicationdomain.StageOfferPending, app3.CurrentStage)
-
-	err = svc.RevokeOffer(ctx, RevokeOfferInput{
-		OfferID: offerID3,
-		Reason:  "budget freeze",
-		ActorID: actorID,
-	})
-	require.NoError(t, err)
-	require.Equal(t, applicationdomain.StageInterview, app3.CurrentStage)
+func TestGetOfferByApplication(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		denied bool
+	}{{"visible", false}, {"denied", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _, auth, _, app, of, actor := fixture(t)
+			_ = of
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			got, err := s.GetOfferByApplication(context.Background(), app.ID, actor)
+			if tc.denied {
+				if !apperr.IsType(err, apperr.TypeForbidden) {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err != nil || got.ID != of.ID {
+				t.Fatalf("query failed: %v", err)
+			}
+		})
+	}
 }

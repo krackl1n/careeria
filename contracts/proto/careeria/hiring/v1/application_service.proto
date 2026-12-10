@@ -1,0 +1,181 @@
+syntax = "proto3";
+
+package careeria.hiring.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/hiring/v1/hiring.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1;hiringv1";
+
+service ApplicationService {
+  rpc ApplyVacancy(ApplyVacancyRequest) returns (ApplyVacancyResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/applications"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Application"
+      summary: "Создать отклик"
+      description: "Создаёт активный отклик кандидата на вакансию."
+      operation_id: "HiringApplyVacancy"
+    };
+  }
+  rpc ChangeStage(ChangeStageRequest) returns (ChangeStageResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      patch: "/api/v1/hiring/applications/{application_id}/stage"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Application"
+      summary: "Изменить этап отклика"
+      description: "Выполняет допустимый переход с проверкой ожидаемой версии."
+      operation_id: "HiringChangeStage"
+    };
+  }
+  rpc RejectApplication(RejectApplicationRequest) returns (RejectApplicationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/applications/{application_id}/reject"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Application"
+      summary: "Отклонить отклик"
+      description: "Фиксирует отказ и причину в истории отклика."
+      operation_id: "HiringRejectApplication"
+    };
+  }
+  rpc WithdrawApplication(WithdrawApplicationRequest) returns (WithdrawApplicationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/applications/{application_id}/withdraw"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Application"
+      summary: "Отозвать отклик"
+      description: "Кандидат отзывает свой отклик."
+      operation_id: "HiringWithdrawApplication"
+    };
+  }
+  rpc GetApplication(GetApplicationRequest) returns (GetApplicationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/hiring/applications/{application_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Application"
+      summary: "Получить отклик"
+      description: "Возвращает текущее состояние доступного отклика."
+      operation_id: "HiringGetApplication"
+    };
+  }
+  rpc GetPipelineHistory(GetPipelineHistoryRequest) returns (GetPipelineHistoryResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/hiring/applications/{application_id}/history"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Application"
+      summary: "Получить историю этапов"
+      description: "Возвращает этапы отклика в порядке переходов."
+      operation_id: "HiringGetPipelineHistory"
+    };
+  }
+}
+
+message ApplyVacancyRequest {
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string candidate_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message ApplyVacancyResponse {
+  string application_id = 1;
+}
+
+message ChangeStageRequest {
+  string application_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  PipelineStage stage = 3 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 4;
+}
+
+message ChangeStageResponse {}
+
+message RejectApplicationRequest {
+  string application_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  RejectCode code = 3 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string comment = 4;
+}
+
+message RejectApplicationResponse {}
+
+message WithdrawApplicationRequest {
+  string application_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 3;
+}
+
+message WithdrawApplicationResponse {}
+
+message GetApplicationRequest {
+  string application_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetApplicationResponse {
+  Application application = 1;
+}
+
+message GetPipelineHistoryRequest {
+  string application_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetPipelineHistoryResponse {
+  Application application = 1;
+  repeated StageTransition transitions = 2;
+}

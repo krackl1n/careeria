@@ -1,0 +1,3 @@
+CREATE DATABASE hiring;
+CREATE DATABASE vacancy;
+CREATE DATABASE candidate;

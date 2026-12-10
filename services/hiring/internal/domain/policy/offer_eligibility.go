@@ -25,17 +25,33 @@ func (p *OfferEligibilityPolicy) CanInitiateOffer(
 		return fmt.Errorf("%w: application is in stage %s", ErrInvalidStageForOffer, app.CurrentStage)
 	}
 
-	hasCompletedWithFeedback := false
 	for _, it := range interviews {
-		if it != nil && it.Status == interview.StatusCompleted && len(it.Feedbacks) > 0 {
-			hasCompletedWithFeedback = true
-			break
+		if it == nil || it.ApplicationID != app.ID || it.Status != interview.StatusCompleted {
+			continue
+		}
+		for _, feedback := range it.Feedbacks {
+			if feedback.Validate() != nil {
+				continue
+			}
+			for _, participant := range it.Participants {
+				if participant.UserID == feedback.InterviewerUserID && participant.Role.CanEvaluate() {
+					return nil
+				}
+			}
 		}
 	}
+	return ErrMissingCompletedInterview
 
-	if !hasCompletedWithFeedback {
-		return ErrMissingCompletedInterview
+}
+
+func (p *OfferEligibilityPolicy) CanPrepareOffer(app *application.JobApplication, interviews []*interview.Interview) error {
+	if app == nil {
+		return ErrNilApplication
 	}
-
-	return nil
+	if app.CurrentStage != application.StageOfferPending {
+		return p.CanInitiateOffer(app, interviews)
+	}
+	prepared := *app
+	prepared.CurrentStage = application.StageInterview
+	return p.CanInitiateOffer(&prepared, interviews)
 }

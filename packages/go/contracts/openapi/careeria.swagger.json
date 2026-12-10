@@ -3,6 +3,85 @@
     "application/json"
   ],
   "definitions": {
+    "ApplicationServiceChangeStageBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        },
+        "stage": {
+          "enum": [
+            "PIPELINE_STAGE_APPLIED",
+            "PIPELINE_STAGE_SCREENING",
+            "PIPELINE_STAGE_TECH_ASSESSMENT",
+            "PIPELINE_STAGE_INTERVIEW",
+            "PIPELINE_STAGE_OFFER_PENDING",
+            "PIPELINE_STAGE_OFFER_ACCEPTED",
+            "PIPELINE_STAGE_HIRED",
+            "PIPELINE_STAGE_REJECTED",
+            "PIPELINE_STAGE_WITHDRAWN"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "stage"
+      ],
+      "type": "object"
+    },
+    "ApplicationServiceRejectApplicationBody": {
+      "properties": {
+        "code": {
+          "enum": [
+            "REJECT_CODE_NOT_QUALIFIED",
+            "REJECT_CODE_ASSESSMENT_FAILED",
+            "REJECT_CODE_CULTURE_MISMATCH",
+            "REJECT_CODE_CANDIDATE_WITHDREW",
+            "REJECT_CODE_VACANCY_CLOSED",
+            "REJECT_CODE_OVERQUALIFIED",
+            "REJECT_CODE_OTHER"
+          ],
+          "type": "string"
+        },
+        "comment": {
+          "type": "string"
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "code"
+      ],
+      "type": "object"
+    },
+    "ApplicationServiceWithdrawApplicationBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
     "CandidateProfileServiceAddEducationBody": {
       "properties": {
         "createRequestId": {
@@ -271,6 +350,230 @@
         "expectedVersion",
         "updateMask",
         "details"
+      ],
+      "type": "object"
+    },
+    "InterviewServiceCancelInterviewBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "InterviewServiceCompleteInterviewBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "InterviewServiceScheduleInterviewBody": {
+      "properties": {
+        "format": {
+          "enum": [
+            "MEETING_FORMAT_ONLINE_LIVEKIT",
+            "MEETING_FORMAT_ONSITE",
+            "MEETING_FORMAT_EXTERNAL_LINK"
+          ],
+          "type": "string"
+        },
+        "interviewType": {
+          "enum": [
+            "INTERVIEW_TYPE_SCREENING",
+            "INTERVIEW_TYPE_TECHNICAL",
+            "INTERVIEW_TYPE_SYSTEM_DESIGN",
+            "INTERVIEW_TYPE_BEHAVIORAL",
+            "INTERVIEW_TYPE_BAR_RAISER",
+            "INTERVIEW_TYPE_EXECUTIVE"
+          ],
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/definitions/v1InterviewParticipantInput",
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "scheduledEndAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "scheduledStartAt": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "interviewType",
+        "format",
+        "scheduledStartAt",
+        "scheduledEndAt",
+        "participants"
+      ],
+      "type": "object"
+    },
+    "InterviewServiceSubmitFeedbackBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "notes": {
+          "type": "string"
+        },
+        "score": {
+          "format": "int32",
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "score"
+      ],
+      "type": "object"
+    },
+    "OfferServiceAcceptOfferBody": {
+      "properties": {
+        "expectedApplicationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "expectedApplicationVersion"
+      ],
+      "type": "object"
+    },
+    "OfferServiceCreateOfferBody": {
+      "properties": {
+        "compensation": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "type": "string"
+        },
+        "expectedApplicationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "grade": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedApplicationVersion",
+        "compensation",
+        "currency",
+        "grade",
+        "expiresAt"
+      ],
+      "type": "object"
+    },
+    "OfferServiceDeclineOfferBody": {
+      "properties": {
+        "expectedApplicationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "expectedApplicationVersion"
+      ],
+      "type": "object"
+    },
+    "OfferServiceRevokeOfferBody": {
+      "properties": {
+        "expectedApplicationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "expectedApplicationVersion"
+      ],
+      "type": "object"
+    },
+    "OfferServiceSendOfferBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion"
       ],
       "type": "object"
     },
@@ -729,6 +1032,9 @@
       ],
       "type": "object"
     },
+    "v1AcceptOfferResponse": {
+      "type": "object"
+    },
     "v1ActivateResumeVersionResponse": {
       "properties": {
         "profileVersion": {
@@ -763,6 +1069,60 @@
         "profileVersion": {
           "description": "Версия профиля после выполнения операции.",
           "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1Application": {
+      "properties": {
+        "candidateId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "currentStage": {
+          "$ref": "#/definitions/v1PipelineStage"
+        },
+        "id": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "vacancyId": {
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ApplyVacancyRequest": {
+      "properties": {
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "vacancyId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "vacancyId",
+        "candidateId"
+      ],
+      "type": "object"
+    },
+    "v1ApplyVacancyResponse": {
+      "properties": {
+        "applicationId": {
           "type": "string"
         }
       },
@@ -1036,6 +1396,9 @@
           "$ref": "#/definitions/v1UploadInstructions"
         }
       },
+      "type": "object"
+    },
+    "v1CancelInterviewResponse": {
       "type": "object"
     },
     "v1CancelResumeUploadResponse": {
@@ -1380,6 +1743,9 @@
       },
       "type": "object"
     },
+    "v1ChangeStageResponse": {
+      "type": "object"
+    },
     "v1ChangeVisibilityResponse": {
       "properties": {
         "profile": {
@@ -1599,6 +1965,9 @@
       ],
       "type": "string"
     },
+    "v1CompleteInterviewResponse": {
+      "type": "object"
+    },
     "v1CompleteResumeUploadResponse": {
       "properties": {
         "profileVersion": {
@@ -1697,6 +2066,14 @@
       ],
       "type": "object"
     },
+    "v1CreateOfferResponse": {
+      "properties": {
+        "offerId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1CreateProfileRequest": {
       "properties": {
         "createRequestId": {
@@ -1720,6 +2097,9 @@
           "$ref": "#/definitions/v1CandidateProfile"
         }
       },
+      "type": "object"
+    },
+    "v1DeclineOfferResponse": {
       "type": "object"
     },
     "v1DeleteResumeResponse": {
@@ -2107,6 +2487,14 @@
       ],
       "type": "object"
     },
+    "v1GetApplicationResponse": {
+      "properties": {
+        "application": {
+          "$ref": "#/definitions/v1Application"
+        }
+      },
+      "type": "object"
+    },
     "v1GetAuthenticationContextResponse": {
       "properties": {
         "context": {
@@ -2151,6 +2539,14 @@
       ],
       "type": "object"
     },
+    "v1GetInterviewResponse": {
+      "properties": {
+        "interview": {
+          "$ref": "#/definitions/v1Interview"
+        }
+      },
+      "type": "object"
+    },
     "v1GetJSONWebKeySetResponse": {
       "description": "RFC 7517 JSON Web Key Set. Каждый Struct обязан быть публичным JWK-объектом;\nприватные key members отсекаются доменным валидатором signingkey.PublicJWK.",
       "properties": {
@@ -2165,10 +2561,40 @@
       },
       "type": "object"
     },
+    "v1GetMeetingAccessResponse": {
+      "properties": {
+        "instructions": {
+          "type": "string"
+        },
+        "joinUrl": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1GetMyProfileResponse": {
       "properties": {
         "profile": {
           "$ref": "#/definitions/v1MyProfile"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetOfferByApplicationResponse": {
+      "properties": {
+        "offer": {
+          "$ref": "#/definitions/v1Offer"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetOfferResponse": {
+      "properties": {
+        "offer": {
+          "$ref": "#/definitions/v1Offer"
         }
       },
       "type": "object"
@@ -2326,6 +2752,21 @@
         "userinfo_endpoint",
         "jwks_uri"
       ],
+      "type": "object"
+    },
+    "v1GetPipelineHistoryResponse": {
+      "properties": {
+        "application": {
+          "$ref": "#/definitions/v1Application"
+        },
+        "transitions": {
+          "items": {
+            "$ref": "#/definitions/v1StageTransition",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
       "type": "object"
     },
     "v1GetResumeDownloadURLResponse": {
@@ -2649,6 +3090,141 @@
       ],
       "type": "object"
     },
+    "v1Interview": {
+      "properties": {
+        "applicationId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "feedback": {
+          "items": {
+            "$ref": "#/definitions/v1InterviewFeedback",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "format": {
+          "$ref": "#/definitions/v1MeetingFormat"
+        },
+        "id": {
+          "type": "string"
+        },
+        "interviewType": {
+          "$ref": "#/definitions/v1InterviewType"
+        },
+        "meetingRoomUrl": {
+          "type": "string"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/definitions/v1InterviewParticipant",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "scheduledEndAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "scheduledStartAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1InterviewStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1InterviewFeedback": {
+      "properties": {
+        "interviewerIdentityId": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "score": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "submittedAt": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1InterviewParticipant": {
+      "properties": {
+        "identityId": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/definitions/v1ParticipantRole"
+        }
+      },
+      "type": "object"
+    },
+    "v1InterviewParticipantInput": {
+      "properties": {
+        "identityId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "PARTICIPANT_ROLE_LEAD_INTERVIEWER",
+            "PARTICIPANT_ROLE_INTERVIEWER",
+            "PARTICIPANT_ROLE_HIRING_MANAGER",
+            "PARTICIPANT_ROLE_RECRUITER",
+            "PARTICIPANT_ROLE_BAR_RAISER",
+            "PARTICIPANT_ROLE_OBSERVER",
+            "PARTICIPANT_ROLE_CANDIDATE"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "identityId",
+        "role"
+      ],
+      "type": "object"
+    },
+    "v1InterviewStatus": {
+      "default": "INTERVIEW_STATUS_UNSPECIFIED",
+      "enum": [
+        "INTERVIEW_STATUS_UNSPECIFIED",
+        "INTERVIEW_STATUS_SCHEDULED",
+        "INTERVIEW_STATUS_COMPLETED",
+        "INTERVIEW_STATUS_CANCELLED"
+      ],
+      "type": "string"
+    },
+    "v1InterviewType": {
+      "default": "INTERVIEW_TYPE_UNSPECIFIED",
+      "enum": [
+        "INTERVIEW_TYPE_UNSPECIFIED",
+        "INTERVIEW_TYPE_SCREENING",
+        "INTERVIEW_TYPE_TECHNICAL",
+        "INTERVIEW_TYPE_SYSTEM_DESIGN",
+        "INTERVIEW_TYPE_BEHAVIORAL",
+        "INTERVIEW_TYPE_BAR_RAISER",
+        "INTERVIEW_TYPE_EXECUTIVE"
+      ],
+      "type": "string"
+    },
     "v1JobSearchStatus": {
       "default": "JOB_SEARCH_STATUS_UNSPECIFIED",
       "enum": [
@@ -2687,6 +3263,18 @@
         "nextPageToken": {
           "description": "Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице.",
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListInterviewsByApplicationResponse": {
+      "properties": {
+        "interviews": {
+          "items": {
+            "$ref": "#/definitions/v1Interview",
+            "type": "object"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -2767,6 +3355,16 @@
         "availableMethods"
       ],
       "type": "object"
+    },
+    "v1MeetingFormat": {
+      "default": "MEETING_FORMAT_UNSPECIFIED",
+      "enum": [
+        "MEETING_FORMAT_UNSPECIFIED",
+        "MEETING_FORMAT_ONLINE_LIVEKIT",
+        "MEETING_FORMAT_ONSITE",
+        "MEETING_FORMAT_EXTERNAL_LINK"
+      ],
+      "type": "string"
     },
     "v1MyProfile": {
       "description": "Полное представление собственного профиля кандидата.",
@@ -2849,6 +3447,73 @@
       ],
       "type": "object"
     },
+    "v1Offer": {
+      "properties": {
+        "applicationId": {
+          "type": "string"
+        },
+        "compensation": {
+          "format": "int64",
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "grade": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1OfferStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1OfferStatus": {
+      "default": "OFFER_STATUS_UNSPECIFIED",
+      "enum": [
+        "OFFER_STATUS_UNSPECIFIED",
+        "OFFER_STATUS_DRAFT",
+        "OFFER_STATUS_SENT",
+        "OFFER_STATUS_ACCEPTED",
+        "OFFER_STATUS_DECLINED",
+        "OFFER_STATUS_EXPIRED",
+        "OFFER_STATUS_REVOKED"
+      ],
+      "type": "string"
+    },
+    "v1ParticipantRole": {
+      "default": "PARTICIPANT_ROLE_UNSPECIFIED",
+      "enum": [
+        "PARTICIPANT_ROLE_UNSPECIFIED",
+        "PARTICIPANT_ROLE_LEAD_INTERVIEWER",
+        "PARTICIPANT_ROLE_INTERVIEWER",
+        "PARTICIPANT_ROLE_HIRING_MANAGER",
+        "PARTICIPANT_ROLE_RECRUITER",
+        "PARTICIPANT_ROLE_BAR_RAISER",
+        "PARTICIPANT_ROLE_OBSERVER",
+        "PARTICIPANT_ROLE_CANDIDATE"
+      ],
+      "type": "string"
+    },
     "v1PasswordChangeStep": {
       "type": "object"
     },
@@ -2869,6 +3534,22 @@
         "challengeExpiresAt"
       ],
       "type": "object"
+    },
+    "v1PipelineStage": {
+      "default": "PIPELINE_STAGE_UNSPECIFIED",
+      "enum": [
+        "PIPELINE_STAGE_UNSPECIFIED",
+        "PIPELINE_STAGE_APPLIED",
+        "PIPELINE_STAGE_SCREENING",
+        "PIPELINE_STAGE_TECH_ASSESSMENT",
+        "PIPELINE_STAGE_INTERVIEW",
+        "PIPELINE_STAGE_OFFER_PENDING",
+        "PIPELINE_STAGE_OFFER_ACCEPTED",
+        "PIPELINE_STAGE_HIRED",
+        "PIPELINE_STAGE_REJECTED",
+        "PIPELINE_STAGE_WITHDRAWN"
+      ],
+      "type": "string"
     },
     "v1ProfileDetails": {
       "description": "Отображаемые сведения профиля кандидата.",
@@ -3138,6 +3819,23 @@
       ],
       "type": "object"
     },
+    "v1RejectApplicationResponse": {
+      "type": "object"
+    },
+    "v1RejectCode": {
+      "default": "REJECT_CODE_UNSPECIFIED",
+      "enum": [
+        "REJECT_CODE_UNSPECIFIED",
+        "REJECT_CODE_NOT_QUALIFIED",
+        "REJECT_CODE_ASSESSMENT_FAILED",
+        "REJECT_CODE_CULTURE_MISMATCH",
+        "REJECT_CODE_CANDIDATE_WITHDREW",
+        "REJECT_CODE_VACANCY_CLOSED",
+        "REJECT_CODE_OVERQUALIFIED",
+        "REJECT_CODE_OTHER"
+      ],
+      "type": "string"
+    },
     "v1RemoveEducationResponse": {
       "properties": {
         "profileVersion": {
@@ -3329,6 +4027,9 @@
       ],
       "type": "string"
     },
+    "v1RevokeOfferResponse": {
+      "type": "object"
+    },
     "v1RevokeTokenRequest": {
       "description": "Отзыв access token или refresh token.",
       "properties": {
@@ -3357,6 +4058,17 @@
       "type": "object"
     },
     "v1RevokeTokenResponse": {
+      "type": "object"
+    },
+    "v1ScheduleInterviewResponse": {
+      "properties": {
+        "interviewId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1SendOfferResponse": {
       "type": "object"
     },
     "v1SeniorityLevel": {
@@ -3429,6 +4141,33 @@
       "required": [
         "context"
       ],
+      "type": "object"
+    },
+    "v1StageTransition": {
+      "properties": {
+        "changedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "changedBy": {
+          "type": "string"
+        },
+        "fromStage": {
+          "$ref": "#/definitions/v1PipelineStage"
+        },
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "toStage": {
+          "$ref": "#/definitions/v1PipelineStage"
+        }
+      },
+      "type": "object"
+    },
+    "v1SubmitFeedbackResponse": {
       "type": "object"
     },
     "v1TaxBasis": {
@@ -3778,6 +4517,9 @@
       "required": [
         "context"
       ],
+      "type": "object"
+    },
+    "v1WithdrawApplicationResponse": {
       "type": "object"
     },
     "v1WorkExperience": {
@@ -5311,6 +6053,701 @@
         "summary": "Создать черновик вакансии",
         "tags": [
           "Vacancies"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications": {
+      "post": {
+        "description": "Создаёт активный отклик кандидата на вакансию.",
+        "operationId": "HiringApplyVacancy",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1ApplyVacancyRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ApplyVacancyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать отклик",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}": {
+      "get": {
+        "description": "Возвращает текущее состояние доступного отклика.",
+        "operationId": "HiringGetApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить отклик",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/history": {
+      "get": {
+        "description": "Возвращает этапы отклика в порядке переходов.",
+        "operationId": "HiringGetPipelineHistory",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetPipelineHistoryResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить историю этапов",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/interviews": {
+      "get": {
+        "description": "Возвращает интервью доступного отклика.",
+        "operationId": "HiringListInterviewsByApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListInterviewsByApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить интервью отклика",
+        "tags": [
+          "Hiring Interview"
+        ]
+      },
+      "post": {
+        "description": "Планирует интервью и его участников в допустимом этапе отклика.",
+        "operationId": "HiringScheduleInterview",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/InterviewServiceScheduleInterviewBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ScheduleInterviewResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Назначить интервью",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/offer": {
+      "get": {
+        "description": "Возвращает последнее предложение по доступному отклику.",
+        "operationId": "HiringGetOfferByApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetOfferByApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить последний оффер отклика",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/offers": {
+      "post": {
+        "description": "Создаёт черновик оффера и переводит отклик в этап подготовки оффера.",
+        "operationId": "HiringCreateOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OfferServiceCreateOfferBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать оффер",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/reject": {
+      "post": {
+        "description": "Фиксирует отказ и причину в истории отклика.",
+        "operationId": "HiringRejectApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApplicationServiceRejectApplicationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RejectApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отклонить отклик",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/stage": {
+      "patch": {
+        "description": "Выполняет допустимый переход с проверкой ожидаемой версии.",
+        "operationId": "HiringChangeStage",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApplicationServiceChangeStageBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ChangeStageResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить этап отклика",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/withdraw": {
+      "post": {
+        "description": "Кандидат отзывает свой отклик.",
+        "operationId": "HiringWithdrawApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApplicationServiceWithdrawApplicationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1WithdrawApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отозвать отклик",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/interviews/{interviewId}": {
+      "get": {
+        "description": "Возвращает интервью и feedback после проверки права управления.",
+        "operationId": "HiringGetInterview",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "interviewId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetInterviewResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить сведения об интервью",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/interviews/{interviewId}/access": {
+      "get": {
+        "description": "Выдаёт назначенному участнику параметры входа в запланированную встречу.",
+        "operationId": "HiringGetMeetingAccess",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "interviewId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetMeetingAccessResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить доступ к встрече",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/interviews/{interviewId}/cancel": {
+      "post": {
+        "description": "Отменяет интервью и освобождает комнату встречи.",
+        "operationId": "HiringCancelInterview",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "interviewId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/InterviewServiceCancelInterviewBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CancelInterviewResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отменить интервью",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/interviews/{interviewId}/complete": {
+      "post": {
+        "description": "Завершает запланированное интервью с проверкой версии.",
+        "operationId": "HiringCompleteInterview",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "interviewId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/InterviewServiceCompleteInterviewBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CompleteInterviewResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Завершить интервью",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/interviews/{interviewId}/feedback": {
+      "post": {
+        "description": "Назначенный участник с правом оценки оставляет feedback.",
+        "operationId": "HiringSubmitFeedback",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "interviewId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/InterviewServiceSubmitFeedbackBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SubmitFeedbackResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Оставить оценку интервью",
+        "tags": [
+          "Hiring Interview"
+        ]
+      }
+    },
+    "/api/v1/hiring/offers/{offerId}": {
+      "get": {
+        "description": "Возвращает доступное предложение.",
+        "operationId": "HiringGetOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить оффер",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/offers/{offerId}/accept": {
+      "post": {
+        "description": "Атомарно фиксирует принятие непросроченного оффера и этап отклика.",
+        "operationId": "HiringAcceptOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OfferServiceAcceptOfferBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AcceptOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Принять оффер",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/offers/{offerId}/decline": {
+      "post": {
+        "description": "Отклоняет предложение и возвращает отклик к интервью.",
+        "operationId": "HiringDeclineOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OfferServiceDeclineOfferBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeclineOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отклонить оффер",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/offers/{offerId}/revoke": {
+      "post": {
+        "description": "Отзывает предложение и возвращает отклик к интервью.",
+        "operationId": "HiringRevokeOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OfferServiceRevokeOfferBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RevokeOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отозвать оффер",
+        "tags": [
+          "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/hiring/offers/{offerId}/send": {
+      "post": {
+        "description": "Проверяет интервью, feedback, состояние и срок предложения.",
+        "operationId": "HiringSendOffer",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/OfferServiceSendOfferBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SendOfferResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отправить оффер",
+        "tags": [
+          "Hiring Offer"
         ]
       }
     },

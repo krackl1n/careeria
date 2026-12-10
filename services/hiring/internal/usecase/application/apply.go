@@ -6,80 +6,127 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	applicationdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	accessdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-type ApplyVacancyInput struct {
-	VacancyID   uuid.UUID
-	CandidateID uuid.UUID
-	ActorID     uuid.UUID
-}
-
-func (s *Service) ApplyVacancy(ctx context.Context, input ApplyVacancyInput) (uuid.UUID, error) {
-	if input.VacancyID == uuid.Nil {
-		return uuid.Nil, apperr.InvalidArgument("empty_vacancy_id", "vacancy ID is required", nil)
+func (s *Service) ApplyVacancy(ctx context.Context, vacancyID, candidateID, actorID uuid.UUID) (result uuid.UUID, resultErr error) {
+	if actorID == uuid.Nil {
+		return uuid.Nil, apperr.InvalidArgument("application_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
 	}
-	if input.CandidateID == uuid.Nil {
-		return uuid.Nil, apperr.InvalidArgument("empty_candidate_id", "candidate ID is required", nil)
+	if vacancyID == uuid.Nil {
+		return uuid.Nil, apperr.InvalidArgument("application_invalid_input", "invalid hiring data", a.ErrEmptyVacancyID)
 	}
-	if input.ActorID == uuid.Nil {
-		return uuid.Nil, apperr.InvalidArgument("empty_actor_id", "actor ID is required", nil)
+	if candidateID == uuid.Nil {
+		return uuid.Nil, apperr.InvalidArgument("application_invalid_input", "invalid hiring data", a.ErrEmptyCandidateID)
 	}
-
-	if err := s.authPort.CanApplyVacancy(ctx, input.ActorID, input.VacancyID); err != nil {
-		return uuid.Nil, err
+	if err := s.authorizer.CanApplyVacancy(ctx, actorID, candidateID, vacancyID); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return uuid.Nil, apperr.Forbidden("application_forbidden", "actor cannot perform this action", err)
+		}
+		return uuid.Nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
 	}
-
-	existing, err := s.appRepo.GetActiveByCandidateAndVacancy(ctx, input.CandidateID, input.VacancyID)
-	if err != nil && !errors.Is(err, applicationdomain.ErrNotFound) {
-		return uuid.Nil, fmt.Errorf("check existing application: %w", err)
-	}
-	if existing != nil {
-		return uuid.Nil, apperr.Conflict("active_application_exists", "candidate already has an active application for this vacancy", nil)
-	}
-
-	appID := s.idGen.New()
-	now := s.clock.Now().UTC()
-
-	app, err := applicationdomain.New(appID, input.VacancyID, input.CandidateID, input.ActorID, now)
-	if err != nil {
-		return uuid.Nil, err
-	}
-
-	payload := applicationdomain.ApplicationAppliedPayload{
-		ApplicationID: appID,
-		VacancyID:     input.VacancyID,
-		CandidateID:   input.CandidateID,
-		InitialStage:  app.CurrentStage,
-		AppliedAt:     now,
-	}
-
-	version := app.Version
-	eventMsg, err := s.eventFactory.Create(
-		applicationdomain.EventTypeApplicationApplied,
-		applicationdomain.AggregateTypeJobApplication,
-		appID,
-		&version,
-		payload,
-		now,
-	)
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("create applied event: %w", err)
-	}
-
-	err = s.txManager.Do(ctx, func(txCtx context.Context) error {
+	resultErr = s.txManager.Do(ctx, func(txCtx context.Context) error {
+		existing, err := s.appRepo.GetActiveByCandidateAndVacancy(txCtx, candidateID, vacancyID)
+		if err != nil && !errors.Is(err, a.ErrNotFound) {
+			if errors.Is(err, a.ErrNotFound) {
+				return apperr.NotFound(
+					"application_not_found",
+					"application was not found",
+					fmt.Errorf("read active application: %w", err),
+				)
+			}
+			if errors.Is(err, a.ErrVersionConflict) {
+				return apperr.New(
+					apperr.TypeAborted,
+					"application_version_conflict",
+					"resource version changed",
+					fmt.Errorf("read active application: %w", err),
+				)
+			}
+			if errors.Is(err, a.ErrActiveApplicationExists) {
+				return apperr.Conflict(
+					"application_already_active",
+					"an active resource already exists",
+					fmt.Errorf("read active application: %w", err),
+				)
+			}
+			return apperr.Unavailable(
+				"application_storage_failed",
+				"hiring storage operation failed",
+				fmt.Errorf("read active application: %w", err),
+			)
+		}
+		if existing != nil {
+			return apperr.Conflict("application_already_active", "an active resource already exists", a.ErrActiveApplicationExists)
+		}
+		now := s.clock.Now().UTC()
+		app, err := a.New(s.idGen.New(), vacancyID, candidateID, actorID, now)
+		if err != nil {
+			return apperr.InvalidArgument("application_invalid_input", "invalid hiring data", err)
+		}
 		if err := s.appRepo.Create(txCtx, app); err != nil {
-			return fmt.Errorf("save application: %w", err)
+			if errors.Is(err, a.ErrNotFound) {
+				return apperr.NotFound("application_not_found", "application was not found", fmt.Errorf("create application: %w", err))
+			}
+			if errors.Is(err, a.ErrVersionConflict) {
+				return apperr.New(
+					apperr.TypeAborted,
+					"application_version_conflict",
+					"resource version changed",
+					fmt.Errorf("create application: %w", err),
+				)
+			}
+			if errors.Is(err, a.ErrActiveApplicationExists) {
+				return apperr.Conflict(
+					"application_already_active",
+					"an active resource already exists",
+					fmt.Errorf("create application: %w", err),
+				)
+			}
+			return apperr.Unavailable(
+				"application_storage_failed",
+				"hiring storage operation failed",
+				fmt.Errorf("create application: %w", err),
+			)
 		}
-		if err := s.outboxRepo.Save(txCtx, eventMsg); err != nil {
-			return fmt.Errorf("save outbox event: %w", err)
+		{
+			message, eventErr := s.eventFactory.Create(
+				a.EventTypeApplicationApplied,
+				a.AggregateTypeJobApplication,
+				app.ID,
+				&app.Version,
+				a.ApplicationAppliedPayload{
+					ApplicationID: app.ID,
+					VacancyID:     vacancyID,
+					CandidateID:   candidateID,
+					InitialStage:  app.CurrentStage,
+					AppliedAt:     now,
+				},
+				now,
+			)
+			if eventErr != nil {
+				return apperr.Internal(
+					"application_event_failed",
+					"could not prepare hiring event",
+					fmt.Errorf("create event: %w", eventErr),
+				)
+			}
+			if err := s.outboxRepo.Save(txCtx, message); err != nil {
+				return apperr.Unavailable("application_storage_failed", "hiring storage operation failed", fmt.Errorf("save event: %w", err))
+			}
 		}
+
+		result = app.ID
 		return nil
 	})
-	if err != nil {
-		return uuid.Nil, err
+	if resultErr != nil {
+		var applicationError *apperr.Error
+		if !errors.As(resultErr, &applicationError) {
+			resultErr = apperr.Unavailable("application_transaction_failed", "could not save hiring changes", resultErr)
+		}
+		return uuid.Nil, resultErr
 	}
-
-	return appID, nil
+	return result, nil
 }

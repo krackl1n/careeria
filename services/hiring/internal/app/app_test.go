@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/krackl1n/careeria/services/hiring/internal/testutil"
+
 	"github.com/krackl1n/careeria/closer"
 	grpcserver "github.com/krackl1n/careeria/grpc/server"
 	sharedlogger "github.com/krackl1n/careeria/logger"
@@ -45,7 +47,13 @@ func TestRuntimesInitialization(t *testing.T) {
 		Closer: closer.New(),
 	}
 
-	app, err := New(dependencies)
+	authorizer := &testutil.Authorization{}
+	app, err := New(
+		dependencies,
+		WithApplicationAuthorizer(authorizer),
+		WithInterviewAuthorizer(authorizer),
+		WithOfferAuthorizer(authorizer),
+	)
 	require.NoError(t, err)
 
 	runtimes, err := app.Runtimes(t.Context())

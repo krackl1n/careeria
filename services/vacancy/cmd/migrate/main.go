@@ -7,13 +7,11 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
-	sharedconfig "github.com/krackl1n/careeria/config"
 	sharedlogger "github.com/krackl1n/careeria/logger"
 	"github.com/krackl1n/careeria/migration"
-	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/vacancy/db"
+	"github.com/krackl1n/careeria/services/vacancy/internal/config"
 )
 
 func main() {
@@ -48,23 +46,18 @@ func run() error {
 		command = parsed
 	}
 
-	var dbConfig postgres.Config
-	if err := sharedconfig.LoadEnv("VACANCY_POSTGRES", &dbConfig); err != nil {
-		return fmt.Errorf("load postgres config: %w", err)
+	cfg, err := config.LoadMigration()
+	if err != nil {
+		return err
 	}
 
-	var logConfig sharedlogger.Config
-	if err := sharedconfig.LoadEnv("VACANCY_LOGGER", &logConfig); err != nil {
-		return fmt.Errorf("load logger config: %w", err)
-	}
-
-	logger := sharedlogger.New(logConfig, nil)
+	logger := sharedlogger.New(cfg.Logger, nil)
 	sharedlogger.SetDefault(logger)
 
 	if err := migration.Run(ctx, logger, migration.Config{
-		DSN:         dbConfig.DSN(),
+		DSN:         cfg.Postgres.DSN(),
 		ServiceName: "vacancy",
-		Timeout:     time.Minute,
+		Timeout:     cfg.MigrationTimeout,
 		FS:          db.Migrations(),
 	}, command); err != nil {
 		return fmt.Errorf("run migration command: %w", err)
