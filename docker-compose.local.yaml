@@ -63,7 +63,34 @@ services:
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${CANDIDATE_GRPC_PUBLISHED_PORT:-50055}:50055"
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${CANDIDATE_METRICS_PUBLISHED_PORT:-9095}:9095"
 
+  company-db-init:
+    extends:
+      file: docker-compose.server.yaml
+      service: company-db-init
+
+  company-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: company-migrate
+    environment:
+      COMPANY_LOGGER_ENV: ${COMPANY_LOGGER_ENV:-local}
+      COMPANY_TRACING_ENVIRONMENT: ${COMPANY_TRACING_ENVIRONMENT:-local}
+
+  company:
+    extends:
+      file: docker-compose.server.yaml
+      service: company
+    environment:
+      COMPANY_LOGGER_ENV: ${COMPANY_LOGGER_ENV:-local}
+      COMPANY_TRACING_ENVIRONMENT: ${COMPANY_TRACING_ENVIRONMENT:-local}
+      COMPANY_GRPC_SERVER_ENABLE_REFLECTION: ${COMPANY_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMPANY_GRPC_PUBLISHED_PORT:-50057}:50057"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMPANY_METRICS_PUBLISHED_PORT:-9097}:9097"
+
 configs:
+  company_config:
+    file: ./services/company/configs/config.yaml
   hiring_config:
     file: ./services/hiring/configs/config.yaml
   vacancy_config:
