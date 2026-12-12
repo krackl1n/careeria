@@ -113,7 +113,44 @@ services:
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${NOTIFICATION_GRPC_PUBLISHED_PORT:-50058}:50058"
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${NOTIFICATION_METRICS_PUBLISHED_PORT:-9098}:9098"
 
+  minio:
+    extends:
+      file: docker-compose.server.yaml
+      service: minio
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${S3_PUBLISHED_PORT:-9000}:9000"
+
+  clamav:
+    extends:
+      file: docker-compose.server.yaml
+      service: clamav
+
+  file-db-init:
+    extends:
+      file: docker-compose.server.yaml
+      service: file-db-init
+
+  file-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: file-migrate
+    environment:
+      FILE_LOGGER_ENV: local
+
+  file:
+    extends:
+      file: docker-compose.server.yaml
+      service: file
+    environment:
+      FILE_LOGGER_ENV: local
+      FILE_GRPC_SERVER_ENABLE_REFLECTION: "true"
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${FILE_GRPC_PUBLISHED_PORT:-50056}:50056"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${FILE_METRICS_PUBLISHED_PORT:-9096}:9096"
+
 configs:
+  file_config:
+    file: ./services/file/configs/config.yaml
   notification_config:
     file: ./services/notification/configs/config.yaml
   company_config:
@@ -126,4 +163,6 @@ configs:
     file: ./services/candidate/configs/config.yaml
 
 volumes:
+  minio_data:
+  clamav_data:
   postgres_data:

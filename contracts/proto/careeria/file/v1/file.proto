@@ -1,0 +1,85 @@
+syntax = "proto3";
+package careeria.file.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1;filev1";
+enum FileState {
+  FILE_STATE_UNSPECIFIED = 0;
+  FILE_STATE_UPLOADING = 1;
+  FILE_STATE_CHECKING = 2;
+  FILE_STATE_READY = 3;
+  FILE_STATE_REJECTED = 4;
+  FILE_STATE_DELETING = 5;
+  FILE_STATE_DELETED = 6;
+}
+enum FileUploadState {
+  FILE_UPLOAD_STATE_UNSPECIFIED = 0;
+  FILE_UPLOAD_STATE_INITIALIZING = 1;
+  FILE_UPLOAD_STATE_UPLOADING = 2;
+  FILE_UPLOAD_STATE_COMPLETING = 3;
+  FILE_UPLOAD_STATE_COMPLETED = 4;
+  FILE_UPLOAD_STATE_CANCELLED = 5;
+  FILE_UPLOAD_STATE_EXPIRED = 6;
+}
+enum FileBindingStatus {
+  FILE_BINDING_STATUS_UNSPECIFIED = 0;
+  FILE_BINDING_STATUS_PENDING = 1;
+  FILE_BINDING_STATUS_ACTIVE = 2;
+  FILE_BINDING_STATUS_RELEASED = 3;
+}
+message VerifiedFileContent {
+  string mime_type = 1;
+  int64 size_bytes = 2;
+  string sha256 = 3;
+}
+message StoredFile {
+  string id = 1;
+  string owner_identity_id = 2;
+  string purpose = 3;
+  FileState state = 4;
+  string declared_filename = 5;
+  VerifiedFileContent verified = 6;
+  string rejection_code = 7;
+  int64 version = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  google.protobuf.Timestamp ready_at = 11;
+  google.protobuf.Timestamp deleted_at = 12;
+}
+message FileUploadSession {
+  string id = 1;
+  string file_id = 2;
+  string begin_operation_id = 3;
+  FileUploadState state = 4;
+  google.protobuf.Timestamp expires_at = 5;
+  google.protobuf.Timestamp last_upload_url_expires_at = 6;
+  int64 version = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+message FileResourceBinding {
+  string id = 1;
+  string file_id = 2;
+  string owner_service = 3;
+  string resource_type = 4;
+  string resource_id = 5;
+  string bind_operation_id = 6;
+  optional string release_operation_id = 7;
+  FileBindingStatus status = 8;
+  int64 version = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp released_at = 11;
+}
+message FileUploadObservation {
+  StoredFile file = 1;
+  FileUploadSession session = 2;
+  FileResourceBinding binding = 3;
+}
+message FileUploadPartURL {
+  int32 part_number = 1;
+  string url = 2;
+  string method = 3;
+  map<string, string> headers = 4;
+  google.protobuf.Timestamp expires_at = 5;
+}

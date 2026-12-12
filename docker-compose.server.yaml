@@ -393,6 +393,31 @@ x-notification-environment: &notification-environment
   NOTIFICATION_EVENTS_CONSUMER_CONNECTION_SASL_ENABLED:
   NOTIFICATION_EVENTS_CONSUMER_CONNECTION_SASL_MECHANISM:
 
+x-file-environment: &file-environment
+  FILE_CONFIG_FILE: "${FILE_CONFIG_FILE:-/app/configs/config.yaml}"
+  FILE_POSTGRES_CONNECTION_HOST: "${FILE_POSTGRES_CONNECTION_HOST-${POSTGRES_HOST:-postgres}}"
+  FILE_POSTGRES_CONNECTION_PORT: "${FILE_POSTGRES_CONNECTION_PORT-${POSTGRES_PORT:-5432}}"
+  FILE_POSTGRES_CONNECTION_USER: "${FILE_POSTGRES_CONNECTION_USER-${POSTGRES_USER:-careeria}}"
+  FILE_POSTGRES_CONNECTION_PASSWORD: "${FILE_POSTGRES_CONNECTION_PASSWORD-${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}}"
+  FILE_POSTGRES_CONNECTION_DATABASE: "${FILE_POSTGRES_CONNECTION_DATABASE:-file}"
+  FILE_STORAGE_ENDPOINT: "${FILE_STORAGE_ENDPOINT-${S3_ENDPOINT:-minio:9000}}"
+  FILE_STORAGE_PUBLIC_ENDPOINT: "${FILE_STORAGE_PUBLIC_ENDPOINT-${S3_PUBLIC_ENDPOINT:-127.0.0.1:9000}}"
+  FILE_STORAGE_ACCESS_KEY: "${FILE_STORAGE_ACCESS_KEY-${S3_ACCESS_KEY:-careeria}}"
+  FILE_STORAGE_SECRET_KEY: "${FILE_STORAGE_SECRET_KEY-${S3_SECRET_KEY:-}}"
+  FILE_ANTIVIRUS_ADDRESS: "${FILE_ANTIVIRUS_ADDRESS-${ANTIVIRUS_ADDRESS:-clamav:3310}}"
+  FILE_SERVICE_IDENTITIES: "${FILE_SERVICE_IDENTITIES-${SERVICE_IDENTITIES:-}}"
+  FILE_TRACING_ENDPOINT: "${FILE_TRACING_ENDPOINT-${OTEL_GRPC_ENDPOINT:-host.docker.internal:4317}}"
+  FILE_LOGGER_ENV:
+  FILE_GRPC_SERVER_ENABLE_REFLECTION:
+  FILE_GRPC_SERVER_ADDR:
+  FILE_REQUEST_TIMEOUT:
+  FILE_STORAGE_SECURE:
+  FILE_STORAGE_PUBLIC_SECURE:
+  FILE_STORAGE_TIMEOUT:
+  FILE_WORKER_POLL_INTERVAL:
+  FILE_TRACING_ENABLED:
+  FILE_RETENTION_WRITE_GRACE:
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -625,7 +650,97 @@ services:
     stop_grace_period: ${NOTIFICATION_STOP_GRACE_PERIOD:-30s}
     restart: unless-stopped
 
+  minio:
+    image: careeria-minio:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: deploy/minio/Dockerfile
+    environment:
+      MINIO_ROOT_USER: "${S3_ACCESS_KEY:-careeria}"
+      MINIO_ROOT_PASSWORD: "${S3_SECRET_KEY:-}"
+      MINIO_BROWSER: "off"
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:1.4_base@sha256:03622a4d335acc823d7775bb823267e5a9f2373f6f22a2e5c5d467b01a542a0a
+    environment:
+      CLAMD_CONF_StreamMaxLength: 32M
+      CLAMD_CONF_MaxFileSize: 32M
+      CLAMD_CONF_MaxScanSize: 64M
+      CLAMD_CONF_AlertExceedsMax: "yes"
+    volumes:
+      - clamav_data:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping", "1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  file-db-init:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: "${FILE_POSTGRES_CONNECTION_HOST-${POSTGRES_HOST:-postgres}}"
+      PGPORT: "${FILE_POSTGRES_CONNECTION_PORT-${POSTGRES_PORT:-5432}}"
+      PGUSER: "${FILE_POSTGRES_CONNECTION_USER-${POSTGRES_USER:-careeria}}"
+      PGPASSWORD: "${FILE_POSTGRES_CONNECTION_PASSWORD-${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}}"
+      PGDATABASE: postgres
+      FILE_DATABASE: "${FILE_POSTGRES_CONNECTION_DATABASE:-file}"
+    command: ["sh", "-ec", 'psql --set=ON_ERROR_STOP=1 --set=database="$$FILE_DATABASE" --file=/scripts/create-database.sql']
+    volumes:
+      - ./deploy/postgres/create-database.sql:/scripts/create-database.sql:ro
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  file-migrate:
+    image: careeria-file-migrate:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/file/Dockerfile
+      target: migrate
+    environment: *file-environment
+    configs:
+      - source: file_config
+        target: /app/configs/config.yaml
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      file-db-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  file:
+    image: careeria-file:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/file/Dockerfile
+      target: service
+    environment: *file-environment
+    configs:
+      - source: file_config
+        target: /app/configs/config.yaml
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    depends_on:
+      file-migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_started
+      clamav:
+        condition: service_healthy
+    stop_grace_period: 30s
+    restart: unless-stopped
+
 configs:
+  file_config:
+    file: ./services/file/configs/config.yaml
   notification_config:
     file: ./services/notification/configs/config.yaml
   company_config:
@@ -638,4 +753,6 @@ configs:
     file: ./services/candidate/configs/config.yaml
 
 volumes:
+  minio_data:
+  clamav_data:
   postgres_data:

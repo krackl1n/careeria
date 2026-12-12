@@ -3,6 +3,7 @@ package config
 import "strings"
 
 var initialisms = []string{
+	"MIME",
 	"HTTPS",
 	"GRPC",
 	"HTTP",

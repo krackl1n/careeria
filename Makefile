@@ -54,7 +54,7 @@ PLANTUML_ARCHITECTURE_OUTPUT_DIR := $(PLANTUML_ARCHITECTURE_DIR)/images/generate
 PLANTUML_ARCHITECTURE_SOURCES := $(shell find $(PLANTUML_ARCHITECTURE_SOURCE_DIR) -type f -name '*.puml' ! -path '*/common/*' ! -path '*/model/*' | sort | sed "s/.*/'&'/")
 
 MODULE_DIRS := $(shell find . -name go.mod -not -path '*/vendor/*' -exec dirname {} \; | sort)
-MIGRATION_SERVICES := identity vacancy candidate hiring company notification
+MIGRATION_SERVICES := identity vacancy candidate hiring company notification file
 
 .PHONY: \
 	help \
@@ -69,7 +69,7 @@ MIGRATION_SERVICES := identity vacancy candidate hiring company notification
 	docs docs-build docs-stop docs-test idef0-render \
 	architecture-validate \
 	plantuml-architecture plantuml-architecture-validate \
-	run-gateway run-identity run-vacancy run-candidate run-hiring run-company run-notification \
+	run-gateway run-identity run-vacancy run-candidate run-hiring run-company run-notification run-file \
 	migrate-new migrate-up migrate-status migrate-version \
 	proto-generate proto-lint proto-format
 
@@ -297,9 +297,12 @@ run-company: ## Run Company using the local Compose configuration.
 run-notification: ## Run Notification using the local Compose configuration.
 	$(COMPOSE) up --build notification
 
+run-file: ## Run File with MinIO and ClamAV using local Compose.
+	$(COMPOSE) up --build file
+
 migrate-new: install-goose ## Create a Goose SQL migration; SERVICE and NAME are required.
 	@case "$(SERVICE)" in \
-		identity|vacancy|candidate|hiring|company|notification) ;; \
+		identity|vacancy|candidate|hiring|company|notification|file) ;; \
 		*) \
 			printf '%s\n' 'SERVICE must be one of: $(MIGRATION_SERVICES)' >&2; \
 			exit 2; \
@@ -328,14 +331,14 @@ migrate-version: ## Show the current migration version; SERVICE is required.
 
 define run_migration
 	@case "$(SERVICE)" in \
-		hiring|candidate|vacancy|company|notification) $(COMPOSE) run --rm --build $(SERVICE)-migrate $(1) ;; \
+		hiring|candidate|vacancy|company|notification|file) $(COMPOSE) run --rm --build $(SERVICE)-migrate $(1) ;; \
 		*) $(GO) -C services/$(SERVICE) run ./cmd/migrate $(1) ;; \
 	esac
 endef
 
 define require_migration_service
 	@case "$(SERVICE)" in \
-		identity|vacancy|candidate|hiring|company|notification|meeting|document|organization) ;; \
+		identity|vacancy|candidate|hiring|company|notification|file|meeting|document|organization) ;; \
 		*) \
 			printf '%s\n' 'SERVICE must be one of: $(MIGRATION_SERVICES)' >&2; \
 			exit 2; \
