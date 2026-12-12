@@ -8,7 +8,7 @@ require (
 	github.com/krackl1n/careeria/closer v0.0.0
 	github.com/krackl1n/careeria/config v0.0.0
 	github.com/krackl1n/careeria/contracts v0.0.0
-	github.com/krackl1n/careeria/ctxmeta v0.0.0 // indirect
+	github.com/krackl1n/careeria/ctxmeta v0.0.0
 	github.com/krackl1n/careeria/grpc v0.0.0
 	github.com/krackl1n/careeria/idgen v0.0.0
 	github.com/krackl1n/careeria/jwt v0.0.0
@@ -30,6 +30,7 @@ require (
 require (
 	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/jackc/pgx/v5 v5.10.0
+	github.com/prometheus/client_golang v1.23.2
 	github.com/redis/go-redis/v9 v9.22.0
 	golang.org/x/crypto v0.54.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260819154853-08b0e4226688
@@ -68,7 +69,6 @@ require (
 	github.com/pelletier/go-toml/v2 v2.2.4 // indirect
 	github.com/pierrec/lz4/v4 v4.1.27 // indirect
 	github.com/pressly/goose/v3 v3.27.2 // indirect
-	github.com/prometheus/client_golang v1.23.2 // indirect
 	github.com/prometheus/client_model v0.6.2 // indirect
 	github.com/prometheus/common v0.66.1 // indirect
 	github.com/prometheus/procfs v0.20.1 // indirect

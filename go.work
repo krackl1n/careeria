@@ -31,5 +31,6 @@ use (
 	./services/company
 	./services/hiring
 	./services/identity
+	./services/notification
 	./services/vacancy
 )
