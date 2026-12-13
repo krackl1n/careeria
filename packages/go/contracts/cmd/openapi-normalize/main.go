@@ -11,6 +11,7 @@ import (
 	openapiv2 "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/api/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	_ "github.com/krackl1n/careeria/contracts/gen/careeria/communication/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
@@ -28,14 +29,15 @@ const (
 )
 
 var schemaPackages = map[protoreflect.FullName]struct{}{
-	"careeria.api.v1":          {},
-	"careeria.identity.v1":     {},
-	"careeria.candidate.v1":    {},
-	"careeria.company.v1":      {},
-	"careeria.file.v1":         {},
-	"careeria.hiring.v1":       {},
-	"careeria.notification.v1": {},
-	"careeria.vacancy.v1":      {},
+	"careeria.api.v1":           {},
+	"careeria.identity.v1":      {},
+	"careeria.candidate.v1":     {},
+	"careeria.communication.v1": {},
+	"careeria.company.v1":       {},
+	"careeria.file.v1":          {},
+	"careeria.hiring.v1":        {},
+	"careeria.notification.v1":  {},
+	"careeria.vacancy.v1":       {},
 }
 
 var publicOperationIDs = map[string]struct{}{

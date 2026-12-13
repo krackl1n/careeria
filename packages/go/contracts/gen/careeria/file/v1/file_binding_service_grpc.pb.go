@@ -10,22 +10,63 @@ import (
 )
 
 const _ = grpc.SupportPackageIsVersion9
+
 const (
-	FileBindingService_BindFile_FullMethodName       = "/careeria.file.v1.FileBindingService/BindFile"
-	FileBindingService_ReleaseBinding_FullMethodName = "/careeria.file.v1.FileBindingService/ReleaseBinding"
-	FileBindingService_GetDownloadURL_FullMethodName = "/careeria.file.v1.FileBindingService/GetDownloadURL"
+	FileBindingService_InspectFileForBinding_FullMethodName = "/careeria.file.v1.FileBindingService/InspectFileForBinding"
+	FileBindingService_GetFileBinding_FullMethodName        = "/careeria.file.v1.FileBindingService/GetFileBinding"
+	FileBindingService_ResolveBindingRelease_FullMethodName = "/careeria.file.v1.FileBindingService/ResolveBindingRelease"
+	FileBindingService_BindFile_FullMethodName              = "/careeria.file.v1.FileBindingService/BindFile"
+	FileBindingService_ReleaseBinding_FullMethodName        = "/careeria.file.v1.FileBindingService/ReleaseBinding"
+	FileBindingService_GetDownloadURL_FullMethodName        = "/careeria.file.v1.FileBindingService/GetDownloadURL"
 )
 
 type FileBindingServiceClient interface {
+	InspectFileForBinding(ctx context.Context, in *InspectFileForBindingRequest, opts ...grpc.CallOption) (*InspectFileForBindingResponse, error)
+	GetFileBinding(ctx context.Context, in *GetFileBindingRequest, opts ...grpc.CallOption) (*GetFileBindingResponse, error)
+	ResolveBindingRelease(ctx context.Context, in *ResolveBindingReleaseRequest, opts ...grpc.CallOption) (*ResolveBindingReleaseResponse, error)
 	BindFile(ctx context.Context, in *BindFileRequest, opts ...grpc.CallOption) (*BindFileResponse, error)
 	ReleaseBinding(ctx context.Context, in *ReleaseBindingRequest, opts ...grpc.CallOption) (*ReleaseBindingResponse, error)
 	GetDownloadURL(ctx context.Context, in *GetDownloadURLRequest, opts ...grpc.CallOption) (*GetDownloadURLResponse, error)
 }
-type fileBindingServiceClient struct{ cc grpc.ClientConnInterface }
+
+type fileBindingServiceClient struct {
+	cc grpc.ClientConnInterface
+}
 
 func NewFileBindingServiceClient(cc grpc.ClientConnInterface) FileBindingServiceClient {
 	return &fileBindingServiceClient{cc}
 }
+
+func (c *fileBindingServiceClient) InspectFileForBinding(ctx context.Context, in *InspectFileForBindingRequest, opts ...grpc.CallOption) (*InspectFileForBindingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InspectFileForBindingResponse)
+	err := c.cc.Invoke(ctx, FileBindingService_InspectFileForBinding_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *fileBindingServiceClient) GetFileBinding(ctx context.Context, in *GetFileBindingRequest, opts ...grpc.CallOption) (*GetFileBindingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetFileBindingResponse)
+	err := c.cc.Invoke(ctx, FileBindingService_GetFileBinding_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *fileBindingServiceClient) ResolveBindingRelease(ctx context.Context, in *ResolveBindingReleaseRequest, opts ...grpc.CallOption) (*ResolveBindingReleaseResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResolveBindingReleaseResponse)
+	err := c.cc.Invoke(ctx, FileBindingService_ResolveBindingRelease_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *fileBindingServiceClient) BindFile(ctx context.Context, in *BindFileRequest, opts ...grpc.CallOption) (*BindFileResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BindFileResponse)
@@ -35,6 +76,7 @@ func (c *fileBindingServiceClient) BindFile(ctx context.Context, in *BindFileReq
 	}
 	return out, nil
 }
+
 func (c *fileBindingServiceClient) ReleaseBinding(ctx context.Context, in *ReleaseBindingRequest, opts ...grpc.CallOption) (*ReleaseBindingResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ReleaseBindingResponse)
@@ -44,6 +86,7 @@ func (c *fileBindingServiceClient) ReleaseBinding(ctx context.Context, in *Relea
 	}
 	return out, nil
 }
+
 func (c *fileBindingServiceClient) GetDownloadURL(ctx context.Context, in *GetDownloadURLRequest, opts ...grpc.CallOption) (*GetDownloadURLResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetDownloadURLResponse)
@@ -55,13 +98,26 @@ func (c *fileBindingServiceClient) GetDownloadURL(ctx context.Context, in *GetDo
 }
 
 type FileBindingServiceServer interface {
+	InspectFileForBinding(context.Context, *InspectFileForBindingRequest) (*InspectFileForBindingResponse, error)
+	GetFileBinding(context.Context, *GetFileBindingRequest) (*GetFileBindingResponse, error)
+	ResolveBindingRelease(context.Context, *ResolveBindingReleaseRequest) (*ResolveBindingReleaseResponse, error)
 	BindFile(context.Context, *BindFileRequest) (*BindFileResponse, error)
 	ReleaseBinding(context.Context, *ReleaseBindingRequest) (*ReleaseBindingResponse, error)
 	GetDownloadURL(context.Context, *GetDownloadURLRequest) (*GetDownloadURLResponse, error)
 	mustEmbedUnimplementedFileBindingServiceServer()
 }
+
 type UnimplementedFileBindingServiceServer struct{}
 
+func (UnimplementedFileBindingServiceServer) InspectFileForBinding(context.Context, *InspectFileForBindingRequest) (*InspectFileForBindingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method InspectFileForBinding not implemented")
+}
+func (UnimplementedFileBindingServiceServer) GetFileBinding(context.Context, *GetFileBindingRequest) (*GetFileBindingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetFileBinding not implemented")
+}
+func (UnimplementedFileBindingServiceServer) ResolveBindingRelease(context.Context, *ResolveBindingReleaseRequest) (*ResolveBindingReleaseResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ResolveBindingRelease not implemented")
+}
 func (UnimplementedFileBindingServiceServer) BindFile(context.Context, *BindFileRequest) (*BindFileResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method BindFile not implemented")
 }
@@ -71,19 +127,75 @@ func (UnimplementedFileBindingServiceServer) ReleaseBinding(context.Context, *Re
 func (UnimplementedFileBindingServiceServer) GetDownloadURL(context.Context, *GetDownloadURLRequest) (*GetDownloadURLResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetDownloadURL not implemented")
 }
-func (UnimplementedFileBindingServiceServer) mustEmbedUnimplementedFileBindingServiceServer() {
-}
-func (UnimplementedFileBindingServiceServer) testEmbeddedByValue() {
-}
+func (UnimplementedFileBindingServiceServer) mustEmbedUnimplementedFileBindingServiceServer() {}
+func (UnimplementedFileBindingServiceServer) testEmbeddedByValue()                            {}
 
-type UnsafeFileBindingServiceServer interface{ mustEmbedUnimplementedFileBindingServiceServer() }
+type UnsafeFileBindingServiceServer interface {
+	mustEmbedUnimplementedFileBindingServiceServer()
+}
 
 func RegisterFileBindingServiceServer(s grpc.ServiceRegistrar, srv FileBindingServiceServer) {
+
 	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&FileBindingService_ServiceDesc, srv)
 }
+
+func _FileBindingService_InspectFileForBinding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InspectFileForBindingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FileBindingServiceServer).InspectFileForBinding(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FileBindingService_InspectFileForBinding_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FileBindingServiceServer).InspectFileForBinding(ctx, req.(*InspectFileForBindingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FileBindingService_GetFileBinding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetFileBindingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FileBindingServiceServer).GetFileBinding(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FileBindingService_GetFileBinding_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FileBindingServiceServer).GetFileBinding(ctx, req.(*GetFileBindingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FileBindingService_ResolveBindingRelease_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolveBindingReleaseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FileBindingServiceServer).ResolveBindingRelease(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FileBindingService_ResolveBindingRelease_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FileBindingServiceServer).ResolveBindingRelease(ctx, req.(*ResolveBindingReleaseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _FileBindingService_BindFile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(BindFileRequest)
 	if err := dec(in); err != nil {
@@ -92,12 +204,16 @@ func _FileBindingService_BindFile_Handler(srv interface{}, ctx context.Context, 
 	if interceptor == nil {
 		return srv.(FileBindingServiceServer).BindFile(ctx, in)
 	}
-	info := &grpc.UnaryServerInfo{Server: srv, FullMethod: FileBindingService_BindFile_FullMethodName}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FileBindingService_BindFile_FullMethodName,
+	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(FileBindingServiceServer).BindFile(ctx, req.(*BindFileRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
+
 func _FileBindingService_ReleaseBinding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ReleaseBindingRequest)
 	if err := dec(in); err != nil {
@@ -106,12 +222,16 @@ func _FileBindingService_ReleaseBinding_Handler(srv interface{}, ctx context.Con
 	if interceptor == nil {
 		return srv.(FileBindingServiceServer).ReleaseBinding(ctx, in)
 	}
-	info := &grpc.UnaryServerInfo{Server: srv, FullMethod: FileBindingService_ReleaseBinding_FullMethodName}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FileBindingService_ReleaseBinding_FullMethodName,
+	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(FileBindingServiceServer).ReleaseBinding(ctx, req.(*ReleaseBindingRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
+
 func _FileBindingService_GetDownloadURL_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetDownloadURLRequest)
 	if err := dec(in); err != nil {
@@ -120,11 +240,45 @@ func _FileBindingService_GetDownloadURL_Handler(srv interface{}, ctx context.Con
 	if interceptor == nil {
 		return srv.(FileBindingServiceServer).GetDownloadURL(ctx, in)
 	}
-	info := &grpc.UnaryServerInfo{Server: srv, FullMethod: FileBindingService_GetDownloadURL_FullMethodName}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FileBindingService_GetDownloadURL_FullMethodName,
+	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(FileBindingServiceServer).GetDownloadURL(ctx, req.(*GetDownloadURLRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-var FileBindingService_ServiceDesc = grpc.ServiceDesc{ServiceName: "careeria.file.v1.FileBindingService", HandlerType: (*FileBindingServiceServer)(nil), Methods: []grpc.MethodDesc{{MethodName: "BindFile", Handler: _FileBindingService_BindFile_Handler}, {MethodName: "ReleaseBinding", Handler: _FileBindingService_ReleaseBinding_Handler}, {MethodName: "GetDownloadURL", Handler: _FileBindingService_GetDownloadURL_Handler}}, Streams: []grpc.StreamDesc{}, Metadata: "careeria/file/v1/file_binding_service.proto"}
+var FileBindingService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "careeria.file.v1.FileBindingService",
+	HandlerType: (*FileBindingServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "InspectFileForBinding",
+			Handler:    _FileBindingService_InspectFileForBinding_Handler,
+		},
+		{
+			MethodName: "GetFileBinding",
+			Handler:    _FileBindingService_GetFileBinding_Handler,
+		},
+		{
+			MethodName: "ResolveBindingRelease",
+			Handler:    _FileBindingService_ResolveBindingRelease_Handler,
+		},
+		{
+			MethodName: "BindFile",
+			Handler:    _FileBindingService_BindFile_Handler,
+		},
+		{
+			MethodName: "ReleaseBinding",
+			Handler:    _FileBindingService_ReleaseBinding_Handler,
+		},
+		{
+			MethodName: "GetDownloadURL",
+			Handler:    _FileBindingService_GetDownloadURL_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "careeria/file/v1/file_binding_service.proto",
+}

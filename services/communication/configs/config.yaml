@@ -1,0 +1,180 @@
+logger:
+  level: info
+  format: json
+  add_source: false
+  service: communication
+  env: production
+  version: dev
+
+grpc_server:
+  addr: :50059
+  enable_health: false
+  enable_reflection: false
+  connection_timeout: 5s
+  max_recv_msg_size: 4194304
+  max_send_msg_size: 4194304
+
+shutdown:
+  timeout: 15s
+
+migration_timeout: 1m
+request_timeout: 15s
+
+postgres:
+  connection:
+    port: 5432
+    database: communication
+    ssl_mode: disable
+  max_conns: 10
+  min_conns: 1
+  max_conn_lifetime: 1h
+  max_conn_idle_time: 30m
+  health_check_period: 1m
+
+metrics:
+  enabled: true
+  addr: :9099
+  namespace: careeria_communication
+  read_header_timeout: 5s
+
+tracing:
+  enabled: false
+  service_name: communication
+  service_version: dev
+  environment: production
+  exporter: grpc
+  insecure: true
+  sampling_ratio: 1
+  export_timeout: 5s
+  shutdown_timeout: 5s
+  batch_timeout: 5s
+  max_queue_size: 2048
+  max_export_batch_size: 512
+
+authorization:
+  timeout: 5s
+
+authorization_client:
+  insecure: true
+  tls:
+    enabled: false
+    ca_file: ""
+    client_cert_file: ""
+    client_key_file: ""
+    server_name: ""
+  user_agent: careeria-communication
+  max_recv_message_size: 4194304
+  max_send_message_size: 4194304
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false
+
+default_page_size: 20
+creation_attempts: 3
+conversation:
+  max_participants: 100
+messaging:
+  max_text_runes: 4000
+  max_attachments: 10
+  max_attachment_bytes: 52428800
+  edit_window: 24h
+  allowed_mime_types: [application/pdf, image/jpeg, image/png, text/plain, application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+  allowed_file_purposes: [message_attachment]
+  emoji_codes: [thumbs_up, thumbs_down, heart, laugh, surprised, sad]
+integration_timeout: 5s
+file_attempts: 3
+access_policy:
+  tenant_id: platform
+  platform_id: careeria
+  permissions:
+    create_direct_conversation: create_direct_conversation
+    create_context_conversation: create_context_conversation
+    read_conversation: read_conversation
+    list_conversations: list_conversations
+    add_participant: add_participant
+    remove_participant: remove_participant
+    archive_conversation: archive_conversation
+    close_conversation: close_conversation
+    send_message: send_message
+    edit_message: edit_message
+    delete_message: delete_message
+    mark_read: mark_read
+    react: react
+    download_attachment: download_attachment
+
+identity_client:
+  insecure: true
+  tls:
+    enabled: false
+    ca_file: ""
+    client_cert_file: ""
+    client_key_file: ""
+    server_name: ""
+  user_agent: careeria-communication
+  max_recv_message_size: 4194304
+  max_send_message_size: 4194304
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false
+
+hiring_client:
+  insecure: true
+  tls:
+    enabled: false
+    ca_file: ""
+    client_cert_file: ""
+    client_key_file: ""
+    server_name: ""
+  user_agent: careeria-communication
+  max_recv_message_size: 4194304
+  max_send_message_size: 4194304
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false
+
+file_client:
+  insecure: true
+  tls:
+    enabled: false
+    ca_file: ""
+    client_cert_file: ""
+    client_key_file: ""
+    server_name: ""
+  user_agent: careeria-communication
+  max_recv_message_size: 4194304
+  max_send_message_size: 4194304
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false
+
+worker:
+  concurrency: 4
+  poll_interval: 5s
+  operation_timeout: 30s
+send_recovery:
+  batch_size: 20
+  retry_delay: 1m
+cleanup:
+  batch_size: 20
+  lease: 1m
+  operation_timeout: 5s
+  max_attempts: 10
+cleanup_retry:
+  initial_delay: 5s
+  max_delay: 5m

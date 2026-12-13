@@ -16,6 +16,7 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	policyv1 "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
 	candidatev1 "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	communicationv1 "github.com/krackl1n/careeria/contracts/gen/careeria/communication/v1"
 	companyv1 "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
 	filev1 "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1"
 	hiringv1 "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
@@ -34,6 +35,8 @@ var pathField = regexp.MustCompile(`\{([a-z_]+)\}`)
 
 func businessMethods() []protoreflect.MethodDescriptor {
 	files := []protoreflect.FileDescriptor{
+		communicationv1.File_careeria_communication_v1_conversation_service_proto,
+		communicationv1.File_careeria_communication_v1_messaging_service_proto,
 		filev1.File_careeria_file_v1_file_upload_service_proto,
 		filev1.File_careeria_file_v1_file_binding_service_proto,
 		notificationv1.File_careeria_notification_v1_notification_service_proto,
@@ -221,6 +224,12 @@ func TestAllBusinessHTTPBindingsOverHTTPS(t *testing.T) {
 	mux := runtime.NewServeMux()
 	ctx := context.Background()
 	registrations := []func() error{
+		func() error {
+			return communicationv1.RegisterConversationServiceHandlerClient(ctx, mux, communicationv1.NewConversationServiceClient(connection))
+		},
+		func() error {
+			return communicationv1.RegisterMessagingServiceHandlerClient(ctx, mux, communicationv1.NewMessagingServiceClient(connection))
+		},
 		func() error {
 			return filev1.RegisterFileUploadServiceHandlerClient(ctx, mux, filev1.NewFileUploadServiceClient(connection))
 		},

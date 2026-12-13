@@ -307,3 +307,13 @@ func newRPCFixture(t *testing.T, modify func(*businessStub), timeouts *intercept
 	result.registry = registry
 	return result
 }
+
+func (s *businessStub) InspectFileForBinding(ctx context.Context, caller access.Caller, fileID uuid.UUID, resourceType string, resourceID uuid.UUID) (*file.File, error) {
+	return s.upload.File, s.record(ctx, "InspectFileForBinding", caller, fileID, resourceType, resourceID)
+}
+func (s *businessStub) GetFileBinding(ctx context.Context, caller access.Caller, fileID, bindingID uuid.UUID) (*file.File, *binding.Binding, error) {
+	return s.upload.File, s.upload.Binding, s.record(ctx, "GetFileBinding", caller, fileID, bindingID)
+}
+func (s *businessStub) ResolveBindingRelease(ctx context.Context, caller access.Caller, fileID, bindID, releaseID uuid.UUID, resourceType string, resourceID uuid.UUID) (*file.File, *binding.Binding, error) {
+	return s.upload.File, s.upload.Binding, s.record(ctx, "ResolveBindingRelease", caller, fileID, bindID, releaseID, resourceType, resourceID)
+}

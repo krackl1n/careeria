@@ -27,8 +27,8 @@ func (a *App) GRPCServer() (*grpcserver.Server, error) {
 		Metrics:       metrics,
 		ErrorResolver: a.ErrorResolver(),
 		Authentication: &interceptor.AuthenticationConfig{
-			Authenticator: serviceauth.RecipientAuthenticator{Token: a.dependencies.Config.RecipientServiceToken},
-			Matcher:       matcher.MatchMethods(identityadminv1.IdentityRecipientService_GetRecipientEmail_FullMethodName),
+			Authenticator: serviceauth.InternalAuthenticator{RecipientToken: a.dependencies.Config.RecipientServiceToken, DirectoryToken: a.dependencies.Config.DirectoryServiceToken},
+			Matcher:       matcher.MatchMethods(identityadminv1.IdentityRecipientService_GetRecipientEmail_FullMethodName, identityadminv1.IdentityDirectoryService_RequireActiveIdentities_FullMethodName),
 		},
 	})
 	server, err := grpcserver.New(a.dependencies.Config.GRPCServer, grpcserver.WithUnaryInterceptors(preset.Unary...), grpcserver.WithStreamInterceptors(preset.Stream...), grpcserver.WithServerOptions(grpc.StatsHandler(preset.StatsHandler)))
@@ -59,6 +59,11 @@ func (a *App) GRPCServer() (*grpcserver.Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	directory, err := a.DirectoryHandler()
+	if err != nil {
+		return nil, err
+	}
+	identityadminv1.RegisterIdentityDirectoryServiceServer(server.GRPC(), directory)
 	identityadminv1.RegisterIdentityRecipientServiceServer(server.GRPC(), recipient)
 	identityv1.RegisterAuthenticationServiceServer(server.GRPC(), authentication)
 	identityv1.RegisterRegistrationServiceServer(server.GRPC(), registration)

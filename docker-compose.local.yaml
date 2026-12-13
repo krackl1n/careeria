@@ -148,7 +148,34 @@ services:
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${FILE_GRPC_PUBLISHED_PORT:-50056}:50056"
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${FILE_METRICS_PUBLISHED_PORT:-9096}:9096"
 
+  communication-db-init:
+    extends:
+      file: docker-compose.server.yaml
+      service: communication-db-init
+
+  communication-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: communication-migrate
+    environment:
+      COMMUNICATION_LOGGER_ENV: ${COMMUNICATION_LOGGER_ENV:-local}
+      COMMUNICATION_TRACING_ENVIRONMENT: ${COMMUNICATION_TRACING_ENVIRONMENT:-local}
+
+  communication:
+    extends:
+      file: docker-compose.server.yaml
+      service: communication
+    environment:
+      COMMUNICATION_LOGGER_ENV: ${COMMUNICATION_LOGGER_ENV:-local}
+      COMMUNICATION_TRACING_ENVIRONMENT: ${COMMUNICATION_TRACING_ENVIRONMENT:-local}
+      COMMUNICATION_GRPC_SERVER_ENABLE_REFLECTION: ${COMMUNICATION_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMMUNICATION_GRPC_PUBLISHED_PORT:-50059}:50059"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMMUNICATION_METRICS_PUBLISHED_PORT:-9099}:9099"
+
 configs:
+  communication_config:
+    file: ./services/communication/configs/config.yaml
   file_config:
     file: ./services/file/configs/config.yaml
   notification_config:

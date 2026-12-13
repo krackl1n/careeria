@@ -68,7 +68,7 @@ func TestRPCServiceRegistration(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		methods int
-	}{{pb.FileUploadService_ServiceDesc.ServiceName, 7}, {pb.FileBindingService_ServiceDesc.ServiceName, 3}} {
+	}{{pb.FileUploadService_ServiceDesc.ServiceName, 7}, {pb.FileBindingService_ServiceDesc.ServiceName, 6}} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newRPCFixture(t, nil, nil)
 			services := f.server.GRPC().GetServiceInfo()
