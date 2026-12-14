@@ -2,3 +2,9 @@ __pycache__/
 .DS_Store
 .site-docs/
 /.env
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.env*.local

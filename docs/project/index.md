@@ -25,3 +25,7 @@
 - [4.2. Информационная структура программного обеспечения](04-technology-infrastructure/02-information-structure/index.md)
 - [4.3. Сетевая архитектура программного обеспечения](04-technology-infrastructure/03-network-architecture/index.md)
 - [4.4. Разработка структуры пользовательского интерфейса ПО](04-technology-infrastructure/04-user-interface-structure.md)
+
+### [6. Промпт-инжиниринг ПО](06-prompt-engineering/index.md)
+- [6.1. Сравнительный анализ и обоснование выбора LLM-моделей разработки ПО](06-prompt-engineering/01-llm-comparative-analysis.md)
+- [6.2. Промпт ПО по технологии](06-prompt-engineering/02-prompt-engineering-patterns.md)
