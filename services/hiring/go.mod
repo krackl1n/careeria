@@ -3,6 +3,7 @@ module github.com/krackl1n/careeria/services/hiring
 go 1.26.5
 
 require (
+	github.com/golang-jwt/jwt/v5 v5.3.1
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/krackl1n/careeria/clock v0.0.0
@@ -47,6 +48,7 @@ require (
 	github.com/jackc/puddle/v2 v2.2.2 // indirect
 	github.com/mfridman/interpolate v0.0.2 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
+	github.com/openfga/api/proto v0.0.0-20260723150800-6981fff8d33b // indirect
 	github.com/pelletier/go-toml/v2 v2.2.4 // indirect
 	github.com/pressly/goose/v3 v3.27.2 // indirect
 	github.com/prometheus/client_golang v1.23.2 // indirect
@@ -79,6 +81,7 @@ require (
 	golang.org/x/sync v0.22.0 // indirect
 	golang.org/x/sys v0.47.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
+	google.golang.org/genproto v0.0.0-20260715232425-e75dac1f907d // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20260819154853-08b0e4226688 // indirect
 )
 
@@ -113,3 +116,7 @@ replace github.com/krackl1n/careeria/tracing => ../../packages/go/tracing
 replace github.com/krackl1n/careeria/txmanager => ../../packages/go/txmanager
 
 replace github.com/krackl1n/careeria/migration => ../../packages/go/migration
+
+require github.com/krackl1n/careeria/authz v0.0.0
+
+replace github.com/krackl1n/careeria/authz => ../../packages/go/authz

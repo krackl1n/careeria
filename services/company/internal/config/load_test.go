@@ -29,6 +29,8 @@ func environment(t *testing.T) string {
 	t.Setenv("COMPANY_POSTGRES_CONNECTION_USER", "app")
 	t.Setenv("COMPANY_POSTGRES_CONNECTION_PASSWORD", "test-secret")
 
+	t.Setenv("COMPANY_IDENTITY_CLIENT_TARGET", "identity.internal:50052")
+	t.Setenv("COMPANY_IDENTITY_TOKEN", "directory-test-credential")
 	t.Setenv("COMPANY_AUTHORIZATION_CLIENT_TARGET", "openfga.internal:8081")
 	t.Setenv("COMPANY_AUTHORIZATION_STORE_ID", "store")
 	t.Setenv("COMPANY_AUTHORIZATION_AUTHORIZATION_MODEL_ID", "model")
@@ -53,6 +55,10 @@ func TestLoad(t *testing.T) {
 			valid: true,
 		},
 		{name: "request timeout override", key: "COMPANY_REQUEST_TIMEOUT", value: "45s", valid: true},
+		{name: "empty identity target", key: "COMPANY_IDENTITY_CLIENT_TARGET", value: ""},
+		{name: "empty identity credential", key: "COMPANY_IDENTITY_TOKEN", value: ""},
+		{name: "invalid identity credential", key: "COMPANY_IDENTITY_TOKEN", value: "two tokens"},
+		{name: "invalid integration timeout", key: "COMPANY_INTEGRATION_TIMEOUT", value: "0s"},
 		{name: "invalid request timeout", key: "COMPANY_REQUEST_TIMEOUT", value: "0s"},
 		{
 			name:  "role policy override",
@@ -117,6 +123,8 @@ func TestLoadConfigFile(t *testing.T) {
 		{"missing file", "missing", false},
 		{"password in YAML", "secret", false},
 		{"host in YAML", "host", false},
+		{"identity token in YAML", "identity_token", false},
+		{"identity target in YAML", "identity_target", false},
 		{"unknown field", "unknown", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -137,6 +145,10 @@ func TestLoadConfigFile(t *testing.T) {
 					text = strings.Replace(text, "    port: 5432", "    password: forbidden-in-yaml\n    port: 5432", 1)
 				case "host":
 					text = strings.Replace(text, "    port: 5432", "    host: forbidden.internal\n    port: 5432", 1)
+				case "identity_token":
+					text += "\nidentity_token: forbidden-credential\n"
+				case "identity_target":
+					text = strings.Replace(text, "identity_client:", "identity_client:\n  target: forbidden.internal:50052", 1)
 				case "unknown":
 					text += "\nunknown_config_key: 10\n"
 				}
@@ -155,7 +167,7 @@ func TestLoadConfigFile(t *testing.T) {
 			if tc.mode == "selected" && err == nil && cfg.Logger.Level != "debug" {
 				t.Fatal("selected YAML file was ignored")
 			}
-			if (tc.mode == "secret" || tc.mode == "host") && (err == nil || !strings.Contains(err.Error(), "must not be present in YAML")) {
+			if (tc.mode == "secret" || tc.mode == "host" || tc.mode == "identity_token" || tc.mode == "identity_target") && (err == nil || !strings.Contains(err.Error(), "must not be present in YAML")) {
 				t.Fatalf("env-only policy not enforced: %v", err)
 			}
 		})
@@ -175,6 +187,8 @@ func TestLoadMigration(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			environment(t)
+			t.Setenv("COMPANY_IDENTITY_CLIENT_TARGET", "")
+			t.Setenv("COMPANY_IDENTITY_TOKEN", "")
 			t.Setenv("COMPANY_AUTHORIZATION_STORE_ID", "")
 			t.Setenv("COMPANY_AUTHORIZATION_AUTHORIZATION_MODEL_ID", "")
 			t.Setenv("COMPANY_AUTHORIZATION_CLIENT_TARGET", "")

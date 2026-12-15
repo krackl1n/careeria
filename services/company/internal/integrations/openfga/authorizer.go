@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -111,11 +112,12 @@ func (a *Authorizer) Authorize(ctx context.Context, actorID, companyID uuid.UUID
 	err = a.client.Require(
 		ctx,
 		authz.Access{
-			Actor:       authz.Actor{Type: "user", ID: actorID.String()},
-			Tenant:      authz.Tenant{ID: companyID.String()},
-			Resource:    authz.Resource("company", companyID.String()),
-			Permission:  rule.Permission,
-			Consistency: authz.ConsistencyHigherConsistency,
+			Actor:            authz.Actor{Type: "user", ID: actorID.String()},
+			Tenant:           authz.Tenant{ID: companyID.String()},
+			ContextualTuples: []authz.Tuple{{Subject: authz.User("user", actorID.String()), Relation: strings.ToLower(string(actor.Role)), Object: authz.Resource("company", companyID.String())}},
+			Resource:         authz.Resource("company", companyID.String()),
+			Permission:       rule.Permission,
+			Consistency:      authz.ConsistencyHigherConsistency,
 		},
 	)
 	if errors.Is(err, authz.ErrDenied) {

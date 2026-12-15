@@ -46,6 +46,7 @@ type Config struct {
 	ServiceIdentities   string
 	IntegrationTimeout  time.Duration
 	FileAttempts        int
+	FileRetryDelay      time.Duration
 	DefaultPageSize     int
 	CreationAttempts    int
 	Conversation        policy.Conversation
@@ -64,7 +65,7 @@ func (c Config) Validate() error {
 	if c.SendRecovery.RetryDelay <= c.Worker.OperationTimeout {
 		return fmt.Errorf("send recovery retry delay must exceed worker operation timeout")
 	}
-	if c.DefaultPageSize < 1 || c.DefaultPageSize > 100 || c.CreationAttempts < 1 || c.FileAttempts < 1 || c.IntegrationTimeout <= 0 {
+	if c.DefaultPageSize < 1 || c.DefaultPageSize > 100 || c.CreationAttempts < 1 || c.FileAttempts < 1 || c.FileRetryDelay <= 0 || c.IntegrationTimeout <= 0 {
 		return fmt.Errorf("valid pagination, retry and integration timeout settings are required")
 	}
 	if strings.ContainsAny(c.IdentityToken, " \t\r\n") || c.IdentityToken == "" {

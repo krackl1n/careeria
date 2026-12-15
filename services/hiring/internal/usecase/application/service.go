@@ -12,6 +12,10 @@ import (
 	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
+type Eligibility interface {
+	RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error
+}
+
 type ApplicationRepository interface {
 	History(context.Context, uuid.UUID) ([]applicationdomain.StageTransition, error)
 	Create(ctx context.Context, app *applicationdomain.JobApplication) error
@@ -49,6 +53,7 @@ type IDGenerator interface {
 }
 
 type Service struct {
+	eligibility   Eligibility
 	appRepo       ApplicationRepository
 	interviewRepo InterviewRepository
 	outboxRepo    OutboxRepository
@@ -70,7 +75,11 @@ func NewService(
 	eventFactory EventFactory,
 	clock Clock,
 	idGen IDGenerator,
+	eligibility Eligibility,
 ) (*Service, error) {
+	if eligibility == nil {
+		return nil, apperr.Internal("hiring_dependency_required", "application eligibility is required", nil)
+	}
 	if appRepo == nil {
 		return nil, apperr.Internal("hiring_dependency_required", "application dependency appRepo is required", nil)
 	}
@@ -100,6 +109,7 @@ func NewService(
 	}
 
 	return &Service{
+		eligibility:   eligibility,
 		appRepo:       appRepo,
 		interviewRepo: interviewRepo,
 		outboxRepo:    outboxRepo,

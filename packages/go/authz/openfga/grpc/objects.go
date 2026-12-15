@@ -22,24 +22,9 @@ func (c *Client) ListObjects(ctx context.Context, request authz.ListObjectsReque
 		return nil, fmt.Errorf("encode OpenFGA condition context: %w", err)
 	}
 
-	contextualTuples := make([]*openfgav1.TupleKey, 0, len(request.ContextualTuples))
-	for index, tuple := range request.ContextualTuples {
-		value := &openfgav1.TupleKey{
-			User:     tuple.Subject.String(),
-			Relation: tuple.Relation,
-			Object:   tuple.Object.String(),
-		}
-		if tuple.Condition != nil {
-			condition, err := structpb.NewStruct(tuple.Condition.Context)
-			if err != nil {
-				return nil, fmt.Errorf("encode OpenFGA contextual tuple %d condition: %w", index, err)
-			}
-			value.Condition = &openfgav1.RelationshipCondition{
-				Name:    tuple.Condition.Name,
-				Context: condition,
-			}
-		}
-		contextualTuples = append(contextualTuples, value)
+	contextualTuples, err := tupleKeys(request.ContextualTuples)
+	if err != nil {
+		return nil, err
 	}
 
 	callCtx, cancel := context.WithTimeout(ctx, c.timeout)
@@ -73,4 +58,28 @@ func (c *Client) ListObjects(ctx context.Context, request authz.ListObjectsReque
 		objects = append(objects, object)
 	}
 	return objects, nil
+}
+
+func tupleKeys(tuples []authz.Tuple) ([]*openfgav1.TupleKey, error) {
+	contextualTuples := make([]*openfgav1.TupleKey, 0, len(tuples))
+	for index, tuple := range tuples {
+		value := &openfgav1.TupleKey{
+			User:     tuple.Subject.String(),
+			Relation: tuple.Relation,
+			Object:   tuple.Object.String(),
+		}
+		if tuple.Condition != nil {
+			condition, err := structpb.NewStruct(tuple.Condition.Context)
+			if err != nil {
+				return nil, fmt.Errorf("encode OpenFGA contextual tuple %d condition: %w", index, err)
+			}
+			value.Condition = &openfgav1.RelationshipCondition{
+				Name:    tuple.Condition.Name,
+				Context: condition,
+			}
+		}
+		contextualTuples = append(contextualTuples, value)
+	}
+
+	return contextualTuples, nil
 }

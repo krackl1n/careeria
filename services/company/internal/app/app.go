@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	identitypb "github.com/krackl1n/careeria/contracts/gen/careeria/identity/admin/v1"
 
 	"github.com/krackl1n/careeria/clock"
 	"github.com/krackl1n/careeria/grpc/interceptor"
@@ -81,7 +82,14 @@ func New(dependencies *Dependencies, options ...Option) (*App, error) {
 	}
 
 	if a.identities == nil {
-		a.identities = identity.UnavailableDirectory{}
+		if dependencies.IdentityConnection == nil {
+			return nil, fmt.Errorf("company identity directory connection is required")
+		}
+		directory, err := identity.NewDirectory(identitypb.NewIdentityDirectoryServiceClient(dependencies.IdentityConnection))
+		if err != nil {
+			return nil, fmt.Errorf("initialize company identity directory: %w", err)
+		}
+		a.identities = directory
 	}
 
 	return a, nil

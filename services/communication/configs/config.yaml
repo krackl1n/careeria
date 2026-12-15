@@ -84,9 +84,10 @@ messaging:
   edit_window: 24h
   allowed_mime_types: [application/pdf, image/jpeg, image/png, text/plain, application/vnd.openxmlformats-officedocument.wordprocessingml.document]
   allowed_file_purposes: [message_attachment]
-  emoji_codes: [thumbs_up, thumbs_down, heart, laugh, surprised, sad]
+  emoji_codes: [THUMBS_UP, THUMBS_DOWN, HEART, LAUGH, SURPRISED, SAD]
 integration_timeout: 5s
 file_attempts: 3
+file_retry_delay: 100ms
 access_policy:
   tenant_id: platform
   platform_id: careeria

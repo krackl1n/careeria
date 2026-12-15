@@ -20,6 +20,7 @@ import (
 	openfga "github.com/krackl1n/careeria/authz/openfga/grpc"
 	"github.com/krackl1n/careeria/closer"
 	grpcclient "github.com/krackl1n/careeria/grpc/client"
+	grpcinterceptor "github.com/krackl1n/careeria/grpc/client/interceptor"
 	"github.com/krackl1n/careeria/logger"
 	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/communication/internal/config"
@@ -102,7 +103,9 @@ func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependenci
 	if err != nil {
 		return nil, err
 	}
-	fileConn, err := grpcclient.New(cfg.FileClient, grpc.WithChainUnaryInterceptor(rpcclient.Interceptors(cfg.IntegrationTimeout, metadata.Pairs("x-principal-sub", serviceID.String()))...))
+	fileInterceptors := rpcclient.Interceptors(cfg.IntegrationTimeout, metadata.Pairs("x-principal-sub", serviceID.String()))
+	fileInterceptors = append(fileInterceptors, grpcinterceptor.UnaryRetry(rpcclient.FileRetry(cfg.FileAttempts, cfg.FileRetryDelay)))
+	fileConn, err := grpcclient.New(cfg.FileClient, grpc.WithChainUnaryInterceptor(fileInterceptors...))
 	if err != nil {
 		return nil, fmt.Errorf("initialize File connection: %w", err)
 	}

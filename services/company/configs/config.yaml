@@ -19,6 +19,13 @@ shutdown:
 
 migration_timeout: 1m
 request_timeout: 15s
+integration_timeout: 2s
+
+identity_client:
+  insecure: true
+  user_agent: careeria-company
+  tracing:
+    enabled: false
 
 postgres:
   connection:

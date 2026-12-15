@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	grpcinterceptor "github.com/krackl1n/careeria/grpc/client/interceptor"
 	"log/slog"
+	"time"
 
 	openfga "github.com/krackl1n/careeria/authz/openfga/grpc"
 	"github.com/krackl1n/careeria/closer"
@@ -16,6 +18,8 @@ import (
 )
 
 type Dependencies struct {
+	CompanyConnection *grpc.ClientConn
+
 	Closer                  *closer.Closer
 	Config                  config.Config
 	Logger                  *slog.Logger
@@ -45,6 +49,13 @@ func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependenci
 	}
 
 	d.Closer.Add(d.Postgres)
+
+	companyConn, err := grpcclient.New(cfg.CompanyClient, grpc.WithChainUnaryInterceptor(grpcinterceptor.UnaryRequestID(), grpcinterceptor.UnaryValidation(), grpcinterceptor.UnaryMethodTimeout(grpcinterceptor.MethodTimeoutDeps{Provider: func(string) time.Duration { return cfg.IntegrationTimeout }})))
+	if err != nil {
+		return nil, fmt.Errorf("initialize company connection: %w", err)
+	}
+	d.Closer.Add(companyConn)
+	d.CompanyConnection = companyConn
 
 	d.AuthorizationConnection, err = grpcclient.New(cfg.AuthorizationClient)
 	if err != nil {

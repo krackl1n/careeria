@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	sessionhandler "github.com/krackl1n/careeria/services/identity/internal/transport/grpc/session"
 
 	"google.golang.org/grpc"
 
@@ -68,6 +69,11 @@ func (a *App) GRPCServer() (*grpcserver.Server, error) {
 	identityv1.RegisterAuthenticationServiceServer(server.GRPC(), authentication)
 	identityv1.RegisterRegistrationServiceServer(server.GRPC(), registration)
 	identityv1.RegisterOAuthServiceServer(server.GRPC(), oauth)
+	oauthService, err := a.OAuth()
+	if err != nil {
+		return nil, err
+	}
+	identityv1.RegisterIdentitySessionServiceServer(server.GRPC(), sessionhandler.NewHandler(oauthService))
 	identityv1.RegisterIdentityMetadataServiceServer(server.GRPC(), metadata)
 	identityadminv1.RegisterOAuthClientAdminServiceServer(server.GRPC(), a.OAuthClientAdminHandler())
 	identityadminv1.RegisterSigningKeyAdminServiceServer(server.GRPC(), signingKeyAdmin)

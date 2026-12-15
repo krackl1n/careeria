@@ -2,15 +2,21 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 
 	openfga "github.com/krackl1n/careeria/authz/openfga/grpc"
 	"github.com/krackl1n/careeria/closer"
 	grpcclient "github.com/krackl1n/careeria/grpc/client"
+	clientinterceptor "github.com/krackl1n/careeria/grpc/client/interceptor"
 	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/candidate/internal/config"
-	"google.golang.org/grpc"
 )
 
 type Dependencies struct {
@@ -59,7 +65,21 @@ func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependenci
 		return nil, fmt.Errorf("connect OpenFGA: %w", err)
 	}
 
-	d.FileConnection, err = grpcclient.New(cfg.FileClient)
+	var principals map[string]uuid.UUID
+	if err := json.Unmarshal([]byte(cfg.ServiceIdentities), &principals); err != nil {
+		return nil, fmt.Errorf("decode candidate service identity: %w", err)
+	}
+	serviceID := principals["candidate"]
+	if serviceID == uuid.Nil {
+		return nil, fmt.Errorf("candidate service identity is required")
+	}
+	d.FileConnection, err = grpcclient.New(cfg.FileClient, grpc.WithChainUnaryInterceptor(
+		clientinterceptor.UnaryRequestID(), clientinterceptor.UnaryValidation(),
+		clientinterceptor.UnaryMethodTimeout(clientinterceptor.MethodTimeoutDeps{Provider: func(string) time.Duration { return cfg.FileTimeout }}),
+		clientinterceptor.UnaryAuthentication(clientinterceptor.AuthenticationDeps{Provider: clientinterceptor.CredentialsProviderFunc(func(context.Context, string) (metadata.MD, error) {
+			return metadata.Pairs("x-principal-sub", serviceID.String()), nil
+		})}),
+	))
 	if err != nil {
 		return nil, fmt.Errorf("create file connection: %w", err)
 	}

@@ -39,10 +39,17 @@ func load(target sharedconfig.Validatable) error {
 		File:      file,
 		EnvPrefix: envPrefix,
 		EnvOnly: []string{
+			"live_kit.api_url", "live_kit.public_url", "live_kit.api_key", "live_kit.api_secret",
+			"candidate_client.target",
+			"vacancy_client.target",
+
 			"postgres.connection.host",
 			"postgres.connection.user",
 			"postgres.connection.password",
 			"tracing.endpoint",
+			"authorization_client.target",
+			"authorization.store_id",
+			"authorization.authorization_model_id",
 		},
 	}, target); err != nil {
 		return fmt.Errorf("load hiring config: %w", err)

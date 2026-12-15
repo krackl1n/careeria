@@ -46,6 +46,7 @@ func load(target sharedconfig.Validatable) error {
 			"authorization.store_id",
 			"authorization.authorization_model_id",
 			"file_client.target",
+			"service_identities",
 		},
 	}, target); err != nil {
 		return fmt.Errorf("load candidate config: %w", err)

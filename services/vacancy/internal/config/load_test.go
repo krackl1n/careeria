@@ -25,6 +25,7 @@ func environment(t *testing.T) string {
 		t.Fatal(err)
 	}
 	t.Setenv(configFileEnv, file)
+	t.Setenv("VACANCY_COMPANY_CLIENT_TARGET", "company:50057")
 	t.Setenv("VACANCY_POSTGRES_CONNECTION_HOST", "database.internal")
 	t.Setenv("VACANCY_POSTGRES_CONNECTION_USER", "app")
 	t.Setenv("VACANCY_POSTGRES_CONNECTION_PASSWORD", "test-secret")

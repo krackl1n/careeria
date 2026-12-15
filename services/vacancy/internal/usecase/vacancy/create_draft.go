@@ -29,6 +29,17 @@ func (s *Service) CreateDraft(ctx context.Context, requestID uuid.UUID, companyI
 		return nil, fmt.Errorf("check create request: %w", err)
 	}
 
+	if err := s.companies.RequireActive(ctx, authorID, companyID); err != nil {
+		switch {
+		case errors.Is(err, domain.ErrNotFound):
+			return nil, apperr.New(apperr.TypeNotFound, "vacancy_company_not_found", "company was not found", err)
+		case errors.Is(err, domain.ErrInvalidTransition):
+			return nil, apperr.New(apperr.TypeConflict, "vacancy_company_inactive", "company is not active", err)
+		default:
+			return nil, apperr.New(apperr.TypeUnavailable, "vacancy_company_unavailable", "company service is unavailable", err)
+		}
+	}
+
 	entity, err := domain.NewDraft(s.ids.New(), companyID, authorID, details, s.clock.Now().UTC().Truncate(time.Microsecond))
 	if err != nil {
 		return nil, apperr.Wrap("vacancy.CreateDraft", err)

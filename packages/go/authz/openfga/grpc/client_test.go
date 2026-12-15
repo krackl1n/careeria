@@ -152,3 +152,31 @@ func TestListUsers(t *testing.T) {
 func validConfig() Config {
 	return Config{StoreID: "store-id", AuthorizationModelID: "model-id", Timeout: time.Second}
 }
+
+func TestCheckContextualMembership(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		allowed bool
+	}{{"model grants role", true}, {"model denies role", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			client, err := New(validConfig(), &connectionStub{invoke: func(method string, input, output any) error {
+				request := input.(*openfgav1.CheckRequest)
+				keys := request.GetContextualTuples().GetTupleKeys()
+				require.Len(t, keys, 1)
+				require.Equal(t, "user:42", keys[0].User)
+				require.Equal(t, "recruiter", keys[0].Relation)
+				require.Equal(t, "company:7", keys[0].Object)
+				output.(*openfgav1.CheckResponse).Allowed = tc.allowed
+				return nil
+			}})
+			require.NoError(t, err)
+			access := authz.Access{Actor: authz.Actor{Type: "user", ID: "42"}, Tenant: authz.Tenant{ID: "7"}, Resource: authz.Resource("company", "7"), Permission: "read", ContextualTuples: []authz.Tuple{{Subject: authz.User("user", "42"), Relation: "recruiter", Object: authz.Resource("company", "7")}}}
+			err = client.Require(t.Context(), access)
+			if tc.allowed {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, authz.ErrDenied)
+			}
+		})
+	}
+}

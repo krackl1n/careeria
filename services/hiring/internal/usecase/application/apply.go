@@ -27,6 +27,15 @@ func (s *Service) ApplyVacancy(ctx context.Context, vacancyID, candidateID, acto
 		}
 		return uuid.Nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
 	}
+	if err := s.eligibility.RequireApplicable(ctx, actorID, candidateID, vacancyID); err != nil {
+		if errors.Is(err, a.ErrNotFound) {
+			return uuid.Nil, apperr.NotFound("application_source_not_found", "candidate or published vacancy was not found", err)
+		}
+		if errors.Is(err, a.ErrIneligible) {
+			return uuid.Nil, apperr.InvalidArgument("application_ineligible", "candidate and published vacancy are required", err)
+		}
+		return uuid.Nil, apperr.Unavailable("application_source_unavailable", "candidate or vacancy service is unavailable", err)
+	}
 	resultErr = s.txManager.Do(ctx, func(txCtx context.Context) error {
 		existing, err := s.appRepo.GetActiveByCandidateAndVacancy(txCtx, candidateID, vacancyID)
 		if err != nil && !errors.Is(err, a.ErrNotFound) {

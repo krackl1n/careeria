@@ -39,6 +39,8 @@ func load(target sharedconfig.Validatable) error {
 		File:      file,
 		EnvPrefix: envPrefix,
 		EnvOnly: []string{
+			"company_client.target",
+
 			"postgres.connection.host",
 			"postgres.connection.user",
 			"postgres.connection.password",

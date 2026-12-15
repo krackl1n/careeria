@@ -58,7 +58,7 @@ MIGRATION_SERVICES := identity vacancy candidate hiring company notification fil
 
 .PHONY: \
 	help \
-	bootstrap deps tools proto-tools install-goose \
+	bootstrap deps tools proto-tools install-goose smoke gateway-exceptions company-smoke scenario-audit \
 	proto-deps proto-deps-check proto-vendor proto-vendor-check \
 	up up-d up-server up-server-d \
 	server-openfga-bootstrap local-bootstrap local-bootstrap-roles \
@@ -124,8 +124,20 @@ up-server-d: ## Start the server stack in the background without published ports
 server-openfga-bootstrap: ## Create or reuse the server OpenFGA store, publish the current model, and update .env IDs.
 	./scripts/openfga/bootstrap-server.sh
 
-local-bootstrap: ## Start and initialize the complete local platform interactively.
+local-bootstrap: ## Build the local stack, migrate databases and run smoke checks.
 	./scripts/bootstrap-local.sh
+
+smoke: ## Check public operations through HTTP Gateway and the real service integrations.
+	$(GO) run scripts/local/*.go
+
+scenario-audit: ## Check documented business scenarios through Gateway and write a readiness report.
+	./scripts/local/check-scenarios.sh
+
+company-smoke: ## Check Company invitations, membership lifecycle and Identity dependency failures through Gateway.
+	./scripts/local/check-gateway.sh --company-invitation
+
+gateway-exceptions: ## Check every public RPC through the HTTP gateway and write a per-route report.
+	./scripts/local/check-gateway.sh
 
 local-bootstrap-roles: ## Create missing baseline roles; ORGANIZATION_ID and OWNER_SUB are required.
 	@test -n "$(ORGANIZATION_ID)" || { \
