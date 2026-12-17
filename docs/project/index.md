@@ -25,3 +25,7 @@
 - [4.2. Информационная структура программного обеспечения](04-technology-infrastructure/02-information-structure/index.md)
 - [4.3. Сетевая архитектура программного обеспечения](04-technology-infrastructure/03-network-architecture/index.md)
 - [4.4. Разработка структуры пользовательского интерфейса ПО](04-technology-infrastructure/04-user-interface-structure.md)
+
+### [5. Организация проекта по разработке ПО — agile.scrum](05-project-organization/index.md)
+- [5.1. Распределение ролей в Scrum-команде](05-project-organization/01-scrum-roles-distribution.md)
+- [5.3. Матрица ответственности членов команды RACI](05-project-organization/03-raci-matrix.md)
