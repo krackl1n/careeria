@@ -459,6 +459,132 @@
       ],
       "type": "object"
     },
+    "FileBindingServiceBindFileBody": {
+      "properties": {
+        "expectedFileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "operationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "resourceId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "resourceType": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "operationId",
+        "expectedFileVersion",
+        "resourceType",
+        "resourceId"
+      ],
+      "type": "object"
+    },
+    "FileBindingServiceReleaseBindingBody": {
+      "properties": {
+        "expectedBindingVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedFileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "operationId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operationId",
+        "expectedFileVersion",
+        "expectedBindingVersion"
+      ],
+      "type": "object"
+    },
+    "FileUploadServiceCancelUploadBody": {
+      "properties": {
+        "expectedFileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedSessionVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedSessionVersion",
+        "expectedFileVersion"
+      ],
+      "type": "object"
+    },
+    "FileUploadServiceCompleteUploadBody": {
+      "properties": {
+        "expectedFileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedSessionVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedSessionVersion",
+        "expectedFileVersion"
+      ],
+      "type": "object"
+    },
+    "FileUploadServiceRenewUploadURLBody": {
+      "properties": {
+        "expectedFileVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedSessionVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "partNumber": {
+          "exclusiveMinimum": true,
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "partNumber",
+        "expectedSessionVersion",
+        "expectedFileVersion"
+      ],
+      "type": "object"
+    },
     "InterviewServiceCancelInterviewBody": {
       "properties": {
         "expectedVersion": {
@@ -1768,6 +1894,85 @@
       },
       "type": "object"
     },
+    "v1BeginUploadRequest": {
+      "properties": {
+        "declaredFilename": {
+          "maxLength": 255,
+          "minLength": 1,
+          "pattern": "^[^\\x00-\\x1F\\x7F]+$",
+          "type": "string"
+        },
+        "declaredMimeType": {
+          "maxLength": 255,
+          "minLength": 3,
+          "pattern": "^[^\\s/;]+/[^\\s/;]+$",
+          "type": "string"
+        },
+        "declaredSha256": {
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "type": "string"
+        },
+        "declaredSizeBytes": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "operationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "ownerIdentityId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "purpose": {
+          "pattern": "^[a-z][a-z0-9_]{0,127}$",
+          "type": "string"
+        },
+        "resourceId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "resourceType": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "operationId",
+        "ownerIdentityId",
+        "purpose",
+        "declaredFilename",
+        "resourceType",
+        "resourceId"
+      ],
+      "type": "object"
+    },
+    "v1BeginUploadResponse": {
+      "properties": {
+        "firstPart": {
+          "$ref": "#/definitions/v1FileUploadPartURL"
+        },
+        "upload": {
+          "$ref": "#/definitions/v1FileUploadObservation"
+        }
+      },
+      "type": "object"
+    },
+    "v1BindFileResponse": {
+      "properties": {
+        "binding": {
+          "$ref": "#/definitions/v1FileResourceBinding"
+        },
+        "fileVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1BlockCompanyResponse": {
       "properties": {
         "company": {
@@ -1791,6 +1996,14 @@
       "properties": {
         "resumeVersion": {
           "$ref": "#/definitions/v1ResumeVersion"
+        }
+      },
+      "type": "object"
+    },
+    "v1CancelUploadResponse": {
+      "properties": {
+        "upload": {
+          "$ref": "#/definitions/v1FileUploadObservation"
         }
       },
       "type": "object"
@@ -2486,6 +2699,14 @@
       },
       "type": "object"
     },
+    "v1CompleteUploadResponse": {
+      "properties": {
+        "upload": {
+          "$ref": "#/definitions/v1FileUploadObservation"
+        }
+      },
+      "type": "object"
+    },
     "v1ConnectStreamResponse": {
       "properties": {
         "kind": {
@@ -3052,6 +3273,159 @@
       ],
       "type": "object"
     },
+    "v1FileBindingStatus": {
+      "default": "FILE_BINDING_STATUS_UNSPECIFIED",
+      "enum": [
+        "FILE_BINDING_STATUS_UNSPECIFIED",
+        "FILE_BINDING_STATUS_PENDING",
+        "FILE_BINDING_STATUS_ACTIVE",
+        "FILE_BINDING_STATUS_RELEASED"
+      ],
+      "type": "string"
+    },
+    "v1FileResourceBinding": {
+      "properties": {
+        "bindOperationId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fileId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ownerService": {
+          "type": "string"
+        },
+        "releaseOperationId": {
+          "type": "string"
+        },
+        "releasedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "resourceId": {
+          "type": "string"
+        },
+        "resourceType": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1FileBindingStatus"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1FileState": {
+      "default": "FILE_STATE_UNSPECIFIED",
+      "enum": [
+        "FILE_STATE_UNSPECIFIED",
+        "FILE_STATE_UPLOADING",
+        "FILE_STATE_CHECKING",
+        "FILE_STATE_READY",
+        "FILE_STATE_REJECTED",
+        "FILE_STATE_DELETING",
+        "FILE_STATE_DELETED"
+      ],
+      "type": "string"
+    },
+    "v1FileUploadObservation": {
+      "properties": {
+        "binding": {
+          "$ref": "#/definitions/v1FileResourceBinding"
+        },
+        "file": {
+          "$ref": "#/definitions/v1StoredFile"
+        },
+        "session": {
+          "$ref": "#/definitions/v1FileUploadSession"
+        }
+      },
+      "type": "object"
+    },
+    "v1FileUploadPartURL": {
+      "properties": {
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "method": {
+          "type": "string"
+        },
+        "partNumber": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1FileUploadSession": {
+      "properties": {
+        "beginOperationId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fileId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lastUploadUrlExpiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/definitions/v1FileUploadState"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1FileUploadState": {
+      "default": "FILE_UPLOAD_STATE_UNSPECIFIED",
+      "enum": [
+        "FILE_UPLOAD_STATE_UNSPECIFIED",
+        "FILE_UPLOAD_STATE_INITIALIZING",
+        "FILE_UPLOAD_STATE_UPLOADING",
+        "FILE_UPLOAD_STATE_COMPLETING",
+        "FILE_UPLOAD_STATE_COMPLETED",
+        "FILE_UPLOAD_STATE_CANCELLED",
+        "FILE_UPLOAD_STATE_EXPIRED"
+      ],
+      "type": "string"
+    },
     "v1GetApplicationResponse": {
       "properties": {
         "application": {
@@ -3097,6 +3471,26 @@
       "properties": {
         "company": {
           "$ref": "#/definitions/v1Company"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetDownloadURLResponse": {
+      "properties": {
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetFileStatusResponse": {
+      "properties": {
+        "file": {
+          "$ref": "#/definitions/v1StoredFile"
         }
       },
       "type": "object"
@@ -3390,6 +3784,22 @@
         },
         "resume": {
           "$ref": "#/definitions/v1Resume"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetUploadOperationResponse": {
+      "properties": {
+        "upload": {
+          "$ref": "#/definitions/v1FileUploadObservation"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetUploadResponse": {
+      "properties": {
+        "upload": {
+          "$ref": "#/definitions/v1FileUploadObservation"
         }
       },
       "type": "object"
@@ -4749,6 +5159,18 @@
       ],
       "type": "string"
     },
+    "v1ReleaseBindingResponse": {
+      "properties": {
+        "binding": {
+          "$ref": "#/definitions/v1FileResourceBinding"
+        },
+        "fileVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1RemoveEducationResponse": {
       "properties": {
         "profileVersion": {
@@ -4790,6 +5212,17 @@
         },
         "resume": {
           "$ref": "#/definitions/v1Resume"
+        }
+      },
+      "type": "object"
+    },
+    "v1RenewUploadURLResponse": {
+      "properties": {
+        "part": {
+          "$ref": "#/definitions/v1FileUploadPartURL"
+        },
+        "upload": {
+          "$ref": "#/definitions/v1FileUploadObservation"
         }
       },
       "type": "object"
@@ -5153,6 +5586,52 @@
         },
         "toStage": {
           "$ref": "#/definitions/v1PipelineStage"
+        }
+      },
+      "type": "object"
+    },
+    "v1StoredFile": {
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "declaredFilename": {
+          "type": "string"
+        },
+        "deletedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ownerIdentityId": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "readyAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "rejectionCode": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/definitions/v1FileState"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "verified": {
+          "$ref": "#/definitions/v1VerifiedFileContent"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
         }
       },
       "type": "object"
@@ -5536,6 +6015,21 @@
         "VERIFICATION_REQUEST_STATUS_SUPERSEDED"
       ],
       "type": "string"
+    },
+    "v1VerifiedFileContent": {
+      "properties": {
+        "mimeType": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
     },
     "v1VerifiedFileMetadata": {
       "description": "Проверенные метаданные готового файла резюме.",
@@ -8052,6 +8546,368 @@
         "summary": "Принять решение о верификации",
         "tags": [
           "Company Management"
+        ]
+      }
+    },
+    "/api/v1/files/upload-operations/{operationId}": {
+      "get": {
+        "description": "Позволяет восстановить результат BeginUpload после потери ответа. Операция ищется в пространстве вызывающего сервиса; срок распознавания повтора зависит от хранения записи сессии.",
+        "operationId": "FileGetUploadOperation",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "operationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetUploadOperationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Найти операцию загрузки",
+        "tags": [
+          "File Uploads"
+        ]
+      }
+    },
+    "/api/v1/files/uploads": {
+      "post": {
+        "description": "Уполномоченный доменный сервис создаёт файл, сессию и PENDING-привязку. Инициатор определяется доверенным контекстом; operation_id ограничен этим сервисом. Повтор с теми же атрибутами возвращает ту же операцию, а URL выдаётся заново после проверки состояния.",
+        "operationId": "FileBeginUpload",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1BeginUploadRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BeginUploadResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Начать загрузку файла",
+        "tags": [
+          "File Uploads"
+        ]
+      }
+    },
+    "/api/v1/files/uploads/{uploadSessionId}": {
+      "get": {
+        "description": "Возвращает файл, сессию и исходную привязку после проверки доступа. Временные URL и внутренние идентификаторы хранилища в наблюдение не входят.",
+        "operationId": "FileGetUpload",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "uploadSessionId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetUploadResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить состояние загрузки",
+        "tags": [
+          "File Uploads"
+        ]
+      }
+    },
+    "/api/v1/files/uploads/{uploadSessionId}/cancel": {
+      "post": {
+        "description": "Отменяет незавершённую сессию и планирует безопасную очистку. Повтор отмены возвращает её состояние; завершённую сессию отменить нельзя. Физическое удаление может продолжаться после ответа.",
+        "operationId": "FileCancelUpload",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "uploadSessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/FileUploadServiceCancelUploadBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CancelUploadResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отменить загрузку файла",
+        "tags": [
+          "File Uploads"
+        ]
+      }
+    },
+    "/api/v1/files/uploads/{uploadSessionId}/complete": {
+      "post": {
+        "description": "Запускает завершение загрузки и проверку закреплённой версии байтов. Части обнаруживаются сервисом через хранилище; COMPLETED сессии не означает READY файла. Повтор начатого завершения возвращает текущее состояние, версии применяются к новому переходу.",
+        "operationId": "FileCompleteUpload",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "uploadSessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/FileUploadServiceCompleteUploadBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CompleteUploadResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Завершить передачу файла",
+        "tags": [
+          "File Uploads"
+        ]
+      }
+    },
+    "/api/v1/files/uploads/{uploadSessionId}/upload-url": {
+      "post": {
+        "description": "Выдаёт ограниченное право записи указанной части для действующей UPLOADING-сессии. Срок разрешения сохраняется до ответа; TTL ограничивается серверной политикой и сроком сессии.",
+        "operationId": "FileRenewUploadURL",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "uploadSessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/FileUploadServiceRenewUploadURLBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RenewUploadURLResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Обновить ссылку загрузки части",
+        "tags": [
+          "File Uploads"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/bindings": {
+      "post": {
+        "description": "Создаёт независимую ACTIVE-привязку READY-файла после проверки ресурса и делегирования. Сервис-владелец берётся из доверенного контекста. Повтор по operation_id не создаёт дубликат; RELEASED-привязка не активируется заново.",
+        "operationId": "FileBindFile",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/FileBindingServiceBindFileBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BindFileResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Привязать готовый файл",
+        "tags": [
+          "File Bindings"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/bindings/{bindingId}/download-url": {
+      "get": {
+        "description": "Проверяет право на ресурс, ACTIVE-привязку и READY файла. Подписывает чтение точной проверенной версии; TTL определяется серверной политикой. Ранее выданный URL может работать до истечения после освобождения привязки.",
+        "operationId": "FileGetDownloadURL",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "bindingId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetDownloadURLResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить ссылку для скачивания",
+        "tags": [
+          "File Bindings"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/bindings/{bindingId}/release": {
+      "post": {
+        "description": "Освобождает только разрешённую привязку с проверкой её версии и общего guard файла. Другие привязки сохраняются. Повтор того же operation_id возвращает результат; очистка выполняется отдельно.",
+        "operationId": "FileReleaseBinding",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "bindingId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/FileBindingServiceReleaseBindingBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ReleaseBindingResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Освободить привязку файла",
+        "tags": [
+          "File Bindings"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/status": {
+      "get": {
+        "description": "Возвращает безопасные метаданные после проверки вызывающего сервиса и указанной привязки. Знание идентификатора файла не даёт доступа к нему.",
+        "operationId": "FileGetFileStatus",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "query",
+            "name": "bindingId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetFileStatusResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить состояние файла",
+        "tags": [
+          "File Uploads"
         ]
       }
     },

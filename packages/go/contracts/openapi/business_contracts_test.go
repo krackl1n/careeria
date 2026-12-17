@@ -17,6 +17,7 @@ import (
 	policyv1 "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
 	candidatev1 "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	companyv1 "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
+	filev1 "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1"
 	hiringv1 "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
 	notificationv1 "github.com/krackl1n/careeria/contracts/gen/careeria/notification/v1"
 	vacancyv1 "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
@@ -33,6 +34,8 @@ var pathField = regexp.MustCompile(`\{([a-z_]+)\}`)
 
 func businessMethods() []protoreflect.MethodDescriptor {
 	files := []protoreflect.FileDescriptor{
+		filev1.File_careeria_file_v1_file_upload_service_proto,
+		filev1.File_careeria_file_v1_file_binding_service_proto,
 		notificationv1.File_careeria_notification_v1_notification_service_proto,
 		companyv1.File_careeria_company_v1_company_service_proto,
 		companyv1.File_careeria_company_v1_membership_service_proto,
@@ -218,6 +221,12 @@ func TestAllBusinessHTTPBindingsOverHTTPS(t *testing.T) {
 	mux := runtime.NewServeMux()
 	ctx := context.Background()
 	registrations := []func() error{
+		func() error {
+			return filev1.RegisterFileUploadServiceHandlerClient(ctx, mux, filev1.NewFileUploadServiceClient(connection))
+		},
+		func() error {
+			return filev1.RegisterFileBindingServiceHandlerClient(ctx, mux, filev1.NewFileBindingServiceClient(connection))
+		},
 		func() error {
 			return notificationv1.RegisterNotificationServiceHandlerClient(ctx, mux, notificationv1.NewNotificationServiceClient(connection))
 		},

@@ -12,6 +12,7 @@ import (
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/api/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
+	_ "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/identity/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/notification/v1"
@@ -31,6 +32,7 @@ var schemaPackages = map[protoreflect.FullName]struct{}{
 	"careeria.identity.v1":     {},
 	"careeria.candidate.v1":    {},
 	"careeria.company.v1":      {},
+	"careeria.file.v1":         {},
 	"careeria.hiring.v1":       {},
 	"careeria.notification.v1": {},
 	"careeria.vacancy.v1":      {},
