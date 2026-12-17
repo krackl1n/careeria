@@ -9,6 +9,7 @@ import (
 	"github.com/krackl1n/careeria/services/file/internal/domain/binding"
 	"github.com/krackl1n/careeria/services/file/internal/domain/cleanup"
 	"github.com/krackl1n/careeria/services/file/internal/domain/file"
+	"github.com/krackl1n/careeria/services/file/internal/domain/readmodel"
 )
 
 type FileRepository interface {
@@ -18,6 +19,7 @@ type FileRepository interface {
 }
 
 type BindingRepository interface {
+	ListRetained(context.Context, string, string, uuid.UUID, string, []uuid.UUID) ([]readmodel.RetainedFile, error)
 	Create(context.Context, *binding.Binding) error
 	GetByID(context.Context, uuid.UUID) (*binding.Binding, error)
 	Lock(context.Context, uuid.UUID) (*binding.Binding, error)

@@ -1,0 +1,106 @@
+logger:
+  level: info
+  format: json
+  add_source: false
+  service: assessment
+  env: production
+  version: dev
+
+grpc_server:
+  addr: :50060
+  enable_health: false
+  enable_reflection: false
+  connection_timeout: 5s
+  max_recv_msg_size: 8388608
+  max_send_msg_size: 8388608
+
+shutdown:
+  timeout: 15s
+
+migration_timeout: 1m
+request_timeout: 15s
+
+postgres:
+  connection:
+    port: 5432
+    database: assessment
+    ssl_mode: disable
+  max_conns: 10
+  min_conns: 1
+  max_conn_lifetime: 1h
+  max_conn_idle_time: 30m
+  health_check_period: 1m
+
+metrics:
+  enabled: true
+  addr: :9100
+  namespace: careeria_assessment
+  read_header_timeout: 5s
+
+tracing:
+  enabled: false
+  service_name: assessment
+  service_version: dev
+  environment: production
+  exporter: grpc
+  insecure: true
+  sampling_ratio: 1
+  export_timeout: 5s
+  shutdown_timeout: 5s
+  batch_timeout: 5s
+  max_queue_size: 2048
+  max_export_batch_size: 512
+
+authorization:
+  timeout: 5s
+
+authorization_client: &client
+  insecure: true
+  tls:
+    enabled: false
+    ca_file: ""
+    client_cert_file: ""
+    client_key_file: ""
+    server_name: ""
+  user_agent: careeria-assessment
+  max_recv_message_size: 8388608
+  max_send_message_size: 8388608
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false
+
+identity_client: *client
+candidate_client: *client
+hiring_client: *client
+vacancy_client: *client
+file_client: *client
+runner_client: *client
+
+tenant_id: platform
+integration_timeout: 5s
+default_page_size: 20
+creation_attempts: 3
+
+live_kit:
+  timeout: 5s
+  token_ttl: 15m
+  empty_timeout: 10m
+
+expiry:
+  batch_size: 100
+  poll_interval: 5s
+  operation_timeout: 10s
+
+runner_worker:
+  batch_size: 4
+  poll_interval: 3s
+  operation_timeout: 75s
+runner:
+  lease: 2m
+  max_attempts: 10
+  retry_base: 5s
+  retry_max: 5m

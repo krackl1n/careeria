@@ -1,0 +1,63 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/krackl1n/careeria/runtime"
+	"github.com/krackl1n/careeria/services/assessment/internal/config"
+	"github.com/krackl1n/careeria/shutdown"
+)
+
+func Run(parent context.Context) (result error) {
+	if parent == nil {
+		return fmt.Errorf("assessment context is required")
+	}
+	ctx, cancel := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	dependencies, err := NewDependencies(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer func() { result = errors.Join(result, dependencies.Close()) }()
+	application, err := New(dependencies)
+	if err != nil {
+		return err
+	}
+	components, err := application.Runtimes(ctx)
+	if err != nil {
+		return err
+	}
+	group, err := runtime.Start(components...)
+	if err != nil {
+		return fmt.Errorf("start assessment service: %w", err)
+	}
+	dependencies.Logger.Info("starting assessment service", "addr", cfg.GRPCServer.Addr)
+	var serveErr error
+	select {
+	case <-ctx.Done():
+	case result := <-group.Results():
+		if ctx.Err() != nil {
+			break
+		}
+		if result.Err != nil {
+			serveErr = fmt.Errorf("assessment runtime %q failed: %w", result.Name, result.Err)
+		} else {
+			serveErr = fmt.Errorf("assessment runtime %q stopped unexpectedly", result.Name)
+		}
+	}
+	stoppers := make([]shutdown.Component, len(components))
+	for i, component := range components {
+		stoppers[i] = component
+	}
+
+	return errors.Join(serveErr, shutdown.Run(context.Background(), cfg.Shutdown, stoppers...))
+}

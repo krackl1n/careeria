@@ -17,6 +17,7 @@ import (
 	"github.com/krackl1n/careeria/runtime"
 	"github.com/krackl1n/careeria/services/notification/internal/integrations/authorization"
 	"github.com/krackl1n/careeria/services/notification/internal/integrations/backoff"
+	"github.com/krackl1n/careeria/services/notification/internal/integrations/email"
 	"github.com/krackl1n/careeria/services/notification/internal/integrations/encoding"
 	"github.com/krackl1n/careeria/services/notification/internal/integrations/eventinbox"
 	"github.com/krackl1n/careeria/services/notification/internal/integrations/events"
@@ -100,6 +101,13 @@ func New(d *Dependencies) (*App, error) {
 		}
 		recipients = client
 	}
+	var sender notificationcase.EmailSender
+	if cfg.SMTP.Enabled {
+		sender, err = email.New(cfg.SMTP)
+		if err != nil {
+			return nil, fmt.Errorf("initialize notification email: %w", err)
+		}
+	}
 	service, err := notificationcase.NewService(
 		jobs,
 		templates,
@@ -117,6 +125,7 @@ func New(d *Dependencies) (*App, error) {
 		encoding.Hasher{},
 		backoff.New(cfg.RetryBase, cfg.RetryMax),
 		recipients,
+		sender,
 		cfg.Delivery,
 	)
 	if err != nil {
@@ -154,7 +163,7 @@ func New(d *Dependencies) (*App, error) {
 	}
 	a := &App{dependencies: d, service: service, server: server, metrics: metricsComponent, worker: pool, listener: listener}
 	if cfg.Events.Enabled {
-		eventHandler, err := events.New(service, cfg.Events)
+		eventHandler, err := events.New(service, cfg.Events, cfg.SMTP.Enabled)
 		if err != nil {
 			return nil, err
 		}

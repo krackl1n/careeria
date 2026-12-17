@@ -84,9 +84,25 @@ services:
       COMPANY_LOGGER_ENV: ${COMPANY_LOGGER_ENV:-local}
       COMPANY_TRACING_ENVIRONMENT: ${COMPANY_TRACING_ENVIRONMENT:-local}
       COMPANY_GRPC_SERVER_ENABLE_REFLECTION: ${COMPANY_GRPC_SERVER_ENABLE_REFLECTION:-true}
+      COMPANY_EVENTS_ENABLED: "${COMPANY_EVENTS_ENABLED:-true}"
+      COMPANY_KAFKA_PRODUCER_CONNECTION_BROKERS: "${COMPANY_KAFKA_PRODUCER_CONNECTION_BROKERS-${KAFKA_BROKERS:-kafka:9092}}"
+    depends_on:
+      kafka:
+        condition: service_healthy
     ports:
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMPANY_GRPC_PUBLISHED_PORT:-50057}:50057"
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMPANY_METRICS_PUBLISHED_PORT:-9097}:9097"
+
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    ports:
+      - "127.0.0.1:${MAILPIT_HTTP_PUBLISHED_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
 
   notification-db-init:
     extends:
@@ -109,6 +125,21 @@ services:
       NOTIFICATION_LOGGER_ENV: ${NOTIFICATION_LOGGER_ENV:-local}
       NOTIFICATION_TRACING_ENVIRONMENT: ${NOTIFICATION_TRACING_ENVIRONMENT:-local}
       NOTIFICATION_GRPC_SERVER_ENABLE_REFLECTION: ${NOTIFICATION_GRPC_SERVER_ENABLE_REFLECTION:-true}
+      NOTIFICATION_IDENTITY_ENABLED: "true"
+      NOTIFICATION_IDENTITY_CLIENT_TARGET: ${IDENTITY_GRPC_TARGET:-identity:50052}
+      NOTIFICATION_SMTP_ENABLED: "true"
+      NOTIFICATION_SMTP_HOST: mailpit
+      NOTIFICATION_SMTP_PORT: "1025"
+      NOTIFICATION_SMTP_REQUIRE_TLS: "false"
+      NOTIFICATION_SMTP_USERNAME: ""
+      NOTIFICATION_SMTP_PASSWORD: ""
+      NOTIFICATION_EVENTS_ENABLED: "${NOTIFICATION_EVENTS_ENABLED:-true}"
+      NOTIFICATION_EVENTS_CONSUMER_CONNECTION_BROKERS: "${NOTIFICATION_EVENTS_CONSUMER_CONNECTION_BROKERS-${KAFKA_BROKERS:-kafka:9092}}"
+    depends_on:
+      mailpit:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     ports:
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${NOTIFICATION_GRPC_PUBLISHED_PORT:-50058}:50058"
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${NOTIFICATION_METRICS_PUBLISHED_PORT:-9098}:9098"
@@ -173,6 +204,29 @@ services:
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMMUNICATION_GRPC_PUBLISHED_PORT:-50059}:50059"
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMMUNICATION_METRICS_PUBLISHED_PORT:-9099}:9099"
 
+  assessment-db-init:
+    extends:
+      file: docker-compose.server.yaml
+      service: assessment-db-init
+
+  assessment-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: assessment-migrate
+    environment:
+      ASSESSMENT_LOGGER_ENV: ${ASSESSMENT_LOGGER_ENV:-local}
+
+  assessment:
+    extends:
+      file: docker-compose.server.yaml
+      service: assessment
+    environment:
+      ASSESSMENT_LOGGER_ENV: ${ASSESSMENT_LOGGER_ENV:-local}
+      ASSESSMENT_TRACING_ENVIRONMENT: ${ASSESSMENT_TRACING_ENVIRONMENT:-local}
+      ASSESSMENT_GRPC_SERVER_ENABLE_REFLECTION: ${ASSESSMENT_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${ASSESSMENT_GRPC_PUBLISHED_PORT:-50060}:50060"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${ASSESSMENT_METRICS_PUBLISHED_PORT:-9100}:9100"
 
   redis:
     image: redis:7.4-alpine
@@ -314,6 +368,7 @@ services:
       API_GATEWAY_BUSINESS_HIRING_TARGET: ${HIRING_GRPC_TARGET:-hiring:50053}
       API_GATEWAY_BUSINESS_NOTIFICATION_TARGET: ${NOTIFICATION_GRPC_TARGET:-notification:50058}
       API_GATEWAY_BUSINESS_FILE_TARGET: ${FILE_GRPC_TARGET:-file:50056}
+      API_GATEWAY_BUSINESS_ASSESSMENT_TARGET: ${ASSESSMENT_GRPC_TARGET:-assessment:50060}
       API_GATEWAY_BUSINESS_COMMUNICATION_TARGET: ${COMMUNICATION_GRPC_TARGET:-communication:50059}
 
       API_GATEWAY_AUTHENTICATION_ISSUER: http://localhost:8080
@@ -339,6 +394,8 @@ services:
     restart: unless-stopped
 
 configs:
+  assessment_config:
+    file: ./services/assessment/configs/config.yaml
   communication_config:
     file: ./services/communication/configs/config.yaml
   file_config:

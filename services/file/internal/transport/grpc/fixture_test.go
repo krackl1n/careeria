@@ -28,6 +28,7 @@ import (
 	"github.com/krackl1n/careeria/services/file/internal/domain/storage"
 	"github.com/krackl1n/careeria/services/file/internal/domain/uploadsession"
 	bindinghandler "github.com/krackl1n/careeria/services/file/internal/transport/grpc/filebinding"
+	"github.com/krackl1n/careeria/services/file/internal/transport/grpc/fileretention"
 	uploadhandler "github.com/krackl1n/careeria/services/file/internal/transport/grpc/fileupload"
 	"github.com/krackl1n/careeria/services/file/internal/transport/grpc/principal"
 )
@@ -279,13 +280,17 @@ func newRPCFixture(t *testing.T, modify func(*businessStub), timeouts *intercept
 	if err != nil {
 		t.Fatal(err)
 	}
+	retention, err := fileretention.NewHandler(stub, callers)
+	if err != nil {
+		t.Fatal(err)
+	}
 	registry := prometheus.NewRegistry()
 	metrics, err := interceptor.NewMetrics(interceptor.MetricsConfig{Namespace: "file_test", Subsystem: "grpc"}, registry)
 	if err != nil {
 		t.Fatal(err)
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	server, err := NewServer(grpcserver.Config{Addr: "127.0.0.1:0"}, logger, metrics, uploads, bindings, timeouts)
+	server, err := NewServer(grpcserver.Config{Addr: "127.0.0.1:0"}, logger, metrics, uploads, bindings, retention, timeouts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -316,4 +321,8 @@ func (s *businessStub) GetFileBinding(ctx context.Context, caller access.Caller,
 }
 func (s *businessStub) ResolveBindingRelease(ctx context.Context, caller access.Caller, fileID, bindID, releaseID uuid.UUID, resourceType string, resourceID uuid.UUID) (*file.File, *binding.Binding, error) {
 	return s.upload.File, s.upload.Binding, s.record(ctx, "ResolveBindingRelease", caller, fileID, bindID, releaseID, resourceType, resourceID)
+}
+
+func (s *businessStub) ResolveRetainedFiles(ctx context.Context, caller access.Caller, kind string, resourceID uuid.UUID, purpose string, ids []uuid.UUID) ([]readmodel.RetainedFile, error) {
+	return []readmodel.RetainedFile{{FileID: ids[0], BindingID: s.upload.Binding.ID}}, s.record(ctx, "ResolveRetainedFiles", caller, kind, resourceID, purpose, ids)
 }

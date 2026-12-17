@@ -19,7 +19,8 @@ import (
 type Route struct {
 	Topic          string
 	EventType      string
-	RevisionIDs    []string
+	Revisions      []string
+	EmailRevision  string
 	RecipientField string
 	Parameters     map[string]string
 }
@@ -48,7 +49,7 @@ func (c Config) Validate() error {
 	}
 	seen := map[string]bool{}
 	for _, r := range c.Routes {
-		if strings.TrimSpace(r.Topic) == "" || strings.TrimSpace(r.EventType) == "" || strings.TrimSpace(r.RecipientField) == "" || len(r.RevisionIDs) == 0 {
+		if strings.TrimSpace(r.Topic) == "" || strings.TrimSpace(r.EventType) == "" || strings.TrimSpace(r.RecipientField) == "" || len(r.Revisions) == 0 {
 			return fmt.Errorf("notification route topic, event, recipient field and revisions are required")
 		}
 		found := false
@@ -66,12 +67,18 @@ func (c Config) Validate() error {
 		}
 		seen[key] = true
 		ids := map[uuid.UUID]bool{}
-		for _, raw := range r.RevisionIDs {
+		for _, raw := range r.Revisions {
 			id, err := uuid.Parse(raw)
 			if err != nil || id == uuid.Nil || ids[id] {
 				return fmt.Errorf("notification route has invalid revision")
 			}
 			ids[id] = true
+		}
+		if r.EmailRevision != "" {
+			id, err := uuid.Parse(r.EmailRevision)
+			if err != nil || id == uuid.Nil || ids[id] {
+				return fmt.Errorf("notification route has invalid email revision")
+			}
 		}
 		if len(r.Parameters) > 100 {
 			return fmt.Errorf("notification route has too many parameters")
@@ -92,18 +99,19 @@ type Service interface {
 }
 
 type Consumer struct {
-	service Service
-	config  Config
+	emailEnabled bool
+	service      Service
+	config       Config
 }
 
-func New(service Service, c Config) (*Consumer, error) {
+func New(service Service, c Config, emailEnabled bool) (*Consumer, error) {
 	if service == nil {
 		return nil, fmt.Errorf("notification event service is required")
 	}
 	if err := c.Validate(); err != nil {
 		return nil, err
 	}
-	return &Consumer{service: service, config: c}, nil
+	return &Consumer{service: service, config: c, emailEnabled: emailEnabled}, nil
 }
 
 func (c *Consumer) Handle(parent context.Context, message kafka.ConsumedMessage) error {
@@ -142,9 +150,12 @@ func (c *Consumer) Handle(parent context.Context, message kafka.ConsumedMessage)
 	if err != nil {
 		return quarantine("INVALID_PAYLOAD")
 	}
-	revisions := make([]uuid.UUID, len(route.RevisionIDs))
-	for i, raw := range route.RevisionIDs {
+	revisions := make([]uuid.UUID, len(route.Revisions))
+	for i, raw := range route.Revisions {
 		revisions[i] = uuid.MustParse(raw)
+	}
+	if c.emailEnabled && route.EmailRevision != "" {
+		revisions = append(revisions, uuid.MustParse(route.EmailRevision))
 	}
 	err = c.service.ProcessEvent(ctx, consumer, envelope.EventID, eventFingerprint, recipients, revisions, parameters, envelope.OccurredAt)
 	if err == nil {

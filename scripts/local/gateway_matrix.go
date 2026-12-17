@@ -104,6 +104,10 @@ func validString(field protoreflect.FieldDescriptor) string {
 		value = ""
 	case name == "country_code" || name == "country":
 		value = "US"
+	case name == "criterion_key":
+		value = "quality"
+	case name == "algorithm_version":
+		value = "v1"
 	case name == "emoji_code":
 		value = "THUMBS_UP"
 	case name == "code_verifier" || name == "code_challenge":
@@ -166,6 +170,9 @@ func generatedMessage(message protoreflect.MessageDescriptor, depth int) object 
 			value = true
 		case protoreflect.Int32Kind, protoreflect.Int64Kind, protoreflect.Uint32Kind, protoreflect.Uint64Kind, protoreflect.Sint32Kind, protoreflect.Sint64Kind, protoreflect.Fixed32Kind, protoreflect.Fixed64Kind, protoreflect.Sfixed32Kind, protoreflect.Sfixed64Kind:
 			value = 1
+			if minimum := rules(field).GetUint32().GetGte(); minimum > 1 {
+				value = minimum
+			}
 			if field.Name() == "year" {
 				value = 2020
 			}

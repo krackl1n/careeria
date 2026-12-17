@@ -1,0 +1,402 @@
+syntax = "proto3";
+
+package careeria.assessment.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "buf/validate/validate.proto";
+import "careeria/assessment/v1/assessment.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/assessment/v1;assessmentv1";
+
+service SessionExecutionService {
+  rpc AssignAssessment(AssignAssessmentRequest) returns (AssignAssessmentResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/assessment/sessions"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Назначить испытание"
+      description: "Создаёт SCHEDULED-сессию конкретной опубликованной редакции для Candidate ID и Hiring Application ID. Проверяются связь кандидата с откликом и права инициатора; повтор create_request_id восстанавливает назначение."
+      operation_id: "AssessmentAssignAssessment"
+    };
+  }
+  rpc GetMyAssignedAssessments(GetMyAssignedAssessmentsRequest) returns (GetMyAssignedAssessmentsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/assessment/me/sessions"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Получить мои назначения"
+      description: "Возвращает ограниченную страницу назначений для доверенно определённого профиля текущей identity. Candidate ID не принимается от клиента и не приравнивается к Identity ID; токен страницы сохраняет фильтры."
+      operation_id: "AssessmentGetMyAssignedAssessments"
+    };
+  }
+  rpc StartSession(StartSessionRequest) returns (StartSessionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/assessment/sessions/{session_id}/start"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Начать испытание"
+      description: "До valid_until переводит SCHEDULED-сессию в IN_PROGRESS с проверкой версии и фиксирует expires_at по серверному времени. Возвращает разрешённые задания без ссылок на скрытые тесты."
+      operation_id: "AssessmentStartSession"
+    };
+  }
+  rpc GetSessionDetails(GetSessionDetailsRequest) returns (GetSessionDetailsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/assessment/sessions/{session_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Получить сведения о сессии"
+      description: "Возвращает разрешённое состояние сессии и задания после проверки актуального участия. До старта кандидату не раскрываются условия; ответ не содержит test-suite File ID, исходного кода или ручных отзывов."
+      operation_id: "AssessmentGetSessionDetails"
+    };
+  }
+  rpc SubmitTaskSolution(SubmitTaskSolutionRequest) returns (SubmitTaskSolutionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/assessment/sessions/{session_id}/submissions"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Отправить решение задания"
+      description: "В неистёкшей IN_PROGRESS-сессии создаёт попытку и устойчивую задачу Runner под общим guard версии сессии. Повтор create_request_id восстанавливает попытку; ответ PENDING не означает успешное выполнение кода."
+      operation_id: "AssessmentSubmitTaskSolution"
+    };
+  }
+  rpc PollSubmissionResult(PollSubmissionResultRequest) returns (PollSubmissionResultResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/assessment/sessions/{session_id}/submissions/{submission_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Получить результат попытки"
+      description: "Возвращает статус и разрешённые метрики конкретной попытки этой сессии. Не раскрывает исходный код, скрытые тесты, stdout, stderr или внутренний runner operation ID."
+      operation_id: "AssessmentPollSubmissionResult"
+    };
+  }
+  rpc InitializeLiveCoding(InitializeLiveCodingRequest) returns (InitializeLiveCodingResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/assessment/sessions/{session_id}/live-coding/access"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Получить доступ к Live Coding"
+      description: "Для разрешённого участника активной LIVE_CODING-сессии обеспечивает комнату со стабильным именем и выпускает индивидуальный токен ограниченного срока. Медиапоток передаётся непосредственно LiveKit."
+      operation_id: "AssessmentInitializeLiveCoding"
+    };
+  }
+  rpc FinalizeSession(FinalizeSessionRequest) returns (FinalizeSessionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/assessment/sessions/{session_id}/finalize"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Завершить отправку решений"
+      description: "До expires_at переводит IN_PROGRESS-сессию в SUBMITTED с проверкой версии и запрещает новые попытки. Незавершённые проверки Runner продолжаются и не подменяются итоговым результатом."
+      operation_id: "AssessmentFinalizeSession"
+    };
+  }
+  rpc SubmitManualReview(SubmitManualReviewRequest) returns (SubmitManualReviewResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/assessment/sessions/{session_id}/reviews"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Оставить ручную оценку"
+      description: "Назначенный рецензент создаёт один отзыв на сессию с оценками критериев зафиксированной рубрики. Reviewer Identity ID берётся из доверенного контекста; одинаковый create_request_id восстанавливает отзыв без повторной записи."
+      operation_id: "AssessmentSubmitManualReview"
+    };
+  }
+  rpc CalculateSessionScore(CalculateSessionScoreRequest) returns (CalculateSessionScoreResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/assessment/sessions/{session_id}/evaluation"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Рассчитать итоговую оценку"
+      description: "После готовности необходимых проверок и ревью применяет версию алгоритма из неизменяемой редакции, фиксирует использованные попытки и отзывы и переводит SUBMITTED-сессию в EVALUATED по ожидаемой версии. Клиент не передаёт итоговый балл."
+      operation_id: "AssessmentCalculateSessionScore"
+    };
+  }
+  rpc GetAssessmentReport(GetAssessmentReportRequest) returns (GetAssessmentReportResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/assessment/sessions/{session_id}/report"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Sessions"
+      summary: "Получить отчёт об испытании"
+      description: "Возвращает отчёт представителю с отдельным правом чтения результатов и отзывов; попытки выдаются ограниченной страницей. Токен страницы привязан к сессии. Исходный код и скрытые тесты не включаются; этапом отбора управляет Hiring."
+      operation_id: "AssessmentGetAssessmentReport"
+    };
+  }
+}
+
+message AssignAssessmentRequest {
+  string create_request_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string revision_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string candidate_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string application_id = 4 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  google.protobuf.Timestamp valid_until = 5 [
+    (validate.rules).timestamp.required = true,
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Последний момент начала, не дедлайн выполнения. Будущее время проверяется при создании нового назначения; повтор операции не продлевает срок."}
+  ];
+  repeated string reviewer_identity_ids = 6 [(validate.rules).repeated = {
+    max_items: 20
+    unique: true
+    items: {
+      string: {uuid: true}
+    }
+  }];
+}
+
+message AssignAssessmentResponse {
+  AssessmentSession session = 1;
+}
+
+message GetMyAssignedAssessmentsRequest {
+  uint32 page_size = 1 [
+    (validate.rules).uint32.lte = 100,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Количество записей: по умолчанию 20, максимум 100."}
+  ];
+  string page_token = 2 [(validate.rules).string = {
+    min_len: 0
+    max_bytes: 2048
+  }];
+  repeated SessionStatus statuses = 3 [(validate.rules).repeated = {
+    max_items: 5
+    unique: true
+    items: {
+      enum: {
+        defined_only: true
+        not_in: 0
+      }
+    }
+  }];
+}
+
+message GetMyAssignedAssessmentsResponse {
+  repeated AssignedAssessment assessments = 1;
+  string next_page_token = 2;
+}
+
+message StartSessionRequest {
+  string session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message StartSessionResponse {
+  AssessmentSession session = 1;
+  repeated SessionTask tasks = 2;
+  AssessmentOverview overview = 3;
+}
+
+message GetSessionDetailsRequest {
+  string session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetSessionDetailsResponse {
+  AssessmentSession session = 1;
+  repeated SessionTask tasks = 2;
+  AssessmentOverview overview = 3;
+}
+
+message SubmitTaskSolutionRequest {
+  string session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string task_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string create_request_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_session_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string language = 5 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 64
+      pattern: "^[a-z][a-z0-9_+.-]*$"
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string source_code = 6 [
+    (validate.rules).string = {
+      min_len: 1
+      max_bytes: 262144
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message SubmitTaskSolutionResponse {
+  TaskSubmission submission = 1;
+  int64 session_version = 2;
+}
+
+message PollSubmissionResultRequest {
+  string session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string submission_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message PollSubmissionResultResponse {
+  TaskSubmission submission = 1;
+}
+
+message InitializeLiveCodingRequest {
+  string session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message InitializeLiveCodingResponse {
+  LiveCodingAccess access = 1;
+}
+
+message FinalizeSessionRequest {
+  string session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message FinalizeSessionResponse {
+  AssessmentSession session = 1;
+}
+
+message ReviewScoreInput {
+  string criterion_key = 1 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 64
+      pattern: "^[a-z][a-z0-9_]*$"
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  uint32 score_basis_points = 2 [
+    (validate.rules).uint32.lte = 10000,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Оценка в сотых долях процента: 0–10000 соответствует 0–100 процентам."}
+  ];
+}
+
+message SubmitManualReviewRequest {
+  option (buf.validate.message).cel = {
+    id: "assessment.review.criteria_unique"
+    message: "Оценки критериев не должны повторяться."
+    expression: "this.scores.all(s, this.scores.filter(other, other.criterion_key == s.criterion_key).size() == 1)"
+  };
+  string session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string create_request_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_session_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  repeated ReviewScoreInput scores = 4 [
+    (validate.rules).repeated = {
+      min_items: 1
+      max_items: 100
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string feedback = 5 [(validate.rules).string = {
+    min_len: 0
+    max_bytes: 16384
+  }];
+}
+
+message SubmitManualReviewResponse {
+  ManualReview review = 1;
+  int64 session_version = 2;
+}
+
+message CalculateSessionScoreRequest {
+  string session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message CalculateSessionScoreResponse {
+  AssessmentSession session = 1;
+}
+
+message GetAssessmentReportRequest {
+  string session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  uint32 page_size = 2 [
+    (validate.rules).uint32.lte = 100,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Количество попыток на странице: по умолчанию 20, максимум 100."}
+  ];
+  string page_token = 3 [(validate.rules).string.max_bytes = 2048];
+}
+
+message GetAssessmentReportResponse {
+  AssessmentReport report = 1;
+  string next_page_token = 2;
+}

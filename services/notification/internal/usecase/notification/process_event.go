@@ -44,7 +44,7 @@ func (s *Service) ProcessEvent(
 			if err := rev.RequirePublished(); err != nil {
 				return err
 			}
-			if err := rev.RequireInApp(); err != nil {
+			if err := rev.RequireChannel(s.email != nil); err != nil {
 				return err
 			}
 			if !seen[rev.TemplateID] {

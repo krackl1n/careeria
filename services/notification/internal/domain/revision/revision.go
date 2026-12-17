@@ -69,8 +69,8 @@ func (r *Revision) RequirePublished() error {
 	return nil
 }
 
-func (r *Revision) RequireInApp() error {
-	if r.Channel != channel.InApp {
+func (r *Revision) RequireChannel(emailEnabled bool) error {
+	if !r.Channel.Valid() || r.Channel == channel.Email && !emailEnabled {
 		return domain.ErrUnsupportedChannel
 	}
 	return nil

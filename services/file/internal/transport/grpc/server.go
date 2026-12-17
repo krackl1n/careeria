@@ -6,6 +6,7 @@ import (
 
 	"google.golang.org/grpc"
 
+	adminpb "github.com/krackl1n/careeria/contracts/gen/careeria/file/admin/v1"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1"
 	"github.com/krackl1n/careeria/grpc/authentication"
 	"github.com/krackl1n/careeria/grpc/interceptor"
@@ -20,6 +21,7 @@ func NewServer(
 	metrics *interceptor.Metrics,
 	uploads pb.FileUploadServiceServer,
 	bindings pb.FileBindingServiceServer,
+	retention adminpb.FileRetentionServiceServer,
 	timeouts *interceptor.MethodTimeoutConfig,
 ) (*grpcserver.Server, error) {
 	if uploads == nil {
@@ -30,6 +32,9 @@ func NewServer(
 		return nil, fmt.Errorf("file binding gRPC handler is required")
 	}
 
+	if retention == nil {
+		return nil, fmt.Errorf("file retention gRPC handler is required")
+	}
 	if metrics == nil {
 		return nil, fmt.Errorf("file gRPC metrics are required")
 	}
@@ -44,7 +49,7 @@ func NewServer(
 		ErrorResolver: NewErrorResolver(),
 		Authentication: &interceptor.AuthenticationConfig{
 			Authenticator: authentication.ForwardedPrincipal{},
-			Matcher:       matcher.MatchServices(pb.FileUploadService_ServiceDesc.ServiceName, pb.FileBindingService_ServiceDesc.ServiceName),
+			Matcher:       matcher.MatchServices(pb.FileUploadService_ServiceDesc.ServiceName, pb.FileBindingService_ServiceDesc.ServiceName, adminpb.FileRetentionService_ServiceDesc.ServiceName),
 		},
 		MethodTimeout: timeouts,
 	})
@@ -58,5 +63,6 @@ func NewServer(
 	}
 	pb.RegisterFileUploadServiceServer(server.GRPC(), uploads)
 	pb.RegisterFileBindingServiceServer(server.GRPC(), bindings)
+	adminpb.RegisterFileRetentionServiceServer(server.GRPC(), retention)
 	return server, nil
 }

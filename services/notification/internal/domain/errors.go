@@ -3,6 +3,8 @@ package domain
 import "errors"
 
 var (
+	ErrDeliveryRejected   = errors.New("delivery rejected by provider")
+	ErrDeliveryUnknown    = errors.New("provider acknowledgement unknown")
 	ErrEmailUnavailable   = errors.New("recipient has no usable email")
 	ErrInvalid            = errors.New("invalid notification data")
 	ErrNotFound           = errors.New("notification resource not found")

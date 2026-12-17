@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	gatewayruntime "github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+	assessmentpb "github.com/krackl1n/careeria/contracts/gen/careeria/assessment/v1"
 	candidatepb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	communicationpb "github.com/krackl1n/careeria/contracts/gen/careeria/communication/v1"
 	companypb "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
@@ -18,6 +19,16 @@ import (
 func registerBusiness(ctx context.Context, mux *gatewayruntime.ServeMux, clients *business.Clients) error {
 	if clients == nil {
 		return nil
+	}
+	if clients.AssessmentTemplateService != nil {
+		if err := assessmentpb.RegisterAssessmentTemplateServiceHandlerClient(ctx, mux, clients.AssessmentTemplateService); err != nil {
+			return fmt.Errorf("register AssessmentTemplateService: %w", err)
+		}
+	}
+	if clients.SessionExecutionService != nil {
+		if err := assessmentpb.RegisterSessionExecutionServiceHandlerClient(ctx, mux, clients.SessionExecutionService); err != nil {
+			return fmt.Errorf("register SessionExecutionService: %w", err)
+		}
 	}
 	if clients.CandidateProfileService != nil {
 		if err := candidatepb.RegisterCandidateProfileServiceHandlerClient(ctx, mux, clients.CandidateProfileService); err != nil {

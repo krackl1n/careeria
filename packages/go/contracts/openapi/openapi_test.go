@@ -31,14 +31,16 @@ func TestSpecification(t *testing.T) {
 		t.Fatal("tags are missing")
 	}
 	expectedTags := map[string]bool{
-		"OAuth2 / OIDC":      false,
-		"Authentication UI":  false,
-		"Identity session":   false,
-		"Identity metadata":  false,
-		"Registration":       false,
-		"Candidate Profiles": false,
-		"Candidate Resumes":  false,
-		"Vacancies":          false,
+		"Assessment Templates": false,
+		"Assessment Sessions":  false,
+		"OAuth2 / OIDC":        false,
+		"Authentication UI":    false,
+		"Identity session":     false,
+		"Identity metadata":    false,
+		"Registration":         false,
+		"Candidate Profiles":   false,
+		"Candidate Resumes":    false,
+		"Vacancies":            false,
 	}
 	for _, rawTag := range tags {
 		tag, ok := rawTag.(map[string]any)
@@ -67,6 +69,24 @@ func TestSpecification(t *testing.T) {
 	}
 
 	expectedOperations := map[string][]string{
+		"/api/v1/assessment/companies/{companyId}/templates":                       {"get"},
+		"/api/v1/assessment/me/sessions":                                           {"get"},
+		"/api/v1/assessment/sessions":                                              {"post"},
+		"/api/v1/assessment/sessions/{sessionId}":                                  {"get"},
+		"/api/v1/assessment/sessions/{sessionId}/evaluation":                       {"post"},
+		"/api/v1/assessment/sessions/{sessionId}/finalize":                         {"post"},
+		"/api/v1/assessment/sessions/{sessionId}/live-coding/access":               {"post"},
+		"/api/v1/assessment/sessions/{sessionId}/report":                           {"get"},
+		"/api/v1/assessment/sessions/{sessionId}/reviews":                          {"post"},
+		"/api/v1/assessment/sessions/{sessionId}/start":                            {"post"},
+		"/api/v1/assessment/sessions/{sessionId}/submissions":                      {"post"},
+		"/api/v1/assessment/sessions/{sessionId}/submissions/{submissionId}":       {"get"},
+		"/api/v1/assessment/templates":                                             {"post"},
+		"/api/v1/assessment/templates/{templateId}":                                {"patch", "get"},
+		"/api/v1/assessment/templates/{templateId}/revisions":                      {"post", "get"},
+		"/api/v1/assessment/templates/{templateId}/revisions/{revisionId}":         {"put", "get"},
+		"/api/v1/assessment/templates/{templateId}/revisions/{revisionId}/publish": {"post"},
+
 		"/api/v1/files/{fileId}/binding-inspection":                                                                         {"get"},
 		"/api/v1/files/{fileId}/bindings/{bindingId}":                                                                       {"get"},
 		"/api/v1/files/{fileId}/binding-release-resolution":                                                                 {"post"},

@@ -53,7 +53,7 @@ func scenarioHiring() {
 		r := scenarioRPC(apps, "GetPipelineHistory", object{"application_id": application}, owner)
 		scenarioAssert(len(scenarioArray(r, "transitions")) >= 3, "неполная история этапов")
 	})
-	scenarioNote("hiring", "A04", "DEFERRED", "Зависит от отложенных Integration/Assessment; Events Consumer для этих событий в запуске Hiring пока отсутствует")
+	scenarioNote("hiring", "A04", "DEFERRED", "В Hiring нет потребителя событий Assessment. Реализация Integration отложена")
 	schedule := func(id, format string) object {
 		return scenarioRPC(interviews, "ScheduleInterview", object{"application_id": id, "interview_type": "INTERVIEW_TYPE_TECHNICAL", "format": format, "scheduled_start_at": auditFuture(1), "scheduled_end_at": auditFuture(2), "location": "Scenario office", "participants": []object{{"identity_id": owner, "role": "PARTICIPANT_ROLE_LEAD_INTERVIEWER"}, {"identity_id": fixture["peer"], "role": "PARTICIPANT_ROLE_CANDIDATE"}}}, owner)
 	}

@@ -11,7 +11,7 @@ func scenarioCompany() {
 	owner := fixture["owner"]
 	service := "careeria.company.v1.CompanyService"
 	start := len(rows)
-	scenarioCheck("company", "M01", "Создание/повтор приглашения через Identity, ошибки получателя и ключа; см. отдельный дефект доставки события", companyInvitationCase)
+	scenarioCheck("company", "M01", "Создание/повтор приглашения через Identity, ошибки получателя и ключа. Доставка проверяется в N03 и N05", companyInvitationCase)
 	methodMap := map[string][]string{"C01": {"CreateCompany"}, "C02": {"GetCompany"}, "M02": {"RevokeInvitation"}, "M03": {"AcceptInvitation"}, "M04": {"ChangeRole"}, "M05": {"GrantOwnership"}, "M06": {"SuspendMember"}, "M07": {"RestoreMember"}, "M08": {"RemoveMember"}, "M09": {"LeaveCompany"}, "M10": {"ListMembers"}, "M12": {"ListInvitations"}}
 	for id, methods := range methodMap {
 		s := scenario("company", id)
@@ -32,10 +32,7 @@ func scenarioCompany() {
 			s.Note = "Предшествующая цепочка членства не завершилась"
 		}
 	}
-	if scenario("company", "M01").Status == "PASS" {
-		scenarioNote("company", "M01", "PARTIAL", "Приглашение создаётся/принимается, но его событие остаётся в outbox: publisher и автоматическая доставка в Notification не подключены (internal/app/run.go); доработка уведомлений отложена пользователем")
-	}
-	scenarioNote("company", "M11", "NOT_WIRED", "Есть internal/usecase/invitationexpiry, но Runtimes запускает только gRPC/metrics; RPC/worker истечения не подключены. Дедлайн при Accept проверяется отдельно")
+	scenarioNote("company", "M11", "NOT_WIRED", "Есть internal/usecase/invitationexpiry, обработчик истечения приглашений не подключён к запуску. Дедлайн при Accept проверяется отдельно")
 	var c object
 	scenarioCheck("company", "C03", "Обновление с CAS и запрет устаревшей версии", func() {
 		c = field(scenarioRPC(service, "CreateCompany", object{"create_request_id": uuid.NewString(), "details": object{"name": "Scenario verification company"}}, owner), "company")

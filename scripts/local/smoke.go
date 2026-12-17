@@ -23,6 +23,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/dynamicpb"
 
+	_ "github.com/krackl1n/careeria/contracts/gen/careeria/assessment/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/communication/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
@@ -50,7 +51,7 @@ var env map[string]string
 var domainState = object{}
 var fixture map[string]string
 var connections = map[string]*grpc.ClientConn{}
-var ports = map[string]string{"identity": "50052", "hiring": "50053", "vacancy": "50054", "candidate": "50055", "file": "50056", "company": "50057", "notification": "50058", "communication": "50059"}
+var ports = map[string]string{"identity": "50052", "hiring": "50053", "vacancy": "50054", "candidate": "50055", "file": "50056", "company": "50057", "notification": "50058", "communication": "50059", "assessment": "50060"}
 
 func must(err error) {
 	if err != nil {
@@ -124,6 +125,9 @@ func rpc(service, method string, input object, actor string) object {
 	return result
 }
 func grant(kind, id string) {
+	grantActor(kind, id, fixture["owner"], "")
+}
+func grantActor(kind, id, actor, relation string) {
 	raw, err := os.ReadFile("deploy/openfga/local-model.json")
 	must(err)
 	var model struct {
@@ -133,7 +137,7 @@ func grant(kind, id string) {
 		} `json:"type_definitions"`
 	}
 	must(json.Unmarshal(raw, &model))
-	raw, err = json.Marshal(object{"tuple_key": object{"user": "user:" + fixture["owner"], "object": kind + ":" + id}, "page_size": 100})
+	raw, err = json.Marshal(object{"tuple_key": object{"user": "user:" + actor, "object": kind + ":" + id}, "page_size": 100})
 	must(err)
 	existingRequest, err := http.NewRequest("POST", fgaURL()+"/stores/"+env["OPENFGA_STORE_ID"]+"/read", bytes.NewReader(raw))
 	must(err)
@@ -161,10 +165,10 @@ func grant(kind, id string) {
 	for _, item := range model.Types {
 		if item.Type == kind {
 			for permission := range item.Relations {
-				if existing[permission] {
+				if existing[permission] || relation != "" && permission != relation {
 					continue
 				}
-				keys = append(keys, object{"user": "user:" + fixture["owner"], "relation": permission, "object": kind + ":" + id})
+				keys = append(keys, object{"user": "user:" + actor, "relation": permission, "object": kind + ":" + id})
 			}
 		}
 	}
@@ -277,6 +281,14 @@ func run() {
 	grant("company", company)
 	rpc("careeria.company.v1.CompanyService", "GetCompany", object{"company_id": company}, owner)
 	pass("Company create/read")
+	templates := "careeria.assessment.v1.AssessmentTemplateService"
+	createdTemplate := rpc(templates, "CreateTemplate", object{"company_id": company, "create_request_id": uuid.NewString(), "title": "Smoke assessment"}, owner)
+	templateID := text(field(createdTemplate, "template"), "id")
+	storedTemplate := rpc(templates, "GetTemplate", object{"template_id": templateID}, owner)
+	if text(field(storedTemplate, "template"), "id") != templateID {
+		panic("assessment template mismatch")
+	}
+	pass("Assessment template create/read via Gateway")
 	vacancyResult := rpc("careeria.vacancy.v1.VacancyService", "CreateDraftVacancy", object{"create_request_id": uuid.NewString(), "company_id": company, "details": object{"title": "Local smoke vacancy", "description": "Integration check", "work_format": "WORK_FORMAT_REMOTE"}}, owner)
 	vacancy := text(vacancyResult, "vacancy_id")
 	domainState["vacancy"] = vacancyResult
@@ -285,6 +297,7 @@ func run() {
 	grant("candidate", candidate)
 	hiringCompanyResult := rpc("careeria.company.v1.CompanyService", "CreateCompany", object{"create_request_id": uuid.NewString(), "details": object{"name": "Local hiring smoke company"}}, owner)
 	hiringCompany := text(field(hiringCompanyResult, "company"), "id")
+	domainState["hiring_company"] = hiringCompany
 	grant("company", hiringCompany)
 	hiringDraft := rpc("careeria.vacancy.v1.VacancyService", "CreateDraftVacancy", object{"create_request_id": uuid.NewString(), "company_id": hiringCompany, "details": object{"title": "Published hiring smoke vacancy", "description": strings.Repeat("Backend integration systems. ", 4), "work_format": "WORK_FORMAT_REMOTE", "skills": []object{{"skill_key": "go", "display_name": "Go"}}}}, owner)
 	hiringVacancy := text(hiringDraft, "vacancy_id")
@@ -373,7 +386,7 @@ func run() {
 	domainState["deleted_version"] = version
 	pass("Candidate delete -> cleanup worker -> File binding release")
 
-	for key, defaultPort := range map[string]string{"GATEWAY_METRICS_PUBLISHED_PORT": "9090", "HIRING_METRICS_PUBLISHED_PORT": "9093", "CANDIDATE_METRICS_PUBLISHED_PORT": "9095", "FILE_METRICS_PUBLISHED_PORT": "9096", "COMPANY_METRICS_PUBLISHED_PORT": "9097", "NOTIFICATION_METRICS_PUBLISHED_PORT": "9098", "COMMUNICATION_METRICS_PUBLISHED_PORT": "9099"} {
+	for key, defaultPort := range map[string]string{"GATEWAY_METRICS_PUBLISHED_PORT": "9090", "HIRING_METRICS_PUBLISHED_PORT": "9093", "CANDIDATE_METRICS_PUBLISHED_PORT": "9095", "FILE_METRICS_PUBLISHED_PORT": "9096", "COMPANY_METRICS_PUBLISHED_PORT": "9097", "NOTIFICATION_METRICS_PUBLISHED_PORT": "9098", "COMMUNICATION_METRICS_PUBLISHED_PORT": "9099", "ASSESSMENT_METRICS_PUBLISHED_PORT": "9100"} {
 		port := setting(key, defaultPort)
 		response, err := httpClient.Get("http://127.0.0.1:" + port + "/metrics")
 		must(err)

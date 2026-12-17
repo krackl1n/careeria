@@ -43,11 +43,12 @@ func TestConsumerHandle(t *testing.T) {
 					Routes: []events.Route{{
 						Topic:          "business",
 						EventType:      "Notice",
-						RevisionIDs:    []string{ruRevision.String()},
+						Revisions:      []string{ruRevision.String()},
 						RecipientField: "recipients",
 						Parameters:     map[string]string{"message": "message"},
 					}},
 				},
+				false,
 			)
 			if err != nil {
 				t.Fatal(err)

@@ -47,6 +47,8 @@ func (c *testClock) Now() time.Time          { return time.Unix(0, c.nano.Load()
 func (c *testClock) Advance(d time.Duration) { c.nano.Add(int64(d)) }
 
 type fixture struct {
+	directory notificationcase.RecipientDirectory
+	email     notificationcase.EmailSender
 	client    *postgres.Client
 	tx        *txmanager.Manager[pgx.Tx]
 	jobs      *jobrepo.PostgresRepository
@@ -125,6 +127,7 @@ func newFixture(t *testing.T) *fixture {
 	clock := &testClock{}
 	clock.nano.Store(time.Now().UTC().Truncate(time.Microsecond).UnixNano())
 	f := &fixture{
+		directory: identityclient.UnavailableDirectory{},
 		client:    client,
 		tx:        txmanager.New[pgx.Tx](client),
 		jobs:      jobrepo.NewPostgresRepository(client),
@@ -171,7 +174,8 @@ func (f *fixture) build(t *testing.T, jobs notificationcase.JobRepository, inbox
 		idgen.NewUUID(),
 		encoding.Hasher{},
 		backoff.New(time.Second, time.Minute),
-		identityclient.UnavailableDirectory{},
+		f.directory,
+		f.email,
 		policy.Delivery{Lease: 30 * time.Second, MaxAttempts: 3, MaxFanout: 20},
 	)
 	if err != nil {

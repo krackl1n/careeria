@@ -2,8 +2,10 @@ package main
 
 import (
 	"fmt"
-	"github.com/google/uuid"
+	"strings"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func scenarioNotification() {
@@ -23,7 +25,10 @@ func scenarioNotification() {
 		scenarioRPC(service, "CancelNotification", object{"job_id": job["id"], "expected_version": job["version"]}, owner)
 		scenarioAssert(scenarioSQL("notification", fmt.Sprintf("SELECT status FROM public.delivery_jobs WHERE id='%s'", job["id"])) == "CANCELLED", "задача не CANCELLED")
 	})
-	scenarioNote("notification", "N03", "NOT_WIRED", "В config events.enabled=false и routes=[]: Kafka consumer не запускается. Company/Candidate/Vacancy/Hiring/Communication пишут outbox, но publisher/CDC для них не подключены; автоматическая цепочка бизнес-событие -> Notification отсутствует")
+	var invitation string
+	scenarioCheck("notification", "N03", "Повтор InviteMember даёт одно событие Company в Kafka, одну запись IN_APP и две задачи доставки", func() {
+		invitation = scenarioInvitationDelivery()
+	})
 	var delivery object
 	scenarioCheck("notification", "N04", "Рабочий pool захватывает готовую job с устойчивым lease", func() {
 		delivery = field(scenarioRPC(service, "ScheduleNotification", input(time.Now().UTC().Format(time.RFC3339)), owner), "job")
@@ -47,9 +52,9 @@ func scenarioNotification() {
 		}
 		panic("доставка не завершилась")
 	})
-	if scenario("notification", "N05").Status == "PASS" {
-		scenarioNote("notification", "N05", "PARTIAL", "IN_APP: реальная job SUCCEEDED и ровно одна запись inbox; EMAIL/PUSH/SMS провайдеры не подключены, RequireInApp отклоняет другие каналы; их подключение отложено пользователем")
-	}
+	scenarioCheck("notification", "N05", "Проверенный адрес из Identity по gRPC и ровно одно письмо с номером приглашения в локальном Mailpit", func() {
+		scenarioInvitationEmail(invitation)
+	})
 	scenarioCheck("notification", "N06", "Восстановление истёкшего lease после имитации падения worker (только SQL fixture)", func() {
 		recovering := field(scenarioRPC(service, "ScheduleNotification", input(auditFuture(2)), owner), "job")
 		id := text(recovering, "id")
@@ -64,9 +69,32 @@ func scenarioNotification() {
 		panic("истёкший lease не восстановлен с новой попыткой")
 	})
 	scenarioCheck("notification", "N07", "Inbox получателя, пагинация и изоляция от постороннего", func() {
-		scenarioRPC(service, "GetInbox", object{"page_size": 1}, peer)
-		other := scenarioRPC(service, "GetInbox", object{"page_size": 100}, fixture["outsider"])
-		scenarioAssert(len(scenarioArray(other, "notifications")) == 0, "посторонний видит inbox")
+		first := scenarioRPC(service, "GetInbox", object{"page_size": 1}, peer)
+		firstItems := scenarioArray(first, "notifications")
+		scenarioAssert(len(firstItems) == 1, "неверный размер первой страницы")
+		continuation := object{"page_size": 1, "page_token": text(first, "next_page_token")}
+		second := scenarioRPC(service, "GetInbox", continuation, peer)
+		secondItems := scenarioArray(second, "notifications")
+		scenarioAssert(len(secondItems) == 1 && scenarioObject(firstItems[0])["id"] != scenarioObject(secondItems[0])["id"], "повтор страницы уведомлений")
+		outsider := fixture["outsider"]
+		scenarioRPC(service, "GetInbox", continuation, outsider, 400)
+		for _, actor := range []string{peer, outsider} {
+			page := scenarioRPC(service, "GetInbox", object{"page_size": 100}, actor)
+			var ids []string
+			found := false
+			for _, value := range scenarioArray(page, "notifications") {
+				item := scenarioObject(value)
+				ids = append(ids, uuid.MustParse(text(item, "id")).String())
+				if item["delivery_job_id"] == delivery["id"] {
+					found = true
+				}
+			}
+			scenarioAssert(found == (actor == peer), "контрольное уведомление видно не тому получателю")
+			if len(ids) > 0 {
+				query := fmt.Sprintf("SELECT count(*) FROM public.in_app_notifications WHERE recipient_id='%s' AND id=ANY('{%s}'::uuid[])", uuid.MustParse(actor), strings.Join(ids, ","))
+				scenarioAssert(scenarioSQL("notification", query) == fmt.Sprint(len(ids)), "получены чужие или повторяющиеся уведомления")
+			}
+		}
 	})
 	scenarioCheck("notification", "N08", "Поток READY/новое уведомление; лимит, отмена, reconnect и работа дольше write_timeout", streamCases)
 }

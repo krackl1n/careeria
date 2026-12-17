@@ -13,7 +13,7 @@ import (
 	"github.com/krackl1n/careeria/shutdown"
 )
 
-func (a *App) Runtimes() ([]runtime.Component, error) {
+func (a *App) Runtimes(ctx context.Context) ([]runtime.Component, error) {
 	server, err := a.GRPCServer()
 	if err != nil {
 		return nil, err
@@ -28,6 +28,13 @@ func (a *App) Runtimes() ([]runtime.Component, error) {
 		components = append(components, metrics)
 	}
 
+	if a.dependencies.Config.EventsEnabled {
+		worker, err := a.OutboxComponent(ctx)
+		if err != nil {
+			return nil, err
+		}
+		components = append(components, worker)
+	}
 	return components, nil
 }
 
@@ -50,7 +57,7 @@ func Run(parent context.Context) (result error) {
 	if err != nil {
 		return err
 	}
-	components, err := application.Runtimes()
+	components, err := application.Runtimes(ctx)
 	if err != nil {
 		return err
 	}

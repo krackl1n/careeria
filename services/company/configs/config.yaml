@@ -159,3 +159,25 @@ access_policy:
     permission: ""
     platform_permission: "expire_invitations"
     roles: []
+
+events_enabled: false
+events_topic: careeria.company.v1
+outbox_lease: 2m
+outbox_retry_delay: 5s
+outbox:
+  batch_size: 20
+  poll_interval: 1s
+  publish_timeout: 5s
+
+kafka_producer:
+  connection:
+    client_id: company-outbox
+    version: 3.9.0
+    dial_timeout: 5s
+    read_timeout: 10s
+    write_timeout: 10s
+  compression: zstd
+  retry_max: 3
+  retry_backoff: 200ms
+  ack_timeout: 5s
+  max_message_bytes: 1048576

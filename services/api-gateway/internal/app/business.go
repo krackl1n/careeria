@@ -63,6 +63,12 @@ func (a *App) BusinessIntegration() (*business.Clients, error) {
 		a.dependencies.Closer.Add(conn)
 		connections.Communication = conn
 	}
+	if conn, err := dialer.Dial(cfg.Assessment, "assessment"); err != nil {
+		return nil, err
+	} else {
+		a.dependencies.Closer.Add(conn)
+		connections.Assessment = conn
+	}
 	a.businessIntegration = business.New(connections)
 	return a.businessIntegration, nil
 }

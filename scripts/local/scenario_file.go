@@ -7,8 +7,11 @@ import (
 )
 
 func scenarioUploadFile(service, purpose, resourceType, owner, filename string, content []byte) object {
+	return scenarioUploadResource(service, purpose, resourceType, uuid.NewString(), owner, filename, content)
+}
+func scenarioUploadResource(service, purpose, resourceType, resourceID, owner, filename string, content []byte) object {
 	actor := scenarioFileActor(service)
-	r := scenarioRPC("careeria.file.v1.FileUploadService", "BeginUpload", object{"operation_id": uuid.NewString(), "owner_identity_id": owner, "purpose": purpose, "declared_filename": filename, "resource_type": resourceType, "resource_id": uuid.NewString()}, actor)
+	r := scenarioRPC("careeria.file.v1.FileUploadService", "BeginUpload", object{"operation_id": uuid.NewString(), "owner_identity_id": owner, "purpose": purpose, "declared_filename": filename, "resource_type": resourceType, "resource_id": resourceID}, actor)
 	upload(field(r, "first_part"), content)
 	observation := field(r, "upload")
 	f := field(observation, "file")

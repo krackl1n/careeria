@@ -512,6 +512,21 @@
         },
         "hiring_manager": {
           "this": {}
+        },
+        "create_template": {
+          "this": {}
+        },
+        "manage_template": {
+          "this": {}
+        },
+        "view_template": {
+          "this": {}
+        },
+        "view_revision": {
+          "this": {}
+        },
+        "assign_assessment": {
+          "this": {}
         }
       },
       "metadata": {
@@ -655,6 +670,41 @@
                 "type": "user"
               }
             ]
+          },
+          "create_template": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "manage_template": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "view_template": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "view_revision": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "assign_assessment": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
           }
         }
       }
@@ -755,6 +805,9 @@
         },
         "view_candidate_resume": {
           "this": {}
+        },
+        "view_session": {
+          "this": {}
         }
       },
       "metadata": {
@@ -788,6 +841,13 @@
             ]
           },
           "view_candidate_resume": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "view_session": {
             "directly_related_user_types": [
               {
                 "type": "user"
@@ -896,6 +956,75 @@
             ]
           },
           "submit_feedback": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "assessment_session",
+      "relations": {
+        "execute_session": {
+          "this": {}
+        },
+        "view_session": {
+          "this": {}
+        },
+        "review_session": {
+          "this": {}
+        },
+        "evaluate_session": {
+          "this": {}
+        },
+        "view_report": {
+          "this": {}
+        },
+        "join_live_coding": {
+          "this": {}
+        }
+      },
+      "metadata": {
+        "relations": {
+          "execute_session": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "view_session": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "review_session": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "evaluate_session": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "view_report": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "join_live_coding": {
             "directly_related_user_types": [
               {
                 "type": "user"

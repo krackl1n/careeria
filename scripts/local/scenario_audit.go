@@ -32,7 +32,7 @@ var scenarioData = object{}
 var scenarioCode = regexp.MustCompile(`^[A-Z][0-9][0-9] `)
 
 func scenarioInventory() {
-	for _, service := range []string{"identity", "candidate", "company", "vacancy", "hiring", "notification", "file", "communication"} {
+	for _, service := range []string{"identity", "candidate", "company", "vacancy", "hiring", "notification", "file", "communication", "assessment"} {
 		path := filepath.Join("docs/services", service, "use-cases.md")
 		raw, err := os.ReadFile(path)
 		must(err)
@@ -184,7 +184,7 @@ func scenarioReports() {
 	fmt.Fprintf(&md, "Сценариев: %d. Реальных HTTP-проверок: %d.\n\n", len(scenarios), len(rows))
 	md.WriteString("Набор содержит штатные ветки и характерные отказы; это не исчерпывающий перебор всех гонок и комбинаций входных данных. При подтверждённых FAIL команда завершается кодом 1.\n\n")
 	md.WriteString("API Gateway: публичные действия проходят HTTP -> gRPC; внутренние admin-вызовы Identity идут по gRPC, как предусмотрено контрактами. BFF и UI здесь не проверяются. Предыдущий протокольный отчёт: [gateway-exceptions.csv](gateway-exceptions.csv).\n\n")
-	md.WriteString("Восемь существующих бизнес-сервисов; Integration, Assessment, федеративный вход и доработка уведомлений отложены по указанию пользователя. Проверка существующего IN_APP-контура Notification выполняется. API Gateway проверяется как транспорт всех публичных вызовов.\n\n")
+	md.WriteString("Проверены девять бизнес-сервисов через API Gateway. Notification использует Kafka и доставляет IN_APP и email. Письма остаются в локальном Mailpit.\n\n")
 	md.WriteString("Используются локальные тестовые identity, JWT dev-ключа и явно выданные fixture-права OpenFGA. Это не проверка автоматической проекции прав. OTP читается только из локального outbox для проверки обработчика; реальная доставка кода пользователю отмечается отдельно. Байты файлов идут напрямую в MinIO по подписанным URL. Секреты и временные URL в отчёт не записываются.\n\n")
 	for _, s := range scenarios {
 		totals[s.Status]++
@@ -215,8 +215,8 @@ func scenarioReports() {
 	}
 	md.WriteString("\n## Что означают результаты\n\n")
 
-	md.WriteString("\nPASS означает проверку описанного локального сценария; PARTIAL — подтверждена только часть; FAIL — наблюдаемое расхождение; NOT_WIRED — код не подключён к запуску; NOT_IMPLEMENTED — нет реализации/контракта; BLOCKED — отсутствует необходимая предпосылка; DEFERRED — сценарий зависит от отложенных Integration/Assessment.\n\n")
-	for _, service := range []string{"identity", "candidate", "company", "vacancy", "hiring", "notification", "file", "communication"} {
+	md.WriteString("\nPASS означает проверку описанного локального сценария; PARTIAL — подтверждена только часть; FAIL — наблюдаемое расхождение; NOT_WIRED — код не подключён к запуску; NOT_IMPLEMENTED — нет реализации/контракта; BLOCKED — отсутствует необходимая предпосылка; DEFERRED — сценарий зависит от отложенной интеграции.\n\n")
+	for _, service := range []string{"identity", "candidate", "company", "vacancy", "hiring", "notification", "file", "communication", "assessment"} {
 		fmt.Fprintf(&md, "## %s\n\n| Сценарий | Статус | Проверок HTTP | Результат |\n|---|---|---:|---|\n", service)
 		for _, s := range scenarios {
 			if s.Service != service {
@@ -238,6 +238,7 @@ func runScenarioAudit() {
 	scenarioInventory()
 	defer scenarioReports()
 	run()
+	scenarioAssessment()
 	scenarioIdentity()
 	scenarioCompany()
 	scenarioCandidate()

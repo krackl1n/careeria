@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/prometheus/client_golang/prometheus"
 
+	adminpb "github.com/krackl1n/careeria/contracts/gen/careeria/file/admin/v1"
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1"
 	"github.com/krackl1n/careeria/grpc/interceptor"
 	grpcserver "github.com/krackl1n/careeria/grpc/server"
@@ -21,15 +22,20 @@ func TestNewServer(t *testing.T) {
 		name      string
 		uploads   bool
 		bindings  bool
+		retention bool
 		metrics   bool
 		timeout   bool
 		address   bool
 		wantError bool
 	}{
-		{name: "valid"}, {name: "missing uploads", uploads: true, wantError: true}, {name: "missing bindings", bindings: true, wantError: true},
+		{name: "valid"}, {name: "missing retention", retention: true, wantError: true}, {name: "missing uploads", uploads: true, wantError: true}, {name: "missing bindings", bindings: true, wantError: true},
 		{name: "missing metrics", metrics: true, wantError: true}, {name: "missing timeout provider", timeout: true, wantError: true}, {name: "missing address", address: true, wantError: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			var retention adminpb.FileRetentionServiceServer = &adminpb.UnimplementedFileRetentionServiceServer{}
+			if tc.retention {
+				retention = nil
+			}
 			var uploads pb.FileUploadServiceServer = &pb.UnimplementedFileUploadServiceServer{}
 			var bindings pb.FileBindingServiceServer = &pb.UnimplementedFileBindingServiceServer{}
 			metrics, err := interceptor.NewMetrics(interceptor.MetricsConfig{}, prometheus.NewRegistry())
@@ -53,7 +59,7 @@ func TestNewServer(t *testing.T) {
 			if tc.address {
 				cfg.Addr = ""
 			}
-			server, err := NewServer(cfg, nil, metrics, uploads, bindings, timeout)
+			server, err := NewServer(cfg, nil, metrics, uploads, bindings, retention, timeout)
 			if (err != nil) != tc.wantError {
 				t.Fatalf("error = %v", err)
 			}
@@ -68,12 +74,12 @@ func TestRPCServiceRegistration(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		methods int
-	}{{pb.FileUploadService_ServiceDesc.ServiceName, 7}, {pb.FileBindingService_ServiceDesc.ServiceName, 6}} {
+	}{{pb.FileUploadService_ServiceDesc.ServiceName, 7}, {pb.FileBindingService_ServiceDesc.ServiceName, 6}, {adminpb.FileRetentionService_ServiceDesc.ServiceName, 1}} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newRPCFixture(t, nil, nil)
 			services := f.server.GRPC().GetServiceInfo()
 			info, ok := services[tc.name]
-			if !ok || len(services) != 2 || len(info.Methods) != tc.methods {
+			if !ok || len(services) != 3 || len(info.Methods) != tc.methods {
 				t.Fatalf("services = %v", services)
 			}
 		})

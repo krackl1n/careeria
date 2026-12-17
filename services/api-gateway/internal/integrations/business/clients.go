@@ -1,6 +1,7 @@
 package business
 
 import (
+	assessmentpb "github.com/krackl1n/careeria/contracts/gen/careeria/assessment/v1"
 	candidatepb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	communicationpb "github.com/krackl1n/careeria/contracts/gen/careeria/communication/v1"
 	companypb "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
@@ -12,6 +13,7 @@ import (
 )
 
 type Connections struct {
+	Assessment    grpc.ClientConnInterface
 	Candidate     grpc.ClientConnInterface
 	Company       grpc.ClientConnInterface
 	Vacancy       grpc.ClientConnInterface
@@ -21,25 +23,31 @@ type Connections struct {
 	Communication grpc.ClientConnInterface
 }
 type Clients struct {
-	CandidateProfileService candidatepb.CandidateProfileServiceClient
-	CandidateQueryService   candidatepb.CandidateQueryServiceClient
-	ResumeService           candidatepb.ResumeServiceClient
-	MembershipService       companypb.MembershipServiceClient
-	CompanyService          companypb.CompanyServiceClient
-	VacancyService          vacancypb.VacancyServiceClient
-	VacancyQueryService     vacancypb.VacancyQueryServiceClient
-	ApplicationService      hiringpb.ApplicationServiceClient
-	InterviewService        hiringpb.InterviewServiceClient
-	OfferService            hiringpb.OfferServiceClient
-	NotificationService     notificationpb.NotificationServiceClient
-	FileUploadService       filepb.FileUploadServiceClient
-	FileBindingService      filepb.FileBindingServiceClient
-	ConversationService     communicationpb.ConversationServiceClient
-	MessagingService        communicationpb.MessagingServiceClient
+	AssessmentTemplateService assessmentpb.AssessmentTemplateServiceClient
+	SessionExecutionService   assessmentpb.SessionExecutionServiceClient
+	CandidateProfileService   candidatepb.CandidateProfileServiceClient
+	CandidateQueryService     candidatepb.CandidateQueryServiceClient
+	ResumeService             candidatepb.ResumeServiceClient
+	MembershipService         companypb.MembershipServiceClient
+	CompanyService            companypb.CompanyServiceClient
+	VacancyService            vacancypb.VacancyServiceClient
+	VacancyQueryService       vacancypb.VacancyQueryServiceClient
+	ApplicationService        hiringpb.ApplicationServiceClient
+	InterviewService          hiringpb.InterviewServiceClient
+	OfferService              hiringpb.OfferServiceClient
+	NotificationService       notificationpb.NotificationServiceClient
+	FileUploadService         filepb.FileUploadServiceClient
+	FileBindingService        filepb.FileBindingServiceClient
+	ConversationService       communicationpb.ConversationServiceClient
+	MessagingService          communicationpb.MessagingServiceClient
 }
 
 func New(connections Connections) *Clients {
 	out := &Clients{}
+	if connections.Assessment != nil {
+		out.AssessmentTemplateService = assessmentpb.NewAssessmentTemplateServiceClient(connections.Assessment)
+		out.SessionExecutionService = assessmentpb.NewSessionExecutionServiceClient(connections.Assessment)
+	}
 	if connections.Candidate != nil {
 		out.CandidateProfileService = candidatepb.NewCandidateProfileServiceClient(connections.Candidate)
 		out.CandidateQueryService = candidatepb.NewCandidateQueryServiceClient(connections.Candidate)

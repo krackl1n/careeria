@@ -76,4 +76,12 @@ option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
     name: "Vacancies"
     description: "Вакансии компаний и управление их жизненным циклом."
   }
+  tags: {
+    name: "Assessment Templates"
+    description: "Шаблоны испытаний, неизменяемые опубликованные редакции, задачи и настройки скоринга."
+  }
+  tags: {
+    name: "Assessment Sessions"
+    description: "Назначения, прохождение испытаний, решения, Live Coding, ручные оценки и отчёты."
+  }
 };
