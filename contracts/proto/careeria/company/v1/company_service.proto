@@ -1,0 +1,332 @@
+syntax = "proto3";
+
+package careeria.company.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/company/v1/company.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1;companyv1";
+
+service CompanyService {
+  rpc CreateCompany(CreateCompanyRequest) returns (CreateCompanyResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Management"
+      summary: "Создать компанию"
+      description: "Создаёт ACTIVE-компанию и первое ACTIVE OWNER-членство атомарно; повтор create_request_id с теми же данными возвращает ранее созданную компанию."
+      operation_id: "CompanyCreateCompany"
+    };
+  }
+  rpc GetCompany(GetCompanyRequest) returns (GetCompanyResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/companies/{company_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Management"
+      summary: "Получить компанию"
+      description: "Возвращает разрешённое представление компании и состояние верификации по последней заявке."
+      operation_id: "CompanyGetCompany"
+    };
+  }
+  rpc UpdateCompany(UpdateCompanyRequest) returns (UpdateCompanyResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/companies/{company_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Management"
+      summary: "Изменить сведения о компании"
+      description: "Полностью заменяет сведения компании; изменение проверяемых реквизитов отменяет PENDING-заявку или переводит APPROVED в SUPERSEDED в той же транзакции."
+      operation_id: "CompanyUpdateCompany"
+    };
+  }
+  rpc SubmitVerification(SubmitVerificationRequest) returns (SubmitVerificationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/verification-requests"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Management"
+      summary: "Подать компанию на проверку"
+      description: "Создаёт заявку со снимком юридического названия, страны и регистрационного номера из актуальной компании; параллельная PENDING-заявка не допускается."
+      operation_id: "CompanySubmitVerification"
+    };
+  }
+  rpc DecideVerification(DecideVerificationRequest) returns (DecideVerificationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/verification-requests/{verification_request_id}/decision"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Management"
+      summary: "Принять решение о верификации"
+      description: "Уполномоченный платформенный проверяющий подтверждает или отклоняет актуальную PENDING-заявку; устаревшие реквизиты не подтверждаются."
+      operation_id: "CompanyDecideVerification"
+    };
+  }
+  rpc BlockCompany(BlockCompanyRequest) returns (BlockCompanyResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/block"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Management"
+      summary: "Заблокировать компанию"
+      description: "Уполномоченный платформенный оператор блокирует компанию с причиной; членства и верификация не удаляются."
+      operation_id: "CompanyBlockCompany"
+    };
+  }
+  rpc UnblockCompany(UnblockCompanyRequest) returns (UnblockCompanyResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/unblock"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Management"
+      summary: "Разблокировать компанию"
+      description: "Уполномоченный платформенный оператор возвращает компанию в ACTIVE без автоматического изменения верификации."
+      operation_id: "CompanyUnblockCompany"
+    };
+  }
+  rpc GetVerificationRequest(GetVerificationRequestRequest) returns (GetVerificationRequestResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/companies/{company_id}/verification-requests/{verification_request_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Management"
+      summary: "Получить заявку на проверку"
+      description: "Возвращает снимок реквизитов и решение по конкретной доступной заявке; право проверяющего проверяется отдельно от корпоративной роли."
+      operation_id: "CompanyGetVerificationRequest"
+    };
+  }
+  rpc ListVerificationRequests(ListVerificationRequestsRequest) returns (ListVerificationRequestsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/companies/{company_id}/verification-requests"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Management"
+      summary: "Получить историю проверок"
+      description: "Возвращает страницу доступных заявок с указанными состояниями по убыванию ordinal; page_token связан с компанией и фильтрами."
+      operation_id: "CompanyListVerificationRequests"
+    };
+  }
+}
+
+message RegistrationInput {
+  string legal_name = 1;
+  string country = 2 [(validate.rules).string.pattern = "^([A-Z]{2})?$"];
+  string number = 3;
+}
+
+message CompanyDetailsInput {
+  string name = 1 [
+    (validate.rules).string = {
+      min_len: 1
+      pattern: "\\S"
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string description = 2;
+  string website_url = 3 [(validate.rules).string = {
+    ignore_empty: true
+    uri: true
+    pattern: "^https?://"
+  }];
+  RegistrationInput registration = 4;
+}
+
+message CreateCompanyRequest {
+  string create_request_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  CompanyDetailsInput details = 2 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message CreateCompanyResponse {
+  Company company = 1;
+  Member owner = 2;
+}
+
+message GetCompanyRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetCompanyResponse {
+  Company company = 1;
+}
+
+message UpdateCompanyRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  CompanyDetailsInput details = 3 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message UpdateCompanyResponse {
+  Company company = 1;
+}
+
+message SubmitVerificationRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string create_request_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message SubmitVerificationResponse {
+  VerificationRequest verification_request = 1;
+  int64 company_version = 2;
+}
+
+message DecideVerificationRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string verification_request_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  VerificationDecision decision = 5 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 6;
+}
+
+message DecideVerificationResponse {
+  VerificationRequest verification_request = 1;
+  int64 company_version = 2;
+}
+
+message BlockCompanyRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 3 [
+    (validate.rules).string = {
+      min_len: 1
+      pattern: "\\S"
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message BlockCompanyResponse {
+  Company company = 1;
+}
+
+message UnblockCompanyRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 3;
+}
+
+message UnblockCompanyResponse {
+  Company company = 1;
+}
+
+message GetVerificationRequestRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string verification_request_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetVerificationRequestResponse {
+  VerificationRequest verification_request = 1;
+  int64 company_version = 2;
+}
+
+message ListVerificationRequestsRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  repeated VerificationRequestStatus statuses = 2 [
+    (validate.rules).repeated = {
+      min_items: 1
+      unique: true
+      items: {
+        enum: {
+          defined_only: true
+          not_in: [0]
+        }
+      }
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int32 page_size = 3 [
+    (validate.rules).int32 = {
+      gte: 1
+      lte: 100
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string page_token = 4;
+}
+
+message ListVerificationRequestsResponse {
+  repeated VerificationRequest verification_requests = 1;
+  string next_page_token = 2;
+  int64 company_version = 3;
+}

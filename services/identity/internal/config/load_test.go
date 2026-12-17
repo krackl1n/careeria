@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -224,4 +225,17 @@ kafka_producer:
 	}
 
 	return path
+}
+
+func TestRecipientServiceTokenMustBeEnvOnly(t *testing.T) {
+	for _, token := range []string{"token-from-yaml", ""} {
+		t.Run(token, func(t *testing.T) {
+			t.Setenv("IDENTITY_POSTGRES_CONNECTION_PASSWORD", "test")
+			path := writeConfig(t, "recipient_service_token: '"+token+"'\n")
+			_, err := load(path)
+			if err == nil || !strings.Contains(err.Error(), `config key "recipient_service_token" must not be present in YAML`) {
+				t.Fatalf("unexpected result %v", err)
+			}
+		})
+	}
 }

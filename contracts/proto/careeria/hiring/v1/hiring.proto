@@ -1,0 +1,136 @@
+syntax = "proto3";
+
+package careeria.hiring.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1;hiringv1";
+
+enum PipelineStage {
+  PIPELINE_STAGE_UNSPECIFIED = 0;
+  PIPELINE_STAGE_APPLIED = 1;
+  PIPELINE_STAGE_SCREENING = 2;
+  PIPELINE_STAGE_TECH_ASSESSMENT = 3;
+  PIPELINE_STAGE_INTERVIEW = 4;
+  PIPELINE_STAGE_OFFER_PENDING = 5;
+  PIPELINE_STAGE_OFFER_ACCEPTED = 6;
+  PIPELINE_STAGE_HIRED = 7;
+  PIPELINE_STAGE_REJECTED = 8;
+  PIPELINE_STAGE_WITHDRAWN = 9;
+}
+
+enum InterviewStatus {
+  INTERVIEW_STATUS_UNSPECIFIED = 0;
+  INTERVIEW_STATUS_SCHEDULED = 1;
+  INTERVIEW_STATUS_COMPLETED = 2;
+  INTERVIEW_STATUS_CANCELLED = 3;
+}
+
+enum InterviewType {
+  INTERVIEW_TYPE_UNSPECIFIED = 0;
+  INTERVIEW_TYPE_SCREENING = 1;
+  INTERVIEW_TYPE_TECHNICAL = 2;
+  INTERVIEW_TYPE_SYSTEM_DESIGN = 3;
+  INTERVIEW_TYPE_BEHAVIORAL = 4;
+  INTERVIEW_TYPE_BAR_RAISER = 5;
+  INTERVIEW_TYPE_EXECUTIVE = 6;
+}
+
+enum MeetingFormat {
+  MEETING_FORMAT_UNSPECIFIED = 0;
+  MEETING_FORMAT_ONLINE_LIVEKIT = 1;
+  MEETING_FORMAT_ONSITE = 2;
+  MEETING_FORMAT_EXTERNAL_LINK = 3;
+}
+
+enum ParticipantRole {
+  PARTICIPANT_ROLE_UNSPECIFIED = 0;
+  PARTICIPANT_ROLE_LEAD_INTERVIEWER = 1;
+  PARTICIPANT_ROLE_INTERVIEWER = 2;
+  PARTICIPANT_ROLE_HIRING_MANAGER = 3;
+  PARTICIPANT_ROLE_RECRUITER = 4;
+  PARTICIPANT_ROLE_BAR_RAISER = 5;
+  PARTICIPANT_ROLE_OBSERVER = 6;
+  PARTICIPANT_ROLE_CANDIDATE = 7;
+}
+
+enum OfferStatus {
+  OFFER_STATUS_UNSPECIFIED = 0;
+  OFFER_STATUS_DRAFT = 1;
+  OFFER_STATUS_SENT = 2;
+  OFFER_STATUS_ACCEPTED = 3;
+  OFFER_STATUS_DECLINED = 4;
+  OFFER_STATUS_EXPIRED = 5;
+  OFFER_STATUS_REVOKED = 6;
+}
+
+enum RejectCode {
+  REJECT_CODE_UNSPECIFIED = 0;
+  REJECT_CODE_NOT_QUALIFIED = 1;
+  REJECT_CODE_ASSESSMENT_FAILED = 2;
+  REJECT_CODE_CULTURE_MISMATCH = 3;
+  REJECT_CODE_CANDIDATE_WITHDREW = 4;
+  REJECT_CODE_VACANCY_CLOSED = 5;
+  REJECT_CODE_OVERQUALIFIED = 6;
+  REJECT_CODE_OTHER = 7;
+}
+
+message Application {
+  string id = 1;
+  string vacancy_id = 2;
+  string candidate_id = 3;
+  PipelineStage current_stage = 4;
+  int64 version = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message StageTransition {
+  string id = 1;
+  PipelineStage from_stage = 2;
+  PipelineStage to_stage = 3;
+  string changed_by = 4;
+  google.protobuf.Timestamp changed_at = 5;
+  string reason = 6;
+}
+
+message InterviewParticipant {
+  string identity_id = 1;
+  ParticipantRole role = 2;
+}
+
+message InterviewFeedback {
+  string interviewer_identity_id = 1;
+  int32 score = 2;
+  string notes = 3;
+  google.protobuf.Timestamp submitted_at = 4;
+}
+
+message Interview {
+  string id = 1;
+  string application_id = 2;
+  InterviewType interview_type = 3;
+  MeetingFormat format = 4;
+  InterviewStatus status = 5;
+  google.protobuf.Timestamp scheduled_start_at = 6;
+  google.protobuf.Timestamp scheduled_end_at = 7;
+  string meeting_room_url = 8;
+  repeated InterviewParticipant participants = 9;
+  repeated InterviewFeedback feedback = 10;
+  int64 version = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+message Offer {
+  string id = 1;
+  string application_id = 2;
+  int64 compensation = 3;
+  string currency = 4;
+  string grade = 5;
+  OfferStatus status = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  int64 version = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}

@@ -160,6 +160,10 @@ type Feedback struct {
 }
 
 func NewFeedback(interviewerUserID uuid.UUID, score int, notes string, now time.Time) (Feedback, error) {
+	if now.IsZero() {
+		return Feedback{}, ErrInvalidTime
+	}
+
 	if interviewerUserID == uuid.Nil {
 		return Feedback{}, ErrEmptyInterviewerID
 	}

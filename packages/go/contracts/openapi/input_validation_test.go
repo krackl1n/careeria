@@ -1,13 +1,18 @@
 package openapi
 
 import (
+	"strings"
+	"testing"
+
 	validate "github.com/envoyproxy/protoc-gen-validate/validate"
 	candidate "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	company "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
+	file "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1"
+	hiring "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
+	notification "github.com/krackl1n/careeria/contracts/gen/careeria/notification/v1"
 	vacancy "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
-	"strings"
-	"testing"
 )
 
 func TestResponseModelsHaveNoInputConstraints(t *testing.T) {
@@ -16,7 +21,11 @@ func TestResponseModelsHaveNoInputConstraints(t *testing.T) {
 		file protoreflect.FileDescriptor
 	}{
 		{"candidate", candidate.File_careeria_candidate_v1_candidate_proto},
+		{"company", company.File_careeria_company_v1_company_proto},
+		{"file", file.File_careeria_file_v1_file_proto},
 		{"vacancy", vacancy.File_careeria_vacancy_v1_vacancy_proto},
+		{"hiring", hiring.File_careeria_hiring_v1_hiring_proto},
+		{"notification", notification.File_careeria_notification_v1_notification_proto},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			messages := tt.file.Messages()

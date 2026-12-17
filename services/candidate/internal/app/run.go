@@ -7,7 +7,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	sharedconfig "github.com/krackl1n/careeria/config"
 	"github.com/krackl1n/careeria/logger"
 	"github.com/krackl1n/careeria/metrics"
 	"github.com/krackl1n/careeria/runtime"
@@ -18,8 +17,8 @@ import (
 func Run(parent context.Context) (err error) {
 	ctx, cancel := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	var cfg config.Config
-	if err := sharedconfig.LoadEnv("CANDIDATE", &cfg); err != nil {
+	cfg, err := config.Load()
+	if err != nil {
 		return err
 	}
 

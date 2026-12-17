@@ -14,3 +14,8 @@ var (
 	ErrOfferExpired        = errors.New("offer has expired")
 	ErrOfferNotExpired     = errors.New("offer expiration time has not been reached yet")
 )
+
+var ErrVersionConflict = errors.New("aggregate version changed")
+var ErrInvalidTime = errors.New("invalid aggregate modification time")
+
+var ErrActiveOfferExists = errors.New("active offer already exists")

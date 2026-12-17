@@ -1,0 +1,119 @@
+syntax = "proto3";
+package careeria.file.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/file/v1/file.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1;filev1";
+service FileBindingService {
+  rpc BindFile(BindFileRequest) returns (BindFileResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/files/{file_id}/bindings"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Bindings"
+      summary: "Привязать готовый файл"
+      description: "Создаёт независимую ACTIVE-привязку READY-файла после проверки ресурса и делегирования. Сервис-владелец берётся из доверенного контекста. Повтор по operation_id не создаёт дубликат; RELEASED-привязка не активируется заново."
+      operation_id: "FileBindFile"
+    };
+  }
+  rpc ReleaseBinding(ReleaseBindingRequest) returns (ReleaseBindingResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/files/{file_id}/bindings/{binding_id}/release"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Bindings"
+      summary: "Освободить привязку файла"
+      description: "Освобождает только разрешённую привязку с проверкой её версии и общего guard файла. Другие привязки сохраняются. Повтор того же operation_id возвращает результат; очистка выполняется отдельно."
+      operation_id: "FileReleaseBinding"
+    };
+  }
+  rpc GetDownloadURL(GetDownloadURLRequest) returns (GetDownloadURLResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/files/{file_id}/bindings/{binding_id}/download-url"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Bindings"
+      summary: "Получить ссылку для скачивания"
+      description: "Проверяет право на ресурс, ACTIVE-привязку и READY файла. Подписывает чтение точной проверенной версии; TTL определяется серверной политикой. Ранее выданный URL может работать до истечения после освобождения привязки."
+      operation_id: "FileGetDownloadURL"
+    };
+  }
+}
+message BindFileRequest {
+  string file_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string operation_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_file_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string resource_type = 4 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 128
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string resource_id = 5 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message BindFileResponse {
+  FileResourceBinding binding = 1;
+  int64 file_version = 2;
+}
+message ReleaseBindingRequest {
+  string file_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string binding_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string operation_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_file_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_binding_version = 5 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message ReleaseBindingResponse {
+  FileResourceBinding binding = 1;
+  int64 file_version = 2;
+}
+message GetDownloadURLRequest {
+  string file_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string binding_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetDownloadURLResponse {
+  string url = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}

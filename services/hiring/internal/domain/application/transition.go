@@ -30,8 +30,14 @@ func NewStageTransition(
 	reason string,
 	now time.Time,
 ) (StageTransition, error) {
+	if now.IsZero() {
+		return StageTransition{}, ErrInvalidTime
+	}
 	if changedBy == uuid.Nil {
 		return StageTransition{}, ErrInvalidTransitionActor
+	}
+	if (fromStage == "" && toStage != StageApplied) || (fromStage != "" && !fromStage.CanTransitionTo(toStage)) {
+		return StageTransition{}, ErrInvalidTransitionStage
 	}
 	if !toStage.Valid() {
 		return StageTransition{}, ErrInvalidTransitionStage

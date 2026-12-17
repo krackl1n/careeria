@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 
@@ -19,12 +20,17 @@ type Dependencies struct {
 	PostgresClient *postgres.Client
 }
 
-func buildDependencies(ctx context.Context) (*Dependencies, error) {
+func buildDependencies(ctx context.Context) (result *Dependencies, err error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("context is required")
 	}
 
 	cl := closer.New()
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, cl.Close())
+		}
+	}()
 
 	cfg, err := internalconfig.Load()
 	if err != nil {

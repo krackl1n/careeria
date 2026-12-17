@@ -1,0 +1,130 @@
+syntax = "proto3";
+
+package careeria.company.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1;companyv1";
+
+enum CompanyLifecycle {
+  COMPANY_LIFECYCLE_UNSPECIFIED = 0;
+  COMPANY_LIFECYCLE_ACTIVE = 1;
+  COMPANY_LIFECYCLE_BLOCKED = 2;
+}
+
+enum VerificationState {
+  VERIFICATION_STATE_UNSPECIFIED = 0;
+  VERIFICATION_STATE_UNVERIFIED = 1;
+  VERIFICATION_STATE_PENDING = 2;
+  VERIFICATION_STATE_VERIFIED = 3;
+  VERIFICATION_STATE_REJECTED = 4;
+}
+
+enum MemberRole {
+  MEMBER_ROLE_UNSPECIFIED = 0;
+  MEMBER_ROLE_OWNER = 1;
+  MEMBER_ROLE_ADMIN = 2;
+  MEMBER_ROLE_RECRUITER = 3;
+  MEMBER_ROLE_HIRING_MANAGER = 4;
+}
+
+enum MemberStatus {
+  MEMBER_STATUS_UNSPECIFIED = 0;
+  MEMBER_STATUS_ACTIVE = 1;
+  MEMBER_STATUS_SUSPENDED = 2;
+  MEMBER_STATUS_REMOVED = 3;
+}
+
+enum InvitationStatus {
+  INVITATION_STATUS_UNSPECIFIED = 0;
+  INVITATION_STATUS_PENDING = 1;
+  INVITATION_STATUS_ACCEPTED = 2;
+  INVITATION_STATUS_REVOKED = 3;
+  INVITATION_STATUS_EXPIRED = 4;
+}
+
+enum VerificationRequestStatus {
+  VERIFICATION_REQUEST_STATUS_UNSPECIFIED = 0;
+  VERIFICATION_REQUEST_STATUS_PENDING = 1;
+  VERIFICATION_REQUEST_STATUS_APPROVED = 2;
+  VERIFICATION_REQUEST_STATUS_REJECTED = 3;
+  VERIFICATION_REQUEST_STATUS_CANCELLED = 4;
+  VERIFICATION_REQUEST_STATUS_SUPERSEDED = 5;
+}
+
+enum VerificationDecision {
+  VERIFICATION_DECISION_UNSPECIFIED = 0;
+  VERIFICATION_DECISION_APPROVE = 1;
+  VERIFICATION_DECISION_REJECT = 2;
+}
+
+message RegistrationDetails {
+  string legal_name = 1;
+  string country = 2;
+  string number = 3;
+}
+
+message CompanyDetails {
+  string name = 1;
+  string description = 2;
+  string website_url = 3;
+  RegistrationDetails registration = 4;
+}
+
+message CompanyBlock {
+  string blocked_by = 1;
+  google.protobuf.Timestamp blocked_at = 2;
+  string reason = 3;
+}
+
+message Company {
+  string id = 1;
+  CompanyDetails details = 2;
+  CompanyLifecycle lifecycle = 3;
+  VerificationState verification_state = 4;
+  google.protobuf.Timestamp verified_at = 5;
+  CompanyBlock block = 6;
+  int64 version = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  string latest_verification_request_id = 10;
+}
+
+message Member {
+  string id = 1;
+  string company_id = 2;
+  string identity_id = 3;
+  MemberRole role = 4;
+  MemberStatus status = 5;
+  int64 version = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message Invitation {
+  string id = 1;
+  string company_id = 2;
+  string invitee_identity_id = 3;
+  MemberRole proposed_role = 4;
+  InvitationStatus status = 5;
+  string invited_by = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  google.protobuf.Timestamp accepted_at = 8;
+  int64 version = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+message VerificationRequest {
+  string id = 1;
+  string company_id = 2;
+  string submitted_by = 3;
+  int64 ordinal = 4;
+  VerificationRequestStatus status = 5;
+  RegistrationDetails submitted_registration = 6;
+  google.protobuf.Timestamp submitted_at = 7;
+  string decided_by = 8;
+  google.protobuf.Timestamp decided_at = 9;
+  string decision_reason = 10;
+  int64 version = 11;
+}

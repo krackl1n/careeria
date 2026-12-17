@@ -6,83 +6,179 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	applicationdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
-	offerdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/offer"
+	accessdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	o "github.com/krackl1n/careeria/services/hiring/internal/domain/offer"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-type DeclineOfferInput struct {
-	OfferID uuid.UUID
-	Reason  string
-	ActorID uuid.UUID
-}
-
-func (s *Service) DeclineOffer(ctx context.Context, input DeclineOfferInput) error {
-	if input.OfferID == uuid.Nil {
-		return apperr.InvalidArgument("empty_offer_id", "offer ID is required", nil)
+func (s *Service) DeclineOffer(
+	ctx context.Context,
+	id uuid.UUID,
+	actorID uuid.UUID,
+	expected int64,
+	expectedApplication int64,
+	reason string,
+) (resultErr error) {
+	if id == uuid.Nil {
+		return apperr.InvalidArgument("offer_invalid_input", "invalid hiring data", o.ErrEmptyID)
 	}
-
-	of, err := s.offerRepo.GetByID(ctx, input.OfferID)
+	if actorID == uuid.Nil {
+		return apperr.InvalidArgument("offer_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
+	}
+	existing, err := s.offerRepo.GetByID(ctx, id)
 	if err != nil {
-		if errors.Is(err, offerdomain.ErrNotFound) {
-			return apperr.NotFound("offer_not_found", "job offer not found", err)
+		if errors.Is(err, o.ErrNotFound) {
+			return apperr.NotFound("offer_not_found", "offer was not found", fmt.Errorf("read offer: %w", err))
 		}
-		return fmt.Errorf("load offer: %w", err)
-	}
-
-	if err := s.authPort.CanRespondToOffer(ctx, input.ActorID, of.ApplicationID); err != nil {
-		return err
-	}
-
-	app, err := s.appRepo.GetByID(ctx, of.ApplicationID)
-	if err != nil {
-		if errors.Is(err, applicationdomain.ErrNotFound) {
-			return apperr.NotFound("application_not_found", "application not found", err)
+		if errors.Is(err, o.ErrVersionConflict) {
+			return apperr.New(
+				apperr.TypeAborted,
+				"offer_version_conflict",
+				"resource version changed",
+				fmt.Errorf("read offer: %w", err),
+			)
 		}
-		return fmt.Errorf("load application: %w", err)
-	}
-
-	now := s.clock.Now().UTC()
-	if err := of.Decline(input.Reason, now); err != nil {
-		if errors.Is(err, offerdomain.ErrInvalidStatus) {
-			return apperr.Conflict("invalid_status", err.Error(), err)
+		if errors.Is(err, o.ErrActiveOfferExists) {
+			return apperr.Conflict("offer_already_active", "an active resource already exists", fmt.Errorf("read offer: %w", err))
 		}
-		return err
+		return apperr.Unavailable("offer_storage_failed", "hiring storage operation failed", fmt.Errorf("read offer: %w", err))
 	}
-
-	if err := app.ChangeStage(applicationdomain.StageInterview, input.ActorID, fmt.Sprintf("offer declined: %s", input.Reason), now); err != nil {
-		return apperr.Conflict("invalid_stage_transition", err.Error(), err)
-	}
-
-	payload := offerdomain.OfferDeclinedPayload{
-		OfferID:    of.ID,
-		Reason:     input.Reason,
-		DeclinedAt: now,
-	}
-
-	version := of.Version
-	eventMsg, err := s.eventFactory.Create(
-		offerdomain.EventTypeOfferDeclined,
-		offerdomain.AggregateTypeJobOffer,
-		of.ID,
-		&version,
-		payload,
-		now,
-	)
-	if err != nil {
-		return fmt.Errorf("create offer declined event: %w", err)
-	}
-
-	return s.txManager.Do(ctx, func(txCtx context.Context) error {
-		if err := s.offerRepo.Update(txCtx, of); err != nil {
-			return fmt.Errorf("update offer: %w", err)
+	if err := s.authorizer.CanRespondToOffer(ctx, actorID, existing.ApplicationID); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return apperr.Forbidden("offer_forbidden", "actor cannot perform this action", err)
 		}
-		if err := s.appRepo.Update(txCtx, app); err != nil {
-			return fmt.Errorf("update application: %w", err)
+		return apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
+	}
+	resultErr = s.txManager.Do(ctx, func(txCtx context.Context) error {
+		app, err := s.appRepo.Lock(txCtx, existing.ApplicationID)
+		if err != nil {
+			if errors.Is(err, a.ErrNotFound) {
+				return apperr.NotFound("application_not_found", "application was not found", fmt.Errorf("lock application: %w", err))
+			}
+			if errors.Is(err, a.ErrVersionConflict) {
+				return apperr.New(
+					apperr.TypeAborted,
+					"application_version_conflict",
+					"resource version changed",
+					fmt.Errorf("lock application: %w", err),
+				)
+			}
+			if errors.Is(err, a.ErrActiveApplicationExists) {
+				return apperr.Conflict(
+					"application_already_active",
+					"an active resource already exists",
+					fmt.Errorf("lock application: %w", err),
+				)
+			}
+			return apperr.Unavailable("offer_storage_failed", "hiring storage operation failed", fmt.Errorf("lock application: %w", err))
 		}
-		if err := s.outboxRepo.Save(txCtx, eventMsg); err != nil {
-			return fmt.Errorf("save outbox event: %w", err)
+		of, err := s.offerRepo.Lock(txCtx, id)
+		if err != nil {
+			if errors.Is(err, o.ErrNotFound) {
+				return apperr.NotFound("offer_not_found", "offer was not found", fmt.Errorf("lock offer: %w", err))
+			}
+			if errors.Is(err, o.ErrVersionConflict) {
+				return apperr.New(
+					apperr.TypeAborted,
+					"offer_version_conflict",
+					"resource version changed",
+					fmt.Errorf("lock offer: %w", err),
+				)
+			}
+			if errors.Is(err, o.ErrActiveOfferExists) {
+				return apperr.Conflict("offer_already_active", "an active resource already exists", fmt.Errorf("lock offer: %w", err))
+			}
+			return apperr.Unavailable("offer_storage_failed", "hiring storage operation failed", fmt.Errorf("lock offer: %w", err))
+		}
+		if of.ApplicationID != app.ID {
+			return apperr.InvalidArgument("offer_invalid_input", "invalid hiring data", o.ErrEmptyApplicationID)
+		}
+		if err := of.ExpectVersion(expected); err != nil {
+			return apperr.New(apperr.TypeAborted, "offer_version_conflict", "resource version changed", err)
+		}
+		if err := app.ExpectVersion(expectedApplication); err != nil {
+			return apperr.New(apperr.TypeAborted, "offer_version_conflict", "resource version changed", err)
+		}
+		from := app.CurrentStage
+		now := s.clock.Now().UTC()
+		if err := of.Decline(reason, now); err != nil {
+			return apperr.Conflict("offer_invalid_state", "operation is not allowed in the current state", err)
+		}
+		if err := app.ChangeStage(a.StageInterview, actorID, "DeclineOffer", now); err != nil {
+			return apperr.Conflict("offer_invalid_state", "operation is not allowed in the current state", err)
+		}
+		if err := s.appRepo.Update(txCtx, app, expectedApplication); err != nil {
+			if errors.Is(err, a.ErrNotFound) {
+				return apperr.NotFound("application_not_found", "application was not found", err)
+			}
+			if errors.Is(err, a.ErrVersionConflict) {
+				return apperr.New(apperr.TypeAborted, "application_version_conflict", "resource version changed", err)
+			}
+			if errors.Is(err, a.ErrActiveApplicationExists) {
+				return apperr.Conflict("application_already_active", "an active resource already exists", err)
+			}
+			return apperr.Unavailable("offer_storage_failed", "hiring storage operation failed", err)
+		}
+		if err := s.offerRepo.Update(txCtx, of, expected); err != nil {
+			if errors.Is(err, o.ErrNotFound) {
+				return apperr.NotFound("offer_not_found", "offer was not found", err)
+			}
+			if errors.Is(err, o.ErrVersionConflict) {
+				return apperr.New(apperr.TypeAborted, "offer_version_conflict", "resource version changed", err)
+			}
+			if errors.Is(err, o.ErrActiveOfferExists) {
+				return apperr.Conflict("offer_already_active", "an active resource already exists", err)
+			}
+			return apperr.Unavailable("offer_storage_failed", "hiring storage operation failed", err)
+		}
+		{
+			message, eventErr := s.eventFactory.Create(
+				o.EventTypeOfferDeclined,
+				o.AggregateTypeJobOffer,
+				of.ID,
+				&of.Version,
+				o.OfferDeclinedPayload{OfferID: of.ID, Reason: reason, DeclinedAt: now},
+				now,
+			)
+			if eventErr != nil {
+				return apperr.Internal("offer_event_failed", "could not prepare hiring event", fmt.Errorf("create event: %w", eventErr))
+			}
+			if err := s.outboxRepo.Save(txCtx, message); err != nil {
+				return apperr.Unavailable("offer_storage_failed", "hiring storage operation failed", fmt.Errorf("save event: %w", err))
+			}
+		}
+		{
+			message, eventErr := s.eventFactory.Create(
+				a.EventTypeStageChanged,
+				a.AggregateTypeJobApplication,
+				app.ID,
+				&app.Version,
+				a.StageChangedPayload{
+					ApplicationID: app.ID,
+					FromStage:     from,
+					ToStage:       app.CurrentStage,
+					ChangedBy:     actorID,
+					ChangedAt:     now,
+					Reason:        "DeclineOffer",
+				},
+				now,
+			)
+			if eventErr != nil {
+				return apperr.Internal("offer_event_failed", "could not prepare hiring event", fmt.Errorf("create event: %w", eventErr))
+			}
+			if err := s.outboxRepo.Save(txCtx, message); err != nil {
+				return apperr.Unavailable("offer_storage_failed", "hiring storage operation failed", fmt.Errorf("save event: %w", err))
+			}
 		}
 		return nil
 	})
+	if resultErr != nil {
+		var applicationError *apperr.Error
+		if !errors.As(resultErr, &applicationError) {
+			return apperr.Unavailable("offer_transaction_failed", "could not save hiring changes", resultErr)
+		}
+		return resultErr
+	}
+	return nil
 }

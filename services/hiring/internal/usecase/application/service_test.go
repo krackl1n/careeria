@@ -6,193 +6,334 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	applicationdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
-	eventdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/event"
-	interviewdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
-	policydomain "github.com/krackl1n/careeria/services/hiring/internal/domain/policy"
-	"github.com/stretchr/testify/require"
+	access "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	policy "github.com/krackl1n/careeria/services/hiring/internal/domain/policy"
+	events "github.com/krackl1n/careeria/services/hiring/internal/integrations/events"
+	f "github.com/krackl1n/careeria/services/hiring/internal/testutil"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-type mockAppRepo struct {
-	apps map[uuid.UUID]*applicationdomain.JobApplication
-}
-
-func newMockAppRepo() *mockAppRepo {
-	return &mockAppRepo{apps: make(map[uuid.UUID]*applicationdomain.JobApplication)}
-}
-
-func (m *mockAppRepo) Create(_ context.Context, app *applicationdomain.JobApplication) error {
-	m.apps[app.ID] = app
-	return nil
-}
-
-func (m *mockAppRepo) Update(_ context.Context, app *applicationdomain.JobApplication) error {
-	m.apps[app.ID] = app
-	return nil
-}
-
-func (m *mockAppRepo) GetByID(_ context.Context, id uuid.UUID) (*applicationdomain.JobApplication, error) {
-	app, ok := m.apps[id]
-	if !ok {
-		return nil, applicationdomain.ErrNotFound
+func fixture(t *testing.T) (*Service, *f.Store, *f.Authorization, *f.Clock, *a.JobApplication, uuid.UUID) {
+	t.Helper()
+	store := f.NewStore()
+	auth := &f.Authorization{}
+	clock := &f.Clock{Time: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	actor := uuid.New()
+	app, err := a.New(uuid.New(), uuid.New(), uuid.New(), actor, clock.Time)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return app, nil
-}
-
-func (m *mockAppRepo) GetActiveByCandidateAndVacancy(_ context.Context, candidateID, vacancyID uuid.UUID) (*applicationdomain.JobApplication, error) {
-	for _, app := range m.apps {
-		if app.CandidateID == candidateID && app.VacancyID == vacancyID && !app.CurrentStage.IsTerminal() {
-			return app, nil
-		}
-	}
-	return nil, applicationdomain.ErrNotFound
-}
-
-type mockInterviewRepo struct {
-	interviews map[uuid.UUID][]*interviewdomain.Interview
-}
-
-func (m *mockInterviewRepo) ListByApplicationID(_ context.Context, appID uuid.UUID) ([]*interviewdomain.Interview, error) {
-	return m.interviews[appID], nil
-}
-
-type mockOutboxRepo struct {
-	messages []eventdomain.Message
-}
-
-func (m *mockOutboxRepo) Save(_ context.Context, msg eventdomain.Message) error {
-	m.messages = append(m.messages, msg)
-	return nil
-}
-
-type mockAuthPort struct {
-	deny bool
-}
-
-func (m *mockAuthPort) CanApplyVacancy(_ context.Context, _, _ uuid.UUID) error {
-	if m.deny {
-		return apperr.Forbidden("forbidden", "cannot apply", nil)
-	}
-	return nil
-}
-
-func (m *mockAuthPort) CanManageApplication(_ context.Context, _, _ uuid.UUID) error {
-	if m.deny {
-		return apperr.Forbidden("forbidden", "cannot manage", nil)
-	}
-	return nil
-}
-
-type mockTxManager struct{}
-
-func (m *mockTxManager) Do(ctx context.Context, fn func(context.Context) error) error {
-	return fn(ctx)
-}
-
-type fixedClock struct {
-	now time.Time
-}
-
-func (c fixedClock) Now() time.Time {
-	return c.now
-}
-
-type sequentialIDGen struct {
-	ids []uuid.UUID
-	idx int
-}
-
-func (g *sequentialIDGen) New() uuid.UUID {
-	if g.idx < len(g.ids) {
-		id := g.ids[g.idx]
-		g.idx++
-		return id
-	}
-	return uuid.New()
-}
-
-func TestApplicationService(t *testing.T) {
-	ctx := context.Background()
-	appRepo := newMockAppRepo()
-	interviewRepo := &mockInterviewRepo{interviews: make(map[uuid.UUID][]*interviewdomain.Interview)}
-	outboxRepo := &mockOutboxRepo{}
-	authPort := &mockAuthPort{}
-	policy := policydomain.NewOfferEligibilityPolicy()
-	txMgr := &mockTxManager{}
-	now := time.Now().UTC()
-	clock := fixedClock{now: now}
-	idGen := &sequentialIDGen{ids: []uuid.UUID{uuid.New(), uuid.New(), uuid.New()}}
-	eventFactory := eventdomain.NewFactory(idGen)
-
-	svc := NewService(appRepo, interviewRepo, outboxRepo, authPort, policy, txMgr, eventFactory, clock, idGen)
-
-	candidateID := uuid.New()
-	vacancyID := uuid.New()
-
-	appID, err := svc.ApplyVacancy(ctx, ApplyVacancyInput{
-		VacancyID:   vacancyID,
-		CandidateID: candidateID,
-		ActorID:     candidateID,
-	})
-	require.NoError(t, err)
-	require.NotEqual(t, uuid.Nil, appID)
-	require.Len(t, outboxRepo.messages, 1)
-
-	_, err = svc.ApplyVacancy(ctx, ApplyVacancyInput{
-		VacancyID:   vacancyID,
-		CandidateID: candidateID,
-		ActorID:     candidateID,
-	})
-	require.Error(t, err)
-	require.True(t, apperr.IsType(err, apperr.TypeConflict))
-
-	operatorID := uuid.New()
-	err = svc.ChangeStage(ctx, ChangeStageInput{
-		ApplicationID: appID,
-		TargetStage:   applicationdomain.StageScreening,
-		ActorID:       operatorID,
-		Reason:        "passed initial filter",
-	})
-	require.NoError(t, err)
-	require.Len(t, outboxRepo.messages, 2)
-
-	err = svc.PromoteToInterview(ctx, appID, operatorID, "screening approved")
-	require.NoError(t, err)
-
-	err = svc.ChangeStage(ctx, ChangeStageInput{
-		ApplicationID: appID,
-		TargetStage:   applicationdomain.StageOfferPending,
-		ActorID:       operatorID,
-		Reason:        "all interviews completed",
-	})
-	require.Error(t, err)
-
-	interviewerID := uuid.New()
-	it, err := interviewdomain.Schedule(
-		uuid.New(), appID, interviewdomain.TypeTechnical, interviewdomain.FormatOnlineLiveKit,
-		now, now.Add(time.Hour),
-		[]interviewdomain.Participant{{UserID: interviewerID, Role: interviewdomain.RoleLeadInterviewer}},
-		"https://meet.careeria.com/room",
-		now,
+	store.Apps[app.ID] = app
+	ids := f.IDs{}
+	svc, constructorErr := NewService(
+		f.Applications{S: store},
+		f.Interviews{S: store},
+		f.Outbox{S: store},
+		auth,
+		policy.NewOfferEligibilityPolicy(),
+		store,
+		events.NewFactory(ids),
+		clock,
+		ids,
 	)
-	require.NoError(t, err)
-	fb, err := interviewdomain.NewFeedback(interviewerID, 5, "Excellent", now)
-	require.NoError(t, err)
-	require.NoError(t, it.SubmitFeedback(fb, now))
-	require.NoError(t, it.Complete(now))
-	interviewRepo.interviews[appID] = []*interviewdomain.Interview{it}
+	if constructorErr != nil {
+		t.Fatal(constructorErr)
+	}
+	return svc, store, auth, clock, app, actor
+}
 
-	err = svc.ChangeStage(ctx, ChangeStageInput{
-		ApplicationID: appID,
-		TargetStage:   applicationdomain.StageOfferPending,
-		ActorID:       operatorID,
-		Reason:        "all interviews completed",
-	})
-	require.NoError(t, err)
+func TestApplyVacancy(t *testing.T) {
+	for _, tc := range []struct {
+		name                      string
+		duplicate, denied, outbox bool
+		want                      apperr.Type
+	}{
+		{name: "success"},
+		{name: "duplicate", duplicate: true, want: apperr.TypeConflict},
+		{name: "denied", denied: true, want: apperr.TypeForbidden},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, auth, _, app, actor := fixture(t)
+			vacancy, candidate := uuid.New(), uuid.New()
+			if tc.duplicate {
+				vacancy = app.VacancyID
+				candidate = app.CandidateID
+			}
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			store.FailOutbox = tc.outbox
+			id, err := s.ApplyVacancy(context.Background(), vacancy, candidate, actor)
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if len(store.Apps) != 1 || len(store.Messages) != 0 {
+					t.Fatal("failed apply committed aggregate or event")
+				}
+				return
+			}
+			if err != nil || store.Apps[id] == nil || len(store.Messages) != 1 {
+				t.Fatalf("apply failed: %v", err)
+			}
+		})
+	}
+}
 
-	history, err := svc.GetPipelineHistory(ctx, appID, operatorID)
-	require.NoError(t, err)
-	require.Equal(t, applicationdomain.StageOfferPending, history.CurrentStage)
-	require.Len(t, history.History, 4)
+func TestChangeStage(t *testing.T) {
+	for _, tc := range []struct {
+		name                  string
+		stale, denied, outbox bool
+		want                  apperr.Type
+	}{
+		{name: "success"},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "denied", denied: true, want: apperr.TypeForbidden},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, auth, _, app, actor := fixture(t)
+			expected := int64(1)
+			if tc.stale {
+				expected = 2
+			}
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			store.FailOutbox = tc.outbox
+			err := s.ChangeStage(context.Background(), app.ID, actor, expected, a.StageScreening, "screen")
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Apps[app.ID].Version != 1 || len(store.Messages) != 0 {
+					t.Fatal("failed command committed root or event")
+				}
+				return
+			}
+			if err != nil || store.Apps[app.ID].CurrentStage != a.StageScreening || len(store.Messages) != 1 {
+				t.Fatalf("command failed: %v", err)
+			}
+		})
+	}
+}
+
+func TestPromoteToInterview(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		stage  a.PipelineStage
+		outbox bool
+		want   apperr.Type
+	}{
+		{"screening", a.StageScreening, false, 0},
+		{"assessment", a.StageTechAssessment, false, 0},
+		{"invalid stage", a.StageApplied, false, apperr.TypeConflict},
+		{"outbox rollback", a.StageScreening, true, apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, clock, app, actor := fixture(t)
+			if tc.stage != a.StageApplied {
+				if err := app.ChangeStage(a.StageScreening, actor, "screen", clock.Time); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.stage == a.StageTechAssessment {
+				if err := app.ChangeStage(tc.stage, actor, "assess", clock.Time); err != nil {
+					t.Fatal(err)
+				}
+			}
+			store.FailOutbox = tc.outbox
+			err := s.PromoteToInterview(context.Background(), app.ID, actor, app.Version, "promoted")
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) || store.Apps[app.ID].Version != app.Version || len(store.Messages) != 0 {
+					t.Fatalf("failed promotion changed state: %v", err)
+				}
+				return
+			}
+			if err != nil || store.Apps[app.ID].CurrentStage != a.StageInterview || len(store.Messages) != 1 {
+				t.Fatalf("promotion failed: %v", err)
+			}
+		})
+	}
+}
+
+func TestRejectApplication(t *testing.T) {
+	for _, tc := range []struct {
+		name                  string
+		stale, denied, outbox bool
+		want                  apperr.Type
+	}{
+		{name: "success"},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "denied", denied: true, want: apperr.TypeForbidden},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, auth, _, app, actor := fixture(t)
+			expected := int64(1)
+			if tc.stale {
+				expected = 2
+			}
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			store.FailOutbox = tc.outbox
+			err := s.RejectApplication(context.Background(), app.ID, actor, expected, a.RejectCodeNotQualified, "reason")
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Apps[app.ID].Version != 1 || len(store.Messages) != 0 {
+					t.Fatal("failed command committed root or event")
+				}
+				return
+			}
+			if err != nil || store.Apps[app.ID].CurrentStage != a.StageRejected || len(store.Messages) != 1 {
+				t.Fatalf("command failed: %v", err)
+			}
+		})
+	}
+}
+
+func TestWithdrawApplication(t *testing.T) {
+	for _, tc := range []struct {
+		name                  string
+		stale, denied, outbox bool
+		want                  apperr.Type
+	}{
+		{name: "success"},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "denied", denied: true, want: apperr.TypeForbidden},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, auth, _, app, actor := fixture(t)
+			expected := int64(1)
+			if tc.stale {
+				expected = 2
+			}
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			store.FailOutbox = tc.outbox
+			err := s.WithdrawApplication(context.Background(), app.ID, actor, expected, "withdraw")
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Apps[app.ID].Version != 1 || len(store.Messages) != 0 {
+					t.Fatal("failed command committed root or event")
+				}
+				return
+			}
+			if err != nil || store.Apps[app.ID].CurrentStage != a.StageWithdrawn || len(store.Messages) != 1 {
+				t.Fatalf("command failed: %v", err)
+			}
+		})
+	}
+}
+
+func TestHandleAssessmentResult(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		passed, stale bool
+	}{{"passed", true, false}, {"failed", false, false}, {"stale event", true, true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, clock, app, actor := fixture(t)
+			if err := app.ChangeStage(a.StageScreening, actor, "", clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			if err := app.ChangeStage(a.StageTechAssessment, actor, "", clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			expected := app.Version
+			if tc.stale {
+				expected++
+			}
+			before := app.Version
+			err := s.HandleAssessmentResult(context.Background(), app.ID, actor, expected, 80, tc.passed)
+			if tc.stale {
+				if !apperr.IsType(err, apperr.TypeAborted) || store.Apps[app.ID].Version != before {
+					t.Fatal("stale event changed stage")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := a.StageRejected
+			if tc.passed {
+				want = a.StageInterview
+			}
+			if store.Apps[app.ID].CurrentStage != want || len(store.Messages) != 1 {
+				t.Fatal("assessment stage or event lost")
+			}
+		})
+	}
+}
+
+func TestGetApplication(t *testing.T) {
+	for _, tc := range []struct {
+		name                string
+		denied, unavailable bool
+		want                apperr.Type
+	}{
+		{name: "visible"},
+		{name: "denied", denied: true, want: apperr.TypeForbidden},
+		{name: "authorization offline", unavailable: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _, auth, _, app, actor := fixture(t)
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			if tc.unavailable {
+				auth.Err = access.ErrUnavailable
+			}
+			got, err := s.GetApplication(context.Background(), app.ID, actor)
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				return
+			}
+			if err != nil || got == nil {
+				t.Fatalf("query failed: %v", err)
+			}
+		})
+	}
+}
+
+func TestGetPipelineHistory(t *testing.T) {
+	for _, tc := range []struct {
+		name                string
+		denied, unavailable bool
+		want                apperr.Type
+	}{
+		{name: "visible"},
+		{name: "denied", denied: true, want: apperr.TypeForbidden},
+		{name: "authorization offline", unavailable: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _, auth, _, app, actor := fixture(t)
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			if tc.unavailable {
+				auth.Err = access.ErrUnavailable
+			}
+			got, err := s.GetPipelineHistory(context.Background(), app.ID, actor)
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				return
+			}
+			if err != nil || got == nil {
+				t.Fatalf("query failed: %v", err)
+			}
+		})
+	}
 }
