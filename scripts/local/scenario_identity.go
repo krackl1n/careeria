@@ -61,7 +61,7 @@ func scenarioIdentity() {
 		scenarioRPC(auth, "VerifyPhone", object{"authorization_transaction_id": phoneTxn, "code": code}, "")
 	})
 	if scenario("identity", "ID04").Status == "PASS" {
-		scenarioNote("identity", "ID04", "PARTIAL", "Оба verification handler работают с корректным OTP; OTP прочитан из локального outbox, реальные SMS/email доставки в запущенном контуре нет; её подключение отложено пользователем")
+		scenarioNote("identity", "ID04", "PARTIAL", "VerifyEmail и VerifyPhone принимают коды из тестового outbox. Доставка OTP при регистрации не подключена. Отправка email по событиям Company проверена отдельно в N05.")
 	}
 	scenarioCheck("identity", "ID05", "Пропуск необязательного MFA enrollment", func() {
 		context = field(scenarioRPC(auth, "SkipMFAEnrollment", object{"authorization_transaction_id": txn}, ""), "context")

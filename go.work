@@ -27,6 +27,7 @@ use (
 	./packages/go/tracing
 	./packages/go/txmanager
 	./services/api-gateway
+	./services/assessment
 	./services/candidate
 	./services/communication
 	./services/company

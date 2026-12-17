@@ -8,8 +8,10 @@ import (
 	openfgaclient "github.com/krackl1n/careeria/authz/openfga/grpc"
 	grpcclient "github.com/krackl1n/careeria/grpc/client"
 	grpcserver "github.com/krackl1n/careeria/grpc/server"
+	"github.com/krackl1n/careeria/kafka"
 	"github.com/krackl1n/careeria/logger"
 	"github.com/krackl1n/careeria/metrics"
+	"github.com/krackl1n/careeria/outbox"
 	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/company/internal/integrations/openfga"
 	"github.com/krackl1n/careeria/shutdown"
@@ -17,6 +19,12 @@ import (
 )
 
 type Config struct {
+	EventsEnabled       bool
+	EventsTopic         string
+	KafkaProducer       kafka.ProducerConfig
+	Outbox              outbox.Config
+	OutboxLease         time.Duration
+	OutboxRetryDelay    time.Duration
 	MigrationTimeout    time.Duration
 	RequestTimeout      time.Duration
 	IntegrationTimeout  time.Duration
@@ -34,6 +42,21 @@ type Config struct {
 }
 
 func (c Config) Validate() error {
+	if c.EventsEnabled {
+		if strings.TrimSpace(c.EventsTopic) == "" || c.OutboxRetryDelay <= 0 {
+			return fmt.Errorf("company topic and positive retry delay are required")
+		}
+		if err := c.KafkaProducer.Validate(); err != nil {
+			return fmt.Errorf("validate company producer: %w", err)
+		}
+		if err := c.Outbox.Validate(); err != nil {
+			return fmt.Errorf("validate company outbox: %w", err)
+		}
+		if c.OutboxLease/time.Duration(c.Outbox.BatchSize) <= c.Outbox.PublishTimeout {
+			return fmt.Errorf("company outbox lease must cover the entire batch")
+		}
+	}
+
 	if c.MigrationTimeout <= 0 {
 		return fmt.Errorf("migration timeout must be positive")
 	}

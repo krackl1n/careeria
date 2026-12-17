@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	validate "github.com/envoyproxy/protoc-gen-validate/validate"
+	assessment "github.com/krackl1n/careeria/contracts/gen/careeria/assessment/v1"
 	candidate "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	communication "github.com/krackl1n/careeria/contracts/gen/careeria/communication/v1"
 	company "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
@@ -21,6 +22,7 @@ func TestResponseModelsHaveNoInputConstraints(t *testing.T) {
 		name string
 		file protoreflect.FileDescriptor
 	}{
+		{"assessment", assessment.File_careeria_assessment_v1_assessment_proto},
 		{"communication", communication.File_careeria_communication_v1_communication_proto},
 		{"candidate", candidate.File_careeria_candidate_v1_candidate_proto},
 		{"company", company.File_careeria_company_v1_company_proto},

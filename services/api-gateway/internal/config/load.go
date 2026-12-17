@@ -29,7 +29,7 @@ func load(file string) (Config, error) {
 	if err := sharedconfig.Load(sharedconfig.Options{
 		File:      file,
 		EnvPrefix: envPrefix,
-		EnvOnly:   []string{"business.candidate.target", "business.company.target", "business.vacancy.target", "business.hiring.target", "business.notification.target", "business.file.target", "business.communication.target"},
+		EnvOnly:   []string{"business.candidate.target", "business.company.target", "business.vacancy.target", "business.hiring.target", "business.notification.target", "business.file.target", "business.communication.target", "business.assessment.target"},
 	}, &cfg); err != nil {
 		return Config{}, fmt.Errorf("load API gateway config: %w", err)
 	}

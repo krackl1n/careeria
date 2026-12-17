@@ -27,6 +27,10 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 )
 
+type activeCompanyDirectory struct{}
+
+func (activeCompanyDirectory) RequireActive(context.Context, uuid.UUID, uuid.UUID) error { return nil }
+
 type denyAuthorizer struct {
 	allow atomic.Bool
 	calls atomic.Int64
@@ -94,7 +98,7 @@ func serverFixture(t *testing.T) *vacancyServerFixture {
 		Config:   config.Config{GRPCServer: grpcserver.Config{Addr: addr}},
 		Logger:   log,
 		Postgres: client,
-	}, WithAuthorization(authorizer))
+	}, WithAuthorization(authorizer), WithCompanyDirectory(activeCompanyDirectory{}))
 	if err != nil {
 		t.Fatal(err)
 	}

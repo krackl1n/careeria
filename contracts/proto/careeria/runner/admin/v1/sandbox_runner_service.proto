@@ -1,0 +1,90 @@
+syntax = "proto3";
+
+package careeria.runner.admin.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "google/protobuf/timestamp.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/runner/admin/v1;runneradminv1";
+
+service SandboxRunnerService {
+  rpc ListLanguages(ListLanguagesRequest) returns (ListLanguagesResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc Submit(SubmitRequest) returns (SubmitResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+  rpc Poll(PollRequest) returns (PollResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+}
+
+message ListLanguagesRequest {}
+
+message ListLanguagesResponse {
+  repeated string languages = 1 [(validate.rules).repeated = {
+    min_items: 1
+    unique: true
+    items: {
+      string: {
+        max_len: 64
+        pattern: "^[a-z][a-z0-9_+.-]*$"
+      }
+    }
+  }];
+}
+
+message TestSuite {
+  string file_id = 1 [(validate.rules).string.uuid = true];
+  string sha256 = 2 [(validate.rules).string.pattern = "^[a-fA-F0-9]{64}$"];
+  string download_url = 3 [(validate.rules).string.uri = true];
+  google.protobuf.Timestamp expires_at = 4 [(validate.rules).timestamp.required = true];
+}
+
+message SubmitRequest {
+  string operation_id = 1 [(validate.rules).string.uuid = true];
+  string submission_id = 2 [(validate.rules).string.uuid = true];
+  string task_id = 3 [(validate.rules).string.uuid = true];
+  string language = 4 [(validate.rules).string = {
+    max_len: 64
+    pattern: "^[a-z][a-z0-9_+.-]*$"
+  }];
+  string source_code = 5 [(validate.rules).string = {
+    min_len: 1
+    max_bytes: 262144
+  }];
+  TestSuite test_suite = 6;
+}
+
+message SubmitResponse {
+  Execution execution = 1 [(validate.rules).message.required = true];
+}
+
+message PollRequest {
+  string operation_id = 1 [(validate.rules).string.uuid = true];
+}
+
+message PollResponse {
+  Execution execution = 1 [(validate.rules).message.required = true];
+}
+
+enum ExecutionStatus {
+  EXECUTION_STATUS_UNSPECIFIED = 0;
+  EXECUTION_STATUS_PENDING = 1;
+  EXECUTION_STATUS_RUNNING = 2;
+  EXECUTION_STATUS_PASSED = 3;
+  EXECUTION_STATUS_FAILED = 4;
+  EXECUTION_STATUS_COMPILATION_ERROR = 5;
+  EXECUTION_STATUS_TIMEOUT = 6;
+}
+
+message Execution {
+  string operation_id = 1 [(validate.rules).string.uuid = true];
+  ExecutionStatus status = 2 [(validate.rules).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  optional int64 execution_time_ms = 3 [(validate.rules).int64.gte = 0];
+  optional int64 peak_memory_bytes = 4 [(validate.rules).int64.gte = 0];
+}

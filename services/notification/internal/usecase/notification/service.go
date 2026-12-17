@@ -62,6 +62,10 @@ type QuarantineRepository interface {
 	Create(context.Context, string, string, int32, int64, string, string, time.Time) error
 }
 
+type EmailSender interface {
+	Send(context.Context, uuid.UUID, recipient.Email, content.Message) (string, error)
+}
+
 type RecipientDirectory interface {
 	GetEmail(context.Context, uuid.UUID) (recipient.Email, error)
 }
@@ -88,6 +92,7 @@ type IDs interface{ New() uuid.UUID }
 type Hasher interface{ Hash(...any) (string, error) }
 type Backoff interface{ Delay(int) time.Duration }
 type Service struct {
+	email        EmailSender
 	recipients   RecipientDirectory
 	jobs         JobRepository
 	templates    TemplateRepository
@@ -124,6 +129,7 @@ func NewService(
 	hasher Hasher,
 	backoff Backoff,
 	recipients RecipientDirectory,
+	email EmailSender,
 	limits policy.Delivery,
 ) (*Service, error) {
 	for _, dependency := range []struct {
@@ -155,6 +161,7 @@ func NewService(
 		return nil, apperr.Wrap("notification delivery policy", err)
 	}
 	return &Service{
+		email:        email,
 		recipients:   recipients,
 		jobs:         jobs,
 		templates:    templates,

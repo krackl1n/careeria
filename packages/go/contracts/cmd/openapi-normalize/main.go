@@ -10,6 +10,7 @@ import (
 	validate "github.com/envoyproxy/protoc-gen-validate/validate"
 	openapiv2 "github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-openapiv2/options"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/api/v1"
+	_ "github.com/krackl1n/careeria/contracts/gen/careeria/assessment/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/communication/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
@@ -29,6 +30,7 @@ const (
 )
 
 var schemaPackages = map[protoreflect.FullName]struct{}{
+	"careeria.assessment.v1":    {},
 	"careeria.api.v1":           {},
 	"careeria.identity.v1":      {},
 	"careeria.candidate.v1":     {},

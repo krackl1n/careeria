@@ -1,0 +1,204 @@
+syntax = "proto3";
+
+package careeria.assessment.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/assessment/v1;assessmentv1";
+
+enum AssessmentType {
+  ASSESSMENT_TYPE_UNSPECIFIED = 0;
+  ASSESSMENT_TYPE_PRACTICAL_CODE = 1;
+  ASSESSMENT_TYPE_LIVE_CODING = 2;
+}
+
+enum RevisionStatus {
+  REVISION_STATUS_UNSPECIFIED = 0;
+  REVISION_STATUS_DRAFT = 1;
+  REVISION_STATUS_PUBLISHED = 2;
+}
+
+enum SessionStatus {
+  SESSION_STATUS_UNSPECIFIED = 0;
+  SESSION_STATUS_SCHEDULED = 1;
+  SESSION_STATUS_IN_PROGRESS = 2;
+  SESSION_STATUS_SUBMITTED = 3;
+  SESSION_STATUS_EVALUATED = 4;
+  SESSION_STATUS_EXPIRED = 5;
+}
+
+enum SubmissionStatus {
+  SUBMISSION_STATUS_UNSPECIFIED = 0;
+  SUBMISSION_STATUS_PENDING = 1;
+  SUBMISSION_STATUS_RUNNING = 2;
+  SUBMISSION_STATUS_PASSED = 3;
+  SUBMISSION_STATUS_FAILED = 4;
+  SUBMISSION_STATUS_COMPILATION_ERROR = 5;
+  SUBMISSION_STATUS_TIMEOUT = 6;
+}
+
+message AssessmentTemplate {
+  string id = 1;
+  string company_id = 2;
+  string title = 3;
+  int64 version = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message ScoringCriterion {
+  string key = 1;
+  string title = 2;
+  uint32 weight_basis_points = 3;
+}
+
+message StrictAutoScoring {}
+
+message WeightedScoring {
+  uint32 automatic_weight_basis_points = 1;
+  uint32 manual_weight_basis_points = 2;
+  repeated ScoringCriterion criteria = 3;
+}
+
+message LiveCodingRubric {
+  repeated ScoringCriterion criteria = 1;
+}
+
+message ScoringPolicy {
+  string algorithm_version = 1;
+  oneof strategy {
+    StrictAutoScoring strict_auto = 2;
+    WeightedScoring weighted = 3;
+    LiveCodingRubric live_coding_rubric = 4;
+  }
+}
+
+message AssessmentTask {
+  string id = 1;
+  string title = 2;
+  string instructions = 3;
+  optional string test_suite_file_id = 4;
+  uint64 max_score_hundredths = 5;
+  uint32 position = 6;
+  repeated string allowed_languages = 7;
+}
+
+message TemplateRevision {
+  string id = 1;
+  string template_id = 2;
+  uint32 ordinal = 3;
+  AssessmentType assessment_type = 4;
+  ScoringPolicy scoring_policy = 5;
+  optional uint32 time_limit_minutes = 6;
+  optional uint32 passing_threshold_basis_points = 7;
+  RevisionStatus status = 8;
+  int64 version = 9;
+  repeated AssessmentTask tasks = 10;
+  google.protobuf.Timestamp created_at = 11;
+}
+
+message SessionTask {
+  string id = 1;
+  string title = 2;
+  string instructions = 3;
+  uint64 max_score_hundredths = 4;
+  uint32 position = 5;
+  repeated string allowed_languages = 6;
+}
+
+message EvaluationResult {
+  uint32 score_basis_points = 1;
+  bool is_passed = 2;
+  string algorithm_version = 3;
+  repeated string submission_ids = 4;
+  repeated string review_ids = 5;
+  google.protobuf.Timestamp evaluated_at = 6;
+}
+
+message AssessmentOverview {
+  string template_id = 1;
+  string title = 2;
+  AssessmentType assessment_type = 3;
+  uint32 time_limit_minutes = 4;
+  uint32 passing_threshold_basis_points = 5;
+}
+
+message AssignedAssessment {
+  AssessmentSession session = 1;
+  AssessmentOverview overview = 2;
+}
+
+message AssessmentSession {
+  string id = 1;
+  string revision_id = 2;
+  string candidate_id = 3;
+  string application_id = 4;
+  SessionStatus status = 5;
+  google.protobuf.Timestamp valid_until = 6;
+  optional google.protobuf.Timestamp started_at = 7;
+  optional google.protobuf.Timestamp expires_at = 8;
+  optional google.protobuf.Timestamp submitted_at = 9;
+  EvaluationResult result = 10;
+  int64 version = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+message ExecutionMetrics {
+  optional uint64 execution_time_ms = 1;
+  optional uint64 peak_memory_bytes = 2;
+}
+
+message TaskSubmission {
+  string id = 1;
+  string session_id = 2;
+  string task_id = 3;
+  string language = 4;
+  SubmissionStatus status = 5;
+  ExecutionMetrics metrics = 6;
+  int64 version = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}
+
+message ReviewScore {
+  string criterion_key = 1;
+  uint32 score_basis_points = 2;
+}
+
+message ManualReview {
+  string id = 1;
+  string session_id = 2;
+  string reviewer_identity_id = 3;
+  repeated ReviewScore scores = 4;
+  string feedback = 5;
+  int64 version = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message AssessmentReport {
+  AssessmentSession session = 1;
+  ScoringPolicy scoring_policy = 2;
+  repeated SessionTask tasks = 3;
+  repeated TaskSubmission submissions = 4;
+  repeated ManualReview reviews = 5;
+  AssessmentOverview overview = 6;
+}
+
+message LiveCodingAccess {
+  string server_url = 1;
+  string room_name = 2;
+  string participant_token = 3;
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message RevisionSummary {
+  string id = 1;
+  string template_id = 2;
+  uint32 ordinal = 3;
+  AssessmentType assessment_type = 4;
+  RevisionStatus status = 5;
+  int64 version = 6;
+  google.protobuf.Timestamp created_at = 7;
+}

@@ -42,6 +42,9 @@ func load(target sharedconfig.Validatable) error {
 		File:      file,
 		EnvPrefix: envPrefix,
 		EnvOnly: []string{
+			"kafka_producer.connection.brokers",
+			"kafka_producer.connection.sasl.username",
+			"kafka_producer.connection.sasl.password",
 			"identity_client.target",
 			"identity_token",
 			"postgres.connection.host",

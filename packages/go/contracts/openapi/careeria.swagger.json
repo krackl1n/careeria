@@ -82,6 +82,88 @@
       ],
       "type": "object"
     },
+    "AssessmentTemplateServiceCreateRevisionBody": {
+      "properties": {
+        "configuration": {
+          "$ref": "#/definitions/v1DraftRevisionInput"
+        },
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "expectedTemplateVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "createRequestId",
+        "expectedTemplateVersion"
+      ],
+      "type": "object"
+    },
+    "AssessmentTemplateServicePublishRevisionBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "AssessmentTemplateServiceUpdateRevisionBody": {
+      "properties": {
+        "configuration": {
+          "$ref": "#/definitions/v1DraftRevisionInput"
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/definitions/v1AssessmentTaskInput",
+            "type": "object"
+          },
+          "maxItems": 100,
+          "type": "array"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "configuration"
+      ],
+      "type": "object"
+    },
+    "AssessmentTemplateServiceUpdateTemplateBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string",
+          "x-max-bytes": 300
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "title"
+      ],
+      "type": "object"
+    },
     "CandidateProfileServiceAddEducationBody": {
       "properties": {
         "createRequestId": {
@@ -1506,6 +1588,122 @@
       ],
       "type": "object"
     },
+    "SessionExecutionServiceCalculateSessionScoreBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "SessionExecutionServiceFinalizeSessionBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "SessionExecutionServiceInitializeLiveCodingBody": {
+      "type": "object"
+    },
+    "SessionExecutionServiceStartSessionBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "SessionExecutionServiceSubmitManualReviewBody": {
+      "properties": {
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "expectedSessionVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "feedback": {
+          "minLength": 0,
+          "type": "string",
+          "x-max-bytes": 16384
+        },
+        "scores": {
+          "items": {
+            "$ref": "#/definitions/v1ReviewScoreInput",
+            "type": "object"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "createRequestId",
+        "expectedSessionVersion",
+        "scores"
+      ],
+      "type": "object"
+    },
+    "SessionExecutionServiceSubmitTaskSolutionBody": {
+      "properties": {
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "expectedSessionVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "language": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_+.-]*$",
+          "type": "string"
+        },
+        "sourceCode": {
+          "minLength": 1,
+          "type": "string",
+          "x-max-bytes": 262144
+        },
+        "taskId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "taskId",
+        "createRequestId",
+        "expectedSessionVersion",
+        "language",
+        "sourceCode"
+      ],
+      "type": "object"
+    },
     "VacancyServiceArchiveVacancyBody": {
       "properties": {
         "expectedVersion": {
@@ -1935,6 +2133,294 @@
       ],
       "type": "object"
     },
+    "v1AssessmentOverview": {
+      "properties": {
+        "assessmentType": {
+          "$ref": "#/definitions/v1AssessmentType"
+        },
+        "passingThresholdBasisPoints": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "templateId": {
+          "type": "string"
+        },
+        "timeLimitMinutes": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1AssessmentReport": {
+      "properties": {
+        "overview": {
+          "$ref": "#/definitions/v1AssessmentOverview"
+        },
+        "reviews": {
+          "items": {
+            "$ref": "#/definitions/v1ManualReview",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "scoringPolicy": {
+          "$ref": "#/definitions/v1ScoringPolicy"
+        },
+        "session": {
+          "$ref": "#/definitions/v1AssessmentSession"
+        },
+        "submissions": {
+          "items": {
+            "$ref": "#/definitions/v1TaskSubmission",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/definitions/v1SessionTask",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1AssessmentSession": {
+      "properties": {
+        "applicationId": {
+          "type": "string"
+        },
+        "candidateId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "result": {
+          "$ref": "#/definitions/v1EvaluationResult"
+        },
+        "revisionId": {
+          "type": "string"
+        },
+        "startedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1SessionStatus"
+        },
+        "submittedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "validUntil": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1AssessmentTask": {
+      "properties": {
+        "allowedLanguages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "maxScoreHundredths": {
+          "format": "uint64",
+          "type": "string"
+        },
+        "position": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "testSuiteFileId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1AssessmentTaskInput": {
+      "properties": {
+        "allowedLanguages": {
+          "description": "Идентификаторы сред исполнения; поддержка выбранных значений проверяется перед публикацией.",
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_+.-]*$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "instructions": {
+          "minLength": 0,
+          "type": "string",
+          "x-max-bytes": 65536
+        },
+        "maxScoreHundredths": {
+          "description": "Максимальный балл в сотых долях: 10000 означает 100 баллов.",
+          "format": "uint64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-maximum": 9999999999,
+          "x-minimum": 0
+        },
+        "position": {
+          "format": "int64",
+          "maximum": 99,
+          "type": "integer"
+        },
+        "testSuiteFileId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string",
+          "x-max-bytes": 300
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "maxScoreHundredths"
+      ],
+      "type": "object"
+    },
+    "v1AssessmentTemplate": {
+      "properties": {
+        "companyId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1AssessmentType": {
+      "default": "ASSESSMENT_TYPE_UNSPECIFIED",
+      "enum": [
+        "ASSESSMENT_TYPE_UNSPECIFIED",
+        "ASSESSMENT_TYPE_PRACTICAL_CODE",
+        "ASSESSMENT_TYPE_LIVE_CODING"
+      ],
+      "type": "string"
+    },
+    "v1AssignAssessmentRequest": {
+      "properties": {
+        "applicationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "reviewerIdentityIds": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "revisionId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "validUntil": {
+          "description": "Последний момент начала, не дедлайн выполнения. Будущее время проверяется при создании нового назначения; повтор операции не продлевает срок.",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "createRequestId",
+        "revisionId",
+        "candidateId",
+        "applicationId",
+        "validUntil"
+      ],
+      "type": "object"
+    },
+    "v1AssignAssessmentResponse": {
+      "properties": {
+        "session": {
+          "$ref": "#/definitions/v1AssessmentSession"
+        }
+      },
+      "type": "object"
+    },
+    "v1AssignedAssessment": {
+      "properties": {
+        "overview": {
+          "$ref": "#/definitions/v1AssessmentOverview"
+        },
+        "session": {
+          "$ref": "#/definitions/v1AssessmentSession"
+        }
+      },
+      "type": "object"
+    },
     "v1AuthenticateWithPasswordRequest": {
       "description": "Аутентификация по паролю с email или телефоном в качестве логина.",
       "properties": {
@@ -2251,6 +2737,14 @@
       "properties": {
         "company": {
           "$ref": "#/definitions/v1Company"
+        }
+      },
+      "type": "object"
+    },
+    "v1CalculateSessionScoreResponse": {
+      "properties": {
+        "session": {
+          "$ref": "#/definitions/v1AssessmentSession"
         }
       },
       "type": "object"
@@ -3453,6 +3947,55 @@
       },
       "type": "object"
     },
+    "v1CreateRevisionResponse": {
+      "properties": {
+        "revision": {
+          "$ref": "#/definitions/v1TemplateRevision"
+        },
+        "templateVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CreateTemplateRequest": {
+      "properties": {
+        "companyId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "initialRevision": {
+          "$ref": "#/definitions/v1DraftRevisionInput"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string",
+          "x-max-bytes": 300
+        }
+      },
+      "required": [
+        "createRequestId",
+        "companyId",
+        "title"
+      ],
+      "type": "object"
+    },
+    "v1CreateTemplateResponse": {
+      "properties": {
+        "revision": {
+          "$ref": "#/definitions/v1TemplateRevision"
+        },
+        "template": {
+          "$ref": "#/definitions/v1AssessmentTemplate"
+        }
+      },
+      "type": "object"
+    },
     "v1DecideVerificationResponse": {
       "properties": {
         "companyVersion": {
@@ -3532,6 +4075,35 @@
       "required": [
         "redirectUri"
       ],
+      "type": "object"
+    },
+    "v1DraftRevisionInput": {
+      "properties": {
+        "assessmentType": {
+          "enum": [
+            "ASSESSMENT_TYPE_UNSPECIFIED",
+            "ASSESSMENT_TYPE_PRACTICAL_CODE",
+            "ASSESSMENT_TYPE_LIVE_CODING"
+          ],
+          "type": "string"
+        },
+        "passingThresholdBasisPoints": {
+          "description": "Порог в сотых долях процента: 7500 означает 75 процентов; отсутствие отличается от нулевого порога.",
+          "format": "int64",
+          "maximum": 10000,
+          "type": "integer"
+        },
+        "scoringPolicy": {
+          "$ref": "#/definitions/v1ScoringPolicyInput"
+        },
+        "timeLimitMinutes": {
+          "description": "Лимит выполнения после StartSession в минутах. В незавершённом черновике может отсутствовать.",
+          "format": "int64",
+          "maximum": 4320,
+          "minimum": 10,
+          "type": "integer"
+        }
+      },
       "type": "object"
     },
     "v1EditMessageResponse": {
@@ -3701,6 +4273,37 @@
       "title": "ErrorResponse",
       "type": "object"
     },
+    "v1EvaluationResult": {
+      "properties": {
+        "algorithmVersion": {
+          "type": "string"
+        },
+        "evaluatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "isPassed": {
+          "type": "boolean"
+        },
+        "reviewIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "scoreBasisPoints": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "submissionIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "v1ExchangeTokenRequest": {
       "description": "Обмен authorization code или refresh token. Поля сериализуются как form-urlencoded.",
       "properties": {
@@ -3800,6 +4403,19 @@
         "expires_in",
         "scope"
       ],
+      "type": "object"
+    },
+    "v1ExecutionMetrics": {
+      "properties": {
+        "executionTimeMs": {
+          "format": "uint64",
+          "type": "string"
+        },
+        "peakMemoryBytes": {
+          "format": "uint64",
+          "type": "string"
+        }
+      },
       "type": "object"
     },
     "v1ExperienceDetails": {
@@ -4043,10 +4659,29 @@
       ],
       "type": "string"
     },
+    "v1FinalizeSessionResponse": {
+      "properties": {
+        "session": {
+          "$ref": "#/definitions/v1AssessmentSession"
+        }
+      },
+      "type": "object"
+    },
     "v1GetApplicationResponse": {
       "properties": {
         "application": {
           "$ref": "#/definitions/v1Application"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetAssessmentReportResponse": {
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "report": {
+          "$ref": "#/definitions/v1AssessmentReport"
         }
       },
       "type": "object"
@@ -4236,6 +4871,21 @@
       "properties": {
         "message": {
           "$ref": "#/definitions/v1ConversationMessageView"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetMyAssignedAssessmentsResponse": {
+      "properties": {
+        "assessments": {
+          "items": {
+            "$ref": "#/definitions/v1AssignedAssessment",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
         }
       },
       "type": "object"
@@ -4459,6 +5109,14 @@
       },
       "type": "object"
     },
+    "v1GetRevisionResponse": {
+      "properties": {
+        "revision": {
+          "$ref": "#/definitions/v1TemplateRevision"
+        }
+      },
+      "type": "object"
+    },
     "v1GetSendOperationResponse": {
       "properties": {
         "message": {
@@ -4466,6 +5124,32 @@
         },
         "operation": {
           "$ref": "#/definitions/v1MessageSendOperation"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetSessionDetailsResponse": {
+      "properties": {
+        "overview": {
+          "$ref": "#/definitions/v1AssessmentOverview"
+        },
+        "session": {
+          "$ref": "#/definitions/v1AssessmentSession"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/definitions/v1SessionTask",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetTemplateResponse": {
+      "properties": {
+        "template": {
+          "$ref": "#/definitions/v1AssessmentTemplate"
         }
       },
       "type": "object"
@@ -4837,6 +5521,14 @@
       ],
       "type": "string"
     },
+    "v1InitializeLiveCodingResponse": {
+      "properties": {
+        "access": {
+          "$ref": "#/definitions/v1LiveCodingAccess"
+        }
+      },
+      "type": "object"
+    },
     "v1InspectFileForBindingResponse": {
       "properties": {
         "file": {
@@ -5068,6 +5760,21 @@
       },
       "type": "object"
     },
+    "v1ListCompanyTemplatesResponse": {
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "templates": {
+          "items": {
+            "$ref": "#/definitions/v1AssessmentTemplate",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "v1ListCompanyVacanciesResponse": {
       "properties": {
         "nextPageToken": {
@@ -5221,6 +5928,21 @@
       },
       "type": "object"
     },
+    "v1ListRevisionsResponse": {
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "revisions": {
+          "items": {
+            "$ref": "#/definitions/v1RevisionSummary",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "v1ListThreadMessagesResponse": {
       "properties": {
         "messages": {
@@ -5254,6 +5976,53 @@
           "type": "array"
         }
       },
+      "type": "object"
+    },
+    "v1LiveCodingAccess": {
+      "properties": {
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "participantToken": {
+          "type": "string"
+        },
+        "roomName": {
+          "type": "string"
+        },
+        "serverUrl": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1LiveCodingRubric": {
+      "properties": {
+        "criteria": {
+          "items": {
+            "$ref": "#/definitions/v1ScoringCriterion",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1LiveCodingRubricInput": {
+      "properties": {
+        "criteria": {
+          "items": {
+            "$ref": "#/definitions/v1ScoringCriterionInput",
+            "type": "object"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "criteria"
+      ],
       "type": "object"
     },
     "v1LogoutIdentitySessionResponse": {
@@ -5299,6 +6068,42 @@
       "required": [
         "availableMethods"
       ],
+      "type": "object"
+    },
+    "v1ManualReview": {
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "feedback": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "reviewerIdentityId": {
+          "type": "string"
+        },
+        "scores": {
+          "items": {
+            "$ref": "#/definitions/v1ReviewScore",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
       "type": "object"
     },
     "v1MarkMessagesAsReadResponse": {
@@ -5695,6 +6500,14 @@
       ],
       "type": "string"
     },
+    "v1PollSubmissionResultResponse": {
+      "properties": {
+        "submission": {
+          "$ref": "#/definitions/v1TaskSubmission"
+        }
+      },
+      "type": "object"
+    },
     "v1ProfileDetails": {
       "description": "Отображаемые сведения профиля кандидата.",
       "properties": {
@@ -5857,6 +6670,14 @@
         "PROFILE_VISIBILITY_RECRUITERS"
       ],
       "type": "string"
+    },
+    "v1PublishRevisionResponse": {
+      "properties": {
+        "revision": {
+          "$ref": "#/definitions/v1TemplateRevision"
+        }
+      },
+      "type": "object"
     },
     "v1PublishVacancyResponse": {
       "properties": {
@@ -6297,6 +7118,76 @@
       ],
       "type": "string"
     },
+    "v1ReviewScore": {
+      "properties": {
+        "criterionKey": {
+          "type": "string"
+        },
+        "scoreBasisPoints": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "v1ReviewScoreInput": {
+      "properties": {
+        "criterionKey": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "scoreBasisPoints": {
+          "description": "Оценка в сотых долях процента: 0–10000 соответствует 0–100 процентам.",
+          "format": "int64",
+          "maximum": 10000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "criterionKey"
+      ],
+      "type": "object"
+    },
+    "v1RevisionStatus": {
+      "default": "REVISION_STATUS_UNSPECIFIED",
+      "enum": [
+        "REVISION_STATUS_UNSPECIFIED",
+        "REVISION_STATUS_DRAFT",
+        "REVISION_STATUS_PUBLISHED"
+      ],
+      "type": "string"
+    },
+    "v1RevisionSummary": {
+      "properties": {
+        "assessmentType": {
+          "$ref": "#/definitions/v1AssessmentType"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ordinal": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/definitions/v1RevisionStatus"
+        },
+        "templateId": {
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1RevokeInvitationResponse": {
       "properties": {
         "companyVersion": {
@@ -6391,6 +7282,111 @@
       },
       "type": "object"
     },
+    "v1ScoringCriterion": {
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "weightBasisPoints": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "v1ScoringCriterionInput": {
+      "properties": {
+        "key": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "type": "string",
+          "x-max-bytes": 200
+        },
+        "weightBasisPoints": {
+          "description": "Вес в сотых долях процента: 10000 соответствует 100 процентам.",
+          "exclusiveMinimum": true,
+          "format": "int64",
+          "maximum": 10000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "weightBasisPoints"
+      ],
+      "type": "object"
+    },
+    "v1ScoringPolicy": {
+      "properties": {
+        "algorithmVersion": {
+          "type": "string"
+        },
+        "liveCodingRubric": {
+          "$ref": "#/definitions/v1LiveCodingRubric"
+        },
+        "strictAuto": {
+          "$ref": "#/definitions/v1StrictAutoScoring"
+        },
+        "weighted": {
+          "$ref": "#/definitions/v1WeightedScoring"
+        }
+      },
+      "type": "object",
+      "x-oneof": [
+        {
+          "fields": [
+            "strictAuto",
+            "weighted",
+            "liveCodingRubric"
+          ],
+          "required": false
+        }
+      ]
+    },
+    "v1ScoringPolicyInput": {
+      "properties": {
+        "algorithmVersion": {
+          "description": "Версия поддерживаемого алгоритма; определяет выбор попыток, агрегацию оценок и округление результата.",
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+          "type": "string"
+        },
+        "liveCodingRubric": {
+          "$ref": "#/definitions/v1LiveCodingRubricInput"
+        },
+        "strictAuto": {
+          "$ref": "#/definitions/v1StrictAutoScoringInput"
+        },
+        "weighted": {
+          "$ref": "#/definitions/v1WeightedScoringInput"
+        }
+      },
+      "required": [
+        "algorithmVersion"
+      ],
+      "type": "object",
+      "x-oneof": [
+        {
+          "fields": [
+            "strictAuto",
+            "weighted",
+            "liveCodingRubric"
+          ],
+          "required": true
+        }
+      ]
+    },
     "v1SendMessageResponse": {
       "properties": {
         "conversationVersion": {
@@ -6420,6 +7416,46 @@
         "SENIORITY_LEVEL_LEAD"
       ],
       "type": "string"
+    },
+    "v1SessionStatus": {
+      "default": "SESSION_STATUS_UNSPECIFIED",
+      "enum": [
+        "SESSION_STATUS_UNSPECIFIED",
+        "SESSION_STATUS_SCHEDULED",
+        "SESSION_STATUS_IN_PROGRESS",
+        "SESSION_STATUS_SUBMITTED",
+        "SESSION_STATUS_EVALUATED",
+        "SESSION_STATUS_EXPIRED"
+      ],
+      "type": "string"
+    },
+    "v1SessionTask": {
+      "properties": {
+        "allowedLanguages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "maxScoreHundredths": {
+          "format": "uint64",
+          "type": "string"
+        },
+        "position": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
     },
     "v1SetPrimaryResumeResponse": {
       "properties": {
@@ -6505,6 +7541,24 @@
       },
       "type": "object"
     },
+    "v1StartSessionResponse": {
+      "properties": {
+        "overview": {
+          "$ref": "#/definitions/v1AssessmentOverview"
+        },
+        "session": {
+          "$ref": "#/definitions/v1AssessmentSession"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/definitions/v1SessionTask",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "v1StoredFile": {
       "properties": {
         "createdAt": {
@@ -6551,7 +7605,50 @@
       },
       "type": "object"
     },
+    "v1StrictAutoScoring": {
+      "type": "object"
+    },
+    "v1StrictAutoScoringInput": {
+      "type": "object"
+    },
+    "v1SubmissionStatus": {
+      "default": "SUBMISSION_STATUS_UNSPECIFIED",
+      "enum": [
+        "SUBMISSION_STATUS_UNSPECIFIED",
+        "SUBMISSION_STATUS_PENDING",
+        "SUBMISSION_STATUS_RUNNING",
+        "SUBMISSION_STATUS_PASSED",
+        "SUBMISSION_STATUS_FAILED",
+        "SUBMISSION_STATUS_COMPILATION_ERROR",
+        "SUBMISSION_STATUS_TIMEOUT"
+      ],
+      "type": "string"
+    },
     "v1SubmitFeedbackResponse": {
+      "type": "object"
+    },
+    "v1SubmitManualReviewResponse": {
+      "properties": {
+        "review": {
+          "$ref": "#/definitions/v1ManualReview"
+        },
+        "sessionVersion": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1SubmitTaskSolutionResponse": {
+      "properties": {
+        "sessionVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "submission": {
+          "$ref": "#/definitions/v1TaskSubmission"
+        }
+      },
       "type": "object"
     },
     "v1SubmitVerificationResponse": {
@@ -6578,6 +7675,41 @@
       },
       "type": "object"
     },
+    "v1TaskSubmission": {
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "metrics": {
+          "$ref": "#/definitions/v1ExecutionMetrics"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1SubmissionStatus"
+        },
+        "taskId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1TaxBasis": {
       "default": "TAX_BASIS_UNSPECIFIED",
       "enum": [
@@ -6586,6 +7718,53 @@
         "TAX_BASIS_NET"
       ],
       "type": "string"
+    },
+    "v1TemplateRevision": {
+      "properties": {
+        "assessmentType": {
+          "$ref": "#/definitions/v1AssessmentType"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ordinal": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "passingThresholdBasisPoints": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "scoringPolicy": {
+          "$ref": "#/definitions/v1ScoringPolicy"
+        },
+        "status": {
+          "$ref": "#/definitions/v1RevisionStatus"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/definitions/v1AssessmentTask",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "templateId": {
+          "type": "string"
+        },
+        "timeLimitMinutes": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
     },
     "v1UnarchiveConversationForMeResponse": {
       "properties": {
@@ -6658,6 +7837,22 @@
       "properties": {
         "profile": {
           "$ref": "#/definitions/v1CandidateProfile"
+        }
+      },
+      "type": "object"
+    },
+    "v1UpdateRevisionResponse": {
+      "properties": {
+        "revision": {
+          "$ref": "#/definitions/v1TemplateRevision"
+        }
+      },
+      "type": "object"
+    },
+    "v1UpdateTemplateResponse": {
+      "properties": {
+        "template": {
+          "$ref": "#/definitions/v1AssessmentTemplate"
         }
       },
       "type": "object"
@@ -7033,6 +8228,49 @@
       ],
       "type": "object"
     },
+    "v1WeightedScoring": {
+      "properties": {
+        "automaticWeightBasisPoints": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "criteria": {
+          "items": {
+            "$ref": "#/definitions/v1ScoringCriterion",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "manualWeightBasisPoints": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "v1WeightedScoringInput": {
+      "properties": {
+        "automaticWeightBasisPoints": {
+          "format": "int64",
+          "maximum": 10000,
+          "type": "integer"
+        },
+        "criteria": {
+          "items": {
+            "$ref": "#/definitions/v1ScoringCriterionInput",
+            "type": "object"
+          },
+          "maxItems": 100,
+          "type": "array"
+        },
+        "manualWeightBasisPoints": {
+          "format": "int64",
+          "maximum": 10000,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "v1WithdrawApplicationResponse": {
       "type": "object"
     },
@@ -7114,6 +8352,789 @@
         "summary": "Получить OpenID Provider Configuration",
         "tags": [
           "Identity metadata"
+        ]
+      }
+    },
+    "/api/v1/assessment/companies/{companyId}/templates": {
+      "get": {
+        "description": "Возвращает ограниченную страницу доступных шаблонов компании. Токен страницы сохраняет область компании и порядок created_at, id по убыванию.",
+        "operationId": "AssessmentListCompanyTemplates",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "companyId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Количество записей: по умолчанию 20, максимум 100.",
+            "format": "int64",
+            "in": "query",
+            "maximum": 100,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "minLength": 0,
+            "name": "pageToken",
+            "required": false,
+            "type": "string",
+            "x-max-bytes": 2048
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListCompanyTemplatesResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить шаблоны компании",
+        "tags": [
+          "Assessment Templates"
+        ]
+      }
+    },
+    "/api/v1/assessment/me/sessions": {
+      "get": {
+        "description": "Возвращает ограниченную страницу назначений для доверенно определённого профиля текущей identity. Candidate ID не принимается от клиента и не приравнивается к Identity ID; токен страницы сохраняет фильтры.",
+        "operationId": "AssessmentGetMyAssignedAssessments",
+        "parameters": [
+          {
+            "description": "Количество записей: по умолчанию 20, максимум 100.",
+            "format": "int64",
+            "in": "query",
+            "maximum": 100,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "minLength": 0,
+            "name": "pageToken",
+            "required": false,
+            "type": "string",
+            "x-max-bytes": 2048
+          },
+          {
+            "collectionFormat": "multi",
+            "in": "query",
+            "items": {
+              "enum": [
+                "SESSION_STATUS_SCHEDULED",
+                "SESSION_STATUS_IN_PROGRESS",
+                "SESSION_STATUS_SUBMITTED",
+                "SESSION_STATUS_EVALUATED",
+                "SESSION_STATUS_EXPIRED"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "name": "statuses",
+            "required": false,
+            "type": "array",
+            "uniqueItems": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetMyAssignedAssessmentsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить мои назначения",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/sessions": {
+      "post": {
+        "description": "Создаёт SCHEDULED-сессию конкретной опубликованной редакции для Candidate ID и Hiring Application ID. Проверяются связь кандидата с откликом и права инициатора; повтор create_request_id восстанавливает назначение.",
+        "operationId": "AssessmentAssignAssessment",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1AssignAssessmentRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AssignAssessmentResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Назначить испытание",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/sessions/{sessionId}": {
+      "get": {
+        "description": "Возвращает разрешённое состояние сессии и задания после проверки актуального участия. До старта кандидату не раскрываются условия; ответ не содержит test-suite File ID, исходного кода или ручных отзывов.",
+        "operationId": "AssessmentGetSessionDetails",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetSessionDetailsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить сведения о сессии",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/sessions/{sessionId}/evaluation": {
+      "post": {
+        "description": "После готовности необходимых проверок и ревью применяет версию алгоритма из неизменяемой редакции, фиксирует использованные попытки и отзывы и переводит SUBMITTED-сессию в EVALUATED по ожидаемой версии. Клиент не передаёт итоговый балл.",
+        "operationId": "AssessmentCalculateSessionScore",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SessionExecutionServiceCalculateSessionScoreBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CalculateSessionScoreResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Рассчитать итоговую оценку",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/sessions/{sessionId}/finalize": {
+      "post": {
+        "description": "До expires_at переводит IN_PROGRESS-сессию в SUBMITTED с проверкой версии и запрещает новые попытки. Незавершённые проверки Runner продолжаются и не подменяются итоговым результатом.",
+        "operationId": "AssessmentFinalizeSession",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SessionExecutionServiceFinalizeSessionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1FinalizeSessionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Завершить отправку решений",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/sessions/{sessionId}/live-coding/access": {
+      "post": {
+        "description": "Для разрешённого участника активной LIVE_CODING-сессии обеспечивает комнату со стабильным именем и выпускает индивидуальный токен ограниченного срока. Медиапоток передаётся непосредственно LiveKit.",
+        "operationId": "AssessmentInitializeLiveCoding",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SessionExecutionServiceInitializeLiveCodingBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1InitializeLiveCodingResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить доступ к Live Coding",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/sessions/{sessionId}/report": {
+      "get": {
+        "description": "Возвращает отчёт представителю с отдельным правом чтения результатов и отзывов; попытки выдаются ограниченной страницей. Токен страницы привязан к сессии. Исходный код и скрытые тесты не включаются; этапом отбора управляет Hiring.",
+        "operationId": "AssessmentGetAssessmentReport",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Количество попыток на странице: по умолчанию 20, максимум 100.",
+            "format": "int64",
+            "in": "query",
+            "maximum": 100,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string",
+            "x-max-bytes": 2048
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetAssessmentReportResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить отчёт об испытании",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/sessions/{sessionId}/reviews": {
+      "post": {
+        "description": "Назначенный рецензент создаёт один отзыв на сессию с оценками критериев зафиксированной рубрики. Reviewer Identity ID берётся из доверенного контекста; одинаковый create_request_id восстанавливает отзыв без повторной записи.",
+        "operationId": "AssessmentSubmitManualReview",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SessionExecutionServiceSubmitManualReviewBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SubmitManualReviewResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Оставить ручную оценку",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/sessions/{sessionId}/start": {
+      "post": {
+        "description": "До valid_until переводит SCHEDULED-сессию в IN_PROGRESS с проверкой версии и фиксирует expires_at по серверному времени. Возвращает разрешённые задания без ссылок на скрытые тесты.",
+        "operationId": "AssessmentStartSession",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SessionExecutionServiceStartSessionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1StartSessionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Начать испытание",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/sessions/{sessionId}/submissions": {
+      "post": {
+        "description": "В неистёкшей IN_PROGRESS-сессии создаёт попытку и устойчивую задачу Runner под общим guard версии сессии. Повтор create_request_id восстанавливает попытку; ответ PENDING не означает успешное выполнение кода.",
+        "operationId": "AssessmentSubmitTaskSolution",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SessionExecutionServiceSubmitTaskSolutionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SubmitTaskSolutionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отправить решение задания",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/sessions/{sessionId}/submissions/{submissionId}": {
+      "get": {
+        "description": "Возвращает статус и разрешённые метрики конкретной попытки этой сессии. Не раскрывает исходный код, скрытые тесты, stdout, stderr или внутренний runner operation ID.",
+        "operationId": "AssessmentPollSubmissionResult",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "submissionId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PollSubmissionResultResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить результат попытки",
+        "tags": [
+          "Assessment Sessions"
+        ]
+      }
+    },
+    "/api/v1/assessment/templates": {
+      "post": {
+        "description": "Создаёт метаданные шаблона и первую черновую редакцию. Одинаковый create_request_id и содержимое восстанавливают исходный результат; другое содержимое конфликтует.",
+        "operationId": "AssessmentCreateTemplate",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateTemplateRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateTemplateResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать шаблон испытания",
+        "tags": [
+          "Assessment Templates"
+        ]
+      }
+    },
+    "/api/v1/assessment/templates/{templateId}": {
+      "get": {
+        "description": "Возвращает метаданные шаблона после проверки права на ресурс компании; исторические редакции читаются отдельными запросами.",
+        "operationId": "AssessmentGetTemplate",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "templateId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetTemplateResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить шаблон",
+        "tags": [
+          "Assessment Templates"
+        ]
+      },
+      "patch": {
+        "description": "Изменяет метаданные библиотеки с проверкой версии шаблона. Настройки и задачи редакции изменяются отдельно и не затрагивают назначенные сессии.",
+        "operationId": "AssessmentUpdateTemplate",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "templateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AssessmentTemplateServiceUpdateTemplateBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateTemplateResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить название шаблона",
+        "tags": [
+          "Assessment Templates"
+        ]
+      }
+    },
+    "/api/v1/assessment/templates/{templateId}/revisions": {
+      "get": {
+        "description": "Возвращает ограниченную страницу метаданных редакций в порядке ordinal по убыванию. Задачи запрашиваются отдельно через GetRevision.",
+        "operationId": "AssessmentListRevisions",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "templateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Количество записей: по умолчанию 20, максимум 100.",
+            "format": "int64",
+            "in": "query",
+            "maximum": 100,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "minLength": 0,
+            "name": "pageToken",
+            "required": false,
+            "type": "string",
+            "x-max-bytes": 2048
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListRevisionsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить редакции шаблона",
+        "tags": [
+          "Assessment Templates"
+        ]
+      },
+      "post": {
+        "description": "Создаёт новую редакцию с отдельной версией и порядковым номером под guard версии шаблона. Опубликованные редакции сохраняются; повтор create_request_id не создаёт вторую редакцию.",
+        "operationId": "AssessmentCreateRevision",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "templateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AssessmentTemplateServiceCreateRevisionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateRevisionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать черновую редакцию",
+        "tags": [
+          "Assessment Templates"
+        ]
+      }
+    },
+    "/api/v1/assessment/templates/{templateId}/revisions/{revisionId}": {
+      "get": {
+        "description": "Возвращает настройки и задачи редакции представителю с правом управления шаблоном, включая File ID скрытого тестового архива. Для кандидата используется представление сессии.",
+        "operationId": "AssessmentGetRevision",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "templateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetRevisionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить редакцию шаблона",
+        "tags": [
+          "Assessment Templates"
+        ]
+      },
+      "put": {
+        "description": "Полностью заменяет настройки и ограниченный набор задач DRAFT-редакции по её ожидаемой версии. Пустой список удаляет задачи черновика; опубликованная редакция не изменяется.",
+        "operationId": "AssessmentUpdateRevision",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "templateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AssessmentTemplateServiceUpdateRevisionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UpdateRevisionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить черновую редакцию",
+        "tags": [
+          "Assessment Templates"
+        ]
+      }
+    },
+    "/api/v1/assessment/templates/{templateId}/revisions/{revisionId}/publish": {
+      "post": {
+        "description": "Фиксирует неизменяемую редакцию после проверки её версии, хотя бы одной задачи, лимита 10–4320 минут, порога 0–100 процентов и поддерживаемой конфигурации скоринга. Файлы тестов проверяются и удерживаются через File Service.",
+        "operationId": "AssessmentPublishRevision",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "templateId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "revisionId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AssessmentTemplateServicePublishRevisionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublishRevisionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Опубликовать редакцию",
+        "tags": [
+          "Assessment Templates"
         ]
       }
     },
@@ -12436,6 +14457,14 @@
     {
       "description": "Вакансии компаний и управление их жизненным циклом.",
       "name": "Vacancies"
+    },
+    {
+      "description": "Шаблоны испытаний, неизменяемые опубликованные редакции, задачи и настройки скоринга.",
+      "name": "Assessment Templates"
+    },
+    {
+      "description": "Назначения, прохождение испытаний, решения, Live Coding, ручные оценки и отчёты.",
+      "name": "Assessment Sessions"
     }
   ]
 }

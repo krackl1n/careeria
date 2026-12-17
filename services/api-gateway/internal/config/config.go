@@ -26,6 +26,7 @@ type Business struct {
 	Notification   grpcclient.Config
 	File           grpcclient.Config
 	Communication  grpcclient.Config
+	Assessment     grpcclient.Config
 }
 
 func (b Business) Validate() error {
@@ -35,7 +36,7 @@ func (b Business) Validate() error {
 	if b.RequestTimeout <= 0 {
 		return fmt.Errorf("business gRPC timeout must be positive")
 	}
-	for name, cfg := range map[string]grpcclient.Config{"candidate": b.Candidate, "company": b.Company, "vacancy": b.Vacancy, "hiring": b.Hiring, "notification": b.Notification, "file": b.File, "communication": b.Communication} {
+	for name, cfg := range map[string]grpcclient.Config{"candidate": b.Candidate, "company": b.Company, "vacancy": b.Vacancy, "hiring": b.Hiring, "notification": b.Notification, "file": b.File, "communication": b.Communication, "assessment": b.Assessment} {
 		if err := cfg.Validate(); err != nil {
 			return fmt.Errorf("%s gRPC: %w", name, err)
 		}

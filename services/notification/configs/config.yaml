@@ -82,10 +82,48 @@ events:
   max_message_bytes: 1048576
   max_recipients: 100
   processing_timeout: 10s
-  routes: []
+  routes:
+    - topic: careeria.company.v1
+      event_type: InvitationCreated
+      recipient_field: invitee_identity_id
+      revisions: [07267fad-cf79-4736-94bd-93063cc1c201]
+      email_revision: 07267fad-cf79-4736-94bd-93063cc1c301
+      parameters:
+        company_id: company_id
+        invitation_id: invitation_id
+        role: proposed_role
+    - topic: careeria.company.v1
+      event_type: MemberRoleChanged
+      recipient_field: identity_id
+      revisions: [07267fad-cf79-4736-94bd-93063cc1c202]
+      email_revision: 07267fad-cf79-4736-94bd-93063cc1c302
+      parameters:
+        company_id: company_id
+        role: role
+    - topic: careeria.company.v1
+      event_type: MemberSuspended
+      recipient_field: identity_id
+      revisions: [07267fad-cf79-4736-94bd-93063cc1c203]
+      email_revision: 07267fad-cf79-4736-94bd-93063cc1c303
+      parameters:
+        company_id: company_id
+    - topic: careeria.company.v1
+      event_type: MemberRestored
+      recipient_field: identity_id
+      revisions: [07267fad-cf79-4736-94bd-93063cc1c204]
+      email_revision: 07267fad-cf79-4736-94bd-93063cc1c304
+      parameters:
+        company_id: company_id
+    - topic: careeria.company.v1
+      event_type: MemberRemoved
+      recipient_field: identity_id
+      revisions: [07267fad-cf79-4736-94bd-93063cc1c205]
+      email_revision: 07267fad-cf79-4736-94bd-93063cc1c305
+      parameters:
+        company_id: company_id
   consumer:
     group_id: notification
-    topics: []
+    topics: [careeria.company.v1]
     initial_offset: oldest
     commit_interval: 1s
     session_timeout: 30s
@@ -122,3 +160,10 @@ identity_client:
     permit_without_stream: false
   tracing:
     enabled: false
+
+smtp:
+  enabled: false
+  port: 587
+  from: notifications@careeria.invalid
+  require_tls: true
+  timeout: 3s

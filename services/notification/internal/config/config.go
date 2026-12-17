@@ -11,6 +11,7 @@ import (
 	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/notification/internal/domain/policy"
 	"github.com/krackl1n/careeria/services/notification/internal/integrations/authorization"
+	"github.com/krackl1n/careeria/services/notification/internal/integrations/email"
 	"github.com/krackl1n/careeria/services/notification/internal/integrations/events"
 	identityclient "github.com/krackl1n/careeria/services/notification/internal/integrations/identity"
 	"github.com/krackl1n/careeria/services/notification/internal/integrations/render"
@@ -21,6 +22,7 @@ import (
 )
 
 type Config struct {
+	SMTP             email.Config
 	Identity         identityclient.Config
 	IdentityClient   grpcclient.Config
 	MigrationTimeout time.Duration
@@ -51,6 +53,7 @@ func (c Config) Validate() error {
 		value interface{ Validate() error }
 	}{
 		{"identity", c.Identity},
+		{"smtp", c.SMTP},
 		{"logger", c.Logger},
 		{"metrics", c.Metrics},
 		{"tracing", c.Tracing},
@@ -67,6 +70,9 @@ func (c Config) Validate() error {
 		if err := item.value.Validate(); err != nil {
 			return fmt.Errorf("validate notification %s: %w", item.name, err)
 		}
+	}
+	if c.SMTP.Enabled && (!c.Identity.Enabled || c.SMTP.Timeout+c.Identity.Timeout >= c.Worker.OperationTimeout) {
+		return fmt.Errorf("email delivery requires Identity and time for both network calls within the worker timeout")
 	}
 	if c.Identity.Enabled {
 		if err := c.IdentityClient.Validate(); err != nil {

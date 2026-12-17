@@ -48,7 +48,7 @@ func (s *Service) Schedule(ctx context.Context, actor, requestID, recipient, rev
 		if err := rev.RequirePublished(); err != nil {
 			return err
 		}
-		if err := rev.RequireInApp(); err != nil {
+		if err := rev.RequireChannel(s.email != nil); err != nil {
 			return err
 		}
 		parent, err := s.templates.GetByID(tx, rev.TemplateID)

@@ -1,0 +1,442 @@
+syntax = "proto3";
+
+package careeria.assessment.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "buf/validate/validate.proto";
+import "careeria/assessment/v1/assessment.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/assessment/v1;assessmentv1";
+
+service AssessmentTemplateService {
+  rpc CreateTemplate(CreateTemplateRequest) returns (CreateTemplateResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/assessment/templates"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Templates"
+      summary: "Создать шаблон испытания"
+      description: "Создаёт метаданные шаблона и первую черновую редакцию. Одинаковый create_request_id и содержимое восстанавливают исходный результат; другое содержимое конфликтует."
+      operation_id: "AssessmentCreateTemplate"
+    };
+  }
+  rpc UpdateTemplate(UpdateTemplateRequest) returns (UpdateTemplateResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      patch: "/api/v1/assessment/templates/{template_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Templates"
+      summary: "Изменить название шаблона"
+      description: "Изменяет метаданные библиотеки с проверкой версии шаблона. Настройки и задачи редакции изменяются отдельно и не затрагивают назначенные сессии."
+      operation_id: "AssessmentUpdateTemplate"
+    };
+  }
+  rpc GetTemplate(GetTemplateRequest) returns (GetTemplateResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/assessment/templates/{template_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Templates"
+      summary: "Получить шаблон"
+      description: "Возвращает метаданные шаблона после проверки права на ресурс компании; исторические редакции читаются отдельными запросами."
+      operation_id: "AssessmentGetTemplate"
+    };
+  }
+  rpc ListCompanyTemplates(ListCompanyTemplatesRequest) returns (ListCompanyTemplatesResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/assessment/companies/{company_id}/templates"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Templates"
+      summary: "Получить шаблоны компании"
+      description: "Возвращает ограниченную страницу доступных шаблонов компании. Токен страницы сохраняет область компании и порядок created_at, id по убыванию."
+      operation_id: "AssessmentListCompanyTemplates"
+    };
+  }
+  rpc CreateRevision(CreateRevisionRequest) returns (CreateRevisionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/assessment/templates/{template_id}/revisions"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Templates"
+      summary: "Создать черновую редакцию"
+      description: "Создаёт новую редакцию с отдельной версией и порядковым номером под guard версии шаблона. Опубликованные редакции сохраняются; повтор create_request_id не создаёт вторую редакцию."
+      operation_id: "AssessmentCreateRevision"
+    };
+  }
+  rpc UpdateRevision(UpdateRevisionRequest) returns (UpdateRevisionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/assessment/templates/{template_id}/revisions/{revision_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Templates"
+      summary: "Изменить черновую редакцию"
+      description: "Полностью заменяет настройки и ограниченный набор задач DRAFT-редакции по её ожидаемой версии. Пустой список удаляет задачи черновика; опубликованная редакция не изменяется."
+      operation_id: "AssessmentUpdateRevision"
+    };
+  }
+  rpc GetRevision(GetRevisionRequest) returns (GetRevisionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/assessment/templates/{template_id}/revisions/{revision_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Templates"
+      summary: "Получить редакцию шаблона"
+      description: "Возвращает настройки и задачи редакции представителю с правом управления шаблоном, включая File ID скрытого тестового архива. Для кандидата используется представление сессии."
+      operation_id: "AssessmentGetRevision"
+    };
+  }
+  rpc ListRevisions(ListRevisionsRequest) returns (ListRevisionsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/assessment/templates/{template_id}/revisions"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Templates"
+      summary: "Получить редакции шаблона"
+      description: "Возвращает ограниченную страницу метаданных редакций в порядке ordinal по убыванию. Задачи запрашиваются отдельно через GetRevision."
+      operation_id: "AssessmentListRevisions"
+    };
+  }
+  rpc PublishRevision(PublishRevisionRequest) returns (PublishRevisionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/assessment/templates/{template_id}/revisions/{revision_id}/publish"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Assessment Templates"
+      summary: "Опубликовать редакцию"
+      description: "Фиксирует неизменяемую редакцию после проверки её версии, хотя бы одной задачи, лимита 10–4320 минут, порога 0–100 процентов и поддерживаемой конфигурации скоринга. Файлы тестов проверяются и удерживаются через File Service."
+      operation_id: "AssessmentPublishRevision"
+    };
+  }
+}
+
+message ScoringCriterionInput {
+  string key = 1 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 64
+      pattern: "^[a-z][a-z0-9_]*$"
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string title = 2 [
+    (validate.rules).string = {
+      min_len: 1
+      max_bytes: 200
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  uint32 weight_basis_points = 3 [
+    (validate.rules).uint32 = {
+      gt: 0
+      lte: 10000
+    },
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Вес в сотых долях процента: 10000 соответствует 100 процентам."}
+  ];
+}
+
+message StrictAutoScoringInput {}
+
+message WeightedScoringInput {
+  option (buf.validate.message).cel = {
+    id: "assessment.scoring.weights"
+    message: "Сумма весов автоматической и ручной оценки должна быть 10000."
+    expression: "this.automatic_weight_basis_points + this.manual_weight_basis_points == 10000u"
+  };
+  option (buf.validate.message).cel = {
+    id: "assessment.scoring.criteria_unique"
+    message: "Ключи критериев должны быть уникальны."
+    expression: "this.criteria.all(c, this.criteria.filter(other, other.key == c.key).size() == 1)"
+  };
+  uint32 automatic_weight_basis_points = 1 [(validate.rules).uint32.lte = 10000];
+  uint32 manual_weight_basis_points = 2 [(validate.rules).uint32.lte = 10000];
+  repeated ScoringCriterionInput criteria = 3 [(validate.rules).repeated = {max_items: 100}];
+}
+
+message LiveCodingRubricInput {
+  option (buf.validate.message).cel = {
+    id: "assessment.rubric.criteria_unique"
+    message: "Ключи критериев должны быть уникальны."
+    expression: "this.criteria.all(c, this.criteria.filter(other, other.key == c.key).size() == 1)"
+  };
+  repeated ScoringCriterionInput criteria = 1 [
+    (validate.rules).repeated = {
+      min_items: 1
+      max_items: 100
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message ScoringPolicyInput {
+  string algorithm_version = 1 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 64
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+    },
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Версия поддерживаемого алгоритма; определяет выбор попыток, агрегацию оценок и округление результата."}
+  ];
+  oneof strategy {
+    option (validate.required) = true;
+    StrictAutoScoringInput strict_auto = 2;
+    WeightedScoringInput weighted = 3;
+    LiveCodingRubricInput live_coding_rubric = 4;
+  }
+}
+
+message DraftRevisionInput {
+  AssessmentType assessment_type = 1 [(validate.rules).enum.defined_only = true];
+  ScoringPolicyInput scoring_policy = 2;
+  optional uint32 time_limit_minutes = 3 [
+    (validate.rules).uint32 = {
+      gte: 10
+      lte: 4320
+    },
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Лимит выполнения после StartSession в минутах. В незавершённом черновике может отсутствовать."}
+  ];
+  optional uint32 passing_threshold_basis_points = 4 [
+    (validate.rules).uint32.lte = 10000,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Порог в сотых долях процента: 7500 означает 75 процентов; отсутствие отличается от нулевого порога."}
+  ];
+}
+
+message AssessmentTaskInput {
+  string id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string title = 2 [
+    (validate.rules).string = {
+      min_len: 1
+      max_bytes: 300
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string instructions = 3 [(validate.rules).string = {
+    min_len: 0
+    max_bytes: 65536
+  }];
+  optional string test_suite_file_id = 4 [(validate.rules).string.uuid = true];
+  uint64 max_score_hundredths = 5 [
+    (validate.rules).uint64 = {
+      gt: 0
+      lte: 9999999999
+    },
+    (google.api.field_behavior) = REQUIRED,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Максимальный балл в сотых долях: 10000 означает 100 баллов."}
+  ];
+  uint32 position = 6 [(validate.rules).uint32.lte = 99];
+  repeated string allowed_languages = 7 [
+    (validate.rules).repeated = {
+      max_items: 64
+      unique: true
+      items: {
+        string: {
+          min_len: 1
+          max_len: 64
+          pattern: "^[a-z][a-z0-9_+.-]*$"
+        }
+      }
+    },
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификаторы сред исполнения; поддержка выбранных значений проверяется перед публикацией."}
+  ];
+}
+
+message CreateTemplateRequest {
+  string create_request_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string company_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string title = 3 [
+    (validate.rules).string = {
+      min_len: 1
+      max_bytes: 300
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  DraftRevisionInput initial_revision = 4;
+}
+
+message CreateTemplateResponse {
+  AssessmentTemplate template = 1;
+  TemplateRevision revision = 2;
+}
+
+message UpdateTemplateRequest {
+  string template_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string title = 3 [
+    (validate.rules).string = {
+      min_len: 1
+      max_bytes: 300
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message UpdateTemplateResponse {
+  AssessmentTemplate template = 1;
+}
+
+message GetTemplateRequest {
+  string template_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetTemplateResponse {
+  AssessmentTemplate template = 1;
+}
+
+message ListCompanyTemplatesRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  uint32 page_size = 2 [
+    (validate.rules).uint32.lte = 100,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Количество записей: по умолчанию 20, максимум 100."}
+  ];
+  string page_token = 3 [(validate.rules).string = {
+    min_len: 0
+    max_bytes: 2048
+  }];
+}
+
+message ListCompanyTemplatesResponse {
+  repeated AssessmentTemplate templates = 1;
+  string next_page_token = 2;
+}
+
+message CreateRevisionRequest {
+  string template_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string create_request_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_template_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  DraftRevisionInput configuration = 4;
+}
+
+message CreateRevisionResponse {
+  TemplateRevision revision = 1;
+  int64 template_version = 2;
+}
+
+message UpdateRevisionRequest {
+  option (buf.validate.message).cel = {
+    id: "assessment.tasks.unique_id"
+    message: "Идентификаторы заданий должны быть уникальны."
+    expression: "this.tasks.all(t, this.tasks.filter(other, other.id == t.id).size() == 1)"
+  };
+  option (buf.validate.message).cel = {
+    id: "assessment.tasks.unique_position"
+    message: "Позиции заданий должны быть уникальны."
+    expression: "this.tasks.all(t, this.tasks.filter(other, other.position == t.position).size() == 1)"
+  };
+  string template_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string revision_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  DraftRevisionInput configuration = 4 [
+    (validate.rules).message.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  repeated AssessmentTaskInput tasks = 5 [(validate.rules).repeated.max_items = 100];
+}
+
+message UpdateRevisionResponse {
+  TemplateRevision revision = 1;
+}
+
+message GetRevisionRequest {
+  string template_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string revision_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetRevisionResponse {
+  TemplateRevision revision = 1;
+}
+
+message ListRevisionsRequest {
+  string template_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  uint32 page_size = 2 [
+    (validate.rules).uint32.lte = 100,
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Количество записей: по умолчанию 20, максимум 100."}
+  ];
+  string page_token = 3 [(validate.rules).string = {
+    min_len: 0
+    max_bytes: 2048
+  }];
+}
+
+message ListRevisionsResponse {
+  repeated RevisionSummary revisions = 1;
+  string next_page_token = 2;
+}
+
+message PublishRevisionRequest {
+  string template_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string revision_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message PublishRevisionResponse {
+  TemplateRevision revision = 1;
+}

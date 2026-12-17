@@ -142,8 +142,19 @@ func (j *Job) Recover(now time.Time, next time.Time, maxAttempts int) error {
 	if j.Status != Processing || j.LeaseToken == uuid.Nil || now.Before(j.LeaseUntil) {
 		return domain.ErrLeaseLost
 	}
+	return j.reschedule(now, next, maxAttempts)
+}
+
+func (j *Job) RetryDelivery(token uuid.UUID, now, next time.Time, maxAttempts int) error {
+	if err := j.RequireLease(token, now); err != nil {
+		return err
+	}
+	return j.reschedule(now, next, maxAttempts)
+}
+
+func (j *Job) reschedule(now, next time.Time, maxAttempts int) error {
 	if maxAttempts < 1 || next.Before(now) {
-		return fmt.Errorf("%w: invalid recovery policy", domain.ErrInvalid)
+		return fmt.Errorf("%w: invalid retry policy", domain.ErrInvalid)
 	}
 	j.Status = Retry
 	j.NextAttemptAt = next.UTC()

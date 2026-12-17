@@ -44,6 +44,9 @@ func load(target sharedconfig.Validatable) error {
 		EnvOnly: []string{
 			"identity_client.target",
 			"identity.service_token",
+			"smtp.host",
+			"smtp.username",
+			"smtp.password",
 			"postgres.connection.host",
 			"postgres.connection.user",
 			"postgres.connection.password",

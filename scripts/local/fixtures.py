@@ -37,6 +37,12 @@ def main():
         uuid.UUID(raw)
     rows = ','.join("('%s','active',now(),now())" % value for value in ids)
     sql('identity', 'INSERT INTO public.identities(id,status,created_at,updated_at) VALUES ' + rows + ' ON CONFLICT(id) DO NOTHING;')
+    sql('identity', f"""
+        INSERT INTO public.identity_emails(id, identity_id, email, is_primary, verified_at, created_at, updated_at)
+        SELECT gen_random_uuid(), '{data["peer"]}', 'peer-{data["peer"]}@example.invalid', true, now(), now(), now()
+        WHERE NOT EXISTS (SELECT 1 FROM public.identity_emails WHERE identity_id='{data["peer"]}')
+        ON CONFLICT DO NOTHING
+    """)
     sql('notification', "INSERT INTO public.notification_templates(id,template_key,status,version,created_at,updated_at) VALUES ('%s','local_smoke','ACTIVE',1,now(),now()) ON CONFLICT(id) DO NOTHING; INSERT INTO public.template_revisions(id,template_id,revision,channel,locale,body_template,status,version,created_at) VALUES ('%s','%s',1,'IN_APP','en','Local smoke notification','PUBLISHED',1,now()) ON CONFLICT(id) DO NOTHING;" % (data['template'], data['revision'], data['template']))
     print('Local smoke fixtures seeded in Identity and Notification.')
 

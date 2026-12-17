@@ -18,7 +18,7 @@ func composeAction(action, service string) {
 
 func outageCases() {
 	routes := allRoutes()
-	for _, service := range []string{"candidate", "company", "vacancy", "hiring", "file", "communication", "notification"} {
+	for _, service := range []string{"candidate", "company", "vacancy", "hiring", "file", "communication", "assessment", "notification"} {
 		func() {
 			action, restore := "pause", "unpause"
 			if service == "notification" {

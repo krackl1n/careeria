@@ -11,7 +11,7 @@ DOCKER_BUILDKIT=1 COMPOSE_PARALLEL_LIMIT=2 "${compose[@]}" build \
   identity identity-migrate api-gateway \
   hiring hiring-migrate candidate candidate-migrate vacancy vacancy-migrate \
   company company-migrate notification notification-migrate \
-  file file-migrate communication communication-migrate
+  file file-migrate communication communication-migrate assessment assessment-migrate
 "${compose[@]}" up -d --no-build
 python3 scripts/local/fixtures.py --seed
 go run scripts/local/*.go | tee .local/smoke-last.log

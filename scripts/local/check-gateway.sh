@@ -11,7 +11,7 @@ services:
       NOTIFICATION_STREAM_MAX_CONNECTIONS: "2"
 YAML
 restore() {
-  for service in identity candidate company vacancy hiring file communication; do
+  for service in identity candidate company vacancy hiring file communication assessment; do
     "${compose[@]}" unpause "$service" >/dev/null 2>&1 || true
   done
   "${compose[@]}" up -d --no-build identity notification >/dev/null
