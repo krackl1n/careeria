@@ -1,0 +1,379 @@
+syntax = "proto3";
+package careeria.communication.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "buf/validate/validate.proto";
+import "careeria/communication/v1/communication.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/communication/v1;communicationv1";
+
+service MessagingService {
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/conversations/{conversation_id}/messages"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Отправить сообщение"
+      description: "Принимает текст и File ID с устойчивым operation_id. Вложения подготавливаются отдельной устойчивой операцией; сообщение и MessageSent фиксируются только после подтверждения всех привязок. Ответ подтверждает состояние бизнес-операции, а не WebSocket-доставку."
+      operation_id: "CommunicationSendMessage"
+    };
+  }
+  rpc GetSendOperation(GetSendOperationRequest) returns (GetSendOperationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/communication/conversations/{conversation_id}/send-operations/{operation_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Получить результат отправки"
+      description: "Позволяет отправителю восстановить результат операции после потери HTTP-ответа. PREPARING и READY не являются видимым сообщением; FAILED может требовать фонового освобождения привязок."
+      operation_id: "CommunicationGetSendOperation"
+    };
+  }
+  rpc GetMessage(GetMessageRequest) returns (GetMessageResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/communication/conversations/{conversation_id}/messages/{message_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Получить сообщение"
+      description: "Возвращает разрешённое представление сообщения с реакциями после проверки текущего участия и границы истории. SOFT_DELETED содержит заглушку метаданных без исходного текста и вложений."
+      operation_id: "CommunicationGetMessage"
+    };
+  }
+  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/communication/conversations/{conversation_id}/messages"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Получить историю сообщений"
+      description: "Возвращает страницу в порядке sequence. before_sequence выбирает предшествующую историю, after_sequence — догрузку после разрыва; одновременно эти границы не задаются. История ограничивается моментом вступления."
+      operation_id: "CommunicationListMessages"
+    };
+  }
+  rpc ListThreadMessages(ListThreadMessagesRequest) returns (ListThreadMessagesResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/communication/conversations/{conversation_id}/messages/{root_message_id}/replies"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Получить ответы на сообщение"
+      description: "Возвращает прямые ответы выбранного сообщения в порядке sequence с ограниченной пагинацией. Корень и ответы принадлежат одному диалогу и проходят проверку видимости."
+      operation_id: "CommunicationListThreadMessages"
+    };
+  }
+  rpc EditMessage(EditMessageRequest) returns (EditMessageResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      patch: "/api/v1/communication/conversations/{conversation_id}/messages/{message_id}"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Изменить текст сообщения"
+      description: "Автор заменяет текст в течение 24 часов с проверкой версии сообщения и общего guard диалога. Пустое содержимое допустимо при сохранённых вложениях; вложения и ссылка ответа не заменяются."
+      operation_id: "CommunicationEditMessage"
+    };
+  }
+  rpc DeleteMessage(DeleteMessageRequest) returns (DeleteMessageResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/conversations/{conversation_id}/messages/{message_id}/delete"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Удалить своё сообщение"
+      description: "Автор мягко удаляет сообщение с проверкой версий. Исходный текст очищается; задания освобождения File-привязок фиксируются локально вместе с удалением. Повтор не создаёт повторное событие."
+      operation_id: "CommunicationDeleteMessage"
+    };
+  }
+  rpc MarkMessagesAsRead(MarkMessagesAsReadRequest) returns (MarkMessagesAsReadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/conversations/{conversation_id}/read"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Отметить сообщения прочитанными"
+      description: "Сдвигает только собственный watermark к большему существующему сообщению этого диалога в пределах доступной истории. Повтор или меньший sequence не перемещают его назад."
+      operation_id: "CommunicationMarkMessagesAsRead"
+    };
+  }
+  rpc AddReaction(AddReactionRequest) returns (AddReactionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/conversations/{conversation_id}/messages/{message_id}/reactions"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Добавить реакцию"
+      description: "Добавляет собственную реакцию разрешённого кода с проверкой локального участия и общего guard. Повтор тройки сообщение/участник/код идемпотентен; удалённые сообщения не принимают реакции."
+      operation_id: "CommunicationAddReaction"
+    };
+  }
+  rpc RemoveReaction(RemoveReactionRequest) returns (RemoveReactionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/conversations/{conversation_id}/messages/{message_id}/reactions/{emoji_code}/remove"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Убрать реакцию"
+      description: "Удаляет только собственную реакцию указанного кода. Отсутствующая реакция даёт идемпотентный результат; проверка членства и состояния выполняется повторно."
+      operation_id: "CommunicationRemoveReaction"
+    };
+  }
+  rpc GetAttachmentDownloadURL(GetAttachmentDownloadURLRequest) returns (GetAttachmentDownloadURLResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/communication/conversations/{conversation_id}/messages/{message_id}/attachments/{attachment_id}/download-url"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Messages"
+      summary: "Получить ссылку на вложение"
+      description: "Проверяет доступ к диалогу, границу истории и неудалённое сообщение, затем запрашивает краткоживущую ссылку File Service. URL не сохраняется в сообщении или событии; мгновенный отзыв ранее выданного URL не обещается."
+      operation_id: "CommunicationGetAttachmentDownloadURL"
+    };
+  }
+}
+message SendMessageRequest {
+  option (buf.validate.message).cel = {
+    id: "send_message.body"
+    message: "message requires content or an attachment"
+    expression: "this.content != '' || size(this.file_ids) > 0"
+  };
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string operation_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string content = 4 [(validate.rules).string.max_len = 4000];
+  repeated string file_ids = 5 [(validate.rules).repeated = {
+    max_items: 10
+    unique: true
+    items: {
+      string: {uuid: true}
+    }
+  }];
+  optional string reply_to_message_id = 6 [(validate.rules).string.uuid = true];
+}
+message SendMessageResponse {
+  MessageSendOperation operation = 1;
+  ConversationMessageView message = 2;
+  int64 conversation_version = 3;
+}
+message GetSendOperationRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string operation_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetSendOperationResponse {
+  MessageSendOperation operation = 1;
+  ConversationMessageView message = 2;
+}
+message GetMessageRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string message_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetMessageResponse {
+  ConversationMessageView message = 1;
+}
+message ListMessagesRequest {
+  option (buf.validate.message).cel = {
+    id: "list_messages.boundaries"
+    message: "before_sequence and after_sequence are mutually exclusive"
+    expression: "this.before_sequence == 0 || this.after_sequence == 0"
+  };
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 before_sequence = 2 [(validate.rules).int64.gte = 0];
+  int64 after_sequence = 3 [(validate.rules).int64.gte = 0];
+  int32 page_size = 4 [(validate.rules).int32 = {
+    gte: 0
+    lte: 100
+  }];
+}
+message ListMessagesResponse {
+  repeated ConversationMessageView messages = 1;
+  int64 next_before_sequence = 2;
+  int64 next_after_sequence = 3;
+  int64 visible_from_sequence = 4;
+}
+message ListThreadMessagesRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string root_message_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 after_sequence = 3 [(validate.rules).int64.gte = 0];
+  int32 page_size = 4 [(validate.rules).int32 = {
+    gte: 0
+    lte: 100
+  }];
+}
+message ListThreadMessagesResponse {
+  repeated ConversationMessageView messages = 1;
+  int64 next_after_sequence = 2;
+}
+message EditMessageRequest {
+  option (buf.validate.message).cel = {
+    id: "edit_message.content"
+    message: "content must be explicitly supplied"
+    expression: "has(this.content)"
+  };
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string message_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_message_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  optional string content = 5 [
+    (validate.rules).string.max_len = 4000,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message EditMessageResponse {
+  ConversationMessageView message = 1;
+  int64 conversation_version = 2;
+}
+message DeleteMessageRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string message_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_message_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message DeleteMessageResponse {
+  ConversationMessageView message = 1;
+  int64 conversation_version = 2;
+}
+message MarkMessagesAsReadRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string last_read_message_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message MarkMessagesAsReadResponse {
+  ConversationReadReceipt receipt = 1;
+  int64 conversation_version = 2;
+}
+message AddReactionRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string message_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string emoji_code = 3 [
+    (validate.rules).string.pattern = "^[A-Z][A-Z0-9_]{0,63}$",
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message AddReactionResponse {
+  MessageReaction reaction = 1;
+  int64 conversation_version = 2;
+}
+message RemoveReactionRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string message_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string emoji_code = 3 [
+    (validate.rules).string.pattern = "^[A-Z][A-Z0-9_]{0,63}$",
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message RemoveReactionResponse {
+  bool removed = 1;
+  int64 conversation_version = 2;
+}
+message GetAttachmentDownloadURLRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string message_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string attachment_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetAttachmentDownloadURLResponse {
+  string url = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}

@@ -71,8 +71,11 @@ func resolveError(
 	resolver ErrorResolver,
 	err error,
 ) error {
-	if resolved, ok := preserveStatusError(err); ok {
-		return resolved
+	var application applicationError
+	if !errors.As(err, &application) {
+		if resolved, ok := preserveStatusError(err); ok {
+			return resolved
+		}
 	}
 
 	if resolver != nil {

@@ -18,6 +18,7 @@ type Tenant struct {
 }
 
 type Access struct {
+	ContextualTuples []Tuple
 	Actor            Actor
 	Tenant           Tenant
 	Permission       string
@@ -38,6 +39,11 @@ func (a Access) Validate() error {
 	}
 	if err := a.Resource.Validate(); err != nil {
 		return err
+	}
+	for index, tuple := range a.ContextualTuples {
+		if err := tuple.Validate(); err != nil {
+			return fmt.Errorf("contextual tuple %d: %w", index, err)
+		}
 	}
 	return a.Consistency.Validate()
 }

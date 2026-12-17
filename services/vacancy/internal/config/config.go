@@ -13,6 +13,9 @@ import (
 )
 
 type Config struct {
+	IntegrationTimeout time.Duration
+	CompanyClient      grpcclient.Config
+
 	MigrationTimeout    time.Duration
 	Logger              logger.Config
 	GRPCServer          grpcserver.Config
@@ -23,6 +26,13 @@ type Config struct {
 }
 
 func (c Config) Validate() error {
+	if c.IntegrationTimeout <= 0 {
+		return fmt.Errorf("integration timeout must be positive")
+	}
+	if err := c.CompanyClient.Validate(); err != nil {
+		return fmt.Errorf("validate company client: %w", err)
+	}
+
 	if c.MigrationTimeout <= 0 {
 		return fmt.Errorf("migration timeout must be positive")
 	}

@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"time"
 
 	grpcclient "github.com/krackl1n/careeria/grpc/client"
 	grpcclientinterceptor "github.com/krackl1n/careeria/grpc/client/interceptor"
@@ -15,8 +16,36 @@ import (
 	sharedtracing "github.com/krackl1n/careeria/tracing"
 )
 
+type Business struct {
+	RequestTimeout time.Duration
+	Enabled        bool
+	Candidate      grpcclient.Config
+	Company        grpcclient.Config
+	Vacancy        grpcclient.Config
+	Hiring         grpcclient.Config
+	Notification   grpcclient.Config
+	File           grpcclient.Config
+	Communication  grpcclient.Config
+}
+
+func (b Business) Validate() error {
+	if !b.Enabled {
+		return nil
+	}
+	if b.RequestTimeout <= 0 {
+		return fmt.Errorf("business gRPC timeout must be positive")
+	}
+	for name, cfg := range map[string]grpcclient.Config{"candidate": b.Candidate, "company": b.Company, "vacancy": b.Vacancy, "hiring": b.Hiring, "notification": b.Notification, "file": b.File, "communication": b.Communication} {
+		if err := cfg.Validate(); err != nil {
+			return fmt.Errorf("%s gRPC: %w", name, err)
+		}
+	}
+	return nil
+}
+
 type Config struct {
-	HTTP httpserver.Config
+	Business Business
+	HTTP     httpserver.Config
 
 	Logger  sharedlogger.Config
 	Metrics sharedmetrics.Config
@@ -33,6 +62,9 @@ type Config struct {
 }
 
 func (c Config) Validate() error {
+	if err := c.Business.Validate(); err != nil {
+		return err
+	}
 	if err := c.HTTP.Validate(); err != nil {
 		return fmt.Errorf("validate HTTP server config: %w", err)
 	}

@@ -42,7 +42,7 @@ func TestAdminRPCsAreNotExposedByPublicGateway(t *testing.T) {
 		return true
 	})
 
-	if found != 3 {
-		t.Fatalf("found %d admin RPCs, want 3", found)
+	if found != 4 {
+		t.Fatalf("found %d admin RPCs, want 4", found)
 	}
 }

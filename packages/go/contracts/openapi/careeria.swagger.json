@@ -459,6 +459,81 @@
       ],
       "type": "object"
     },
+    "ConversationServiceAddParticipantBody": {
+      "properties": {
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "participantIdentityId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "participantIdentityId",
+        "expectedConversationVersion"
+      ],
+      "type": "object"
+    },
+    "ConversationServiceArchiveConversationForMeBody": {
+      "properties": {
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedConversationVersion"
+      ],
+      "type": "object"
+    },
+    "ConversationServiceCloseConversationToReadOnlyBody": {
+      "properties": {
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedConversationVersion"
+      ],
+      "type": "object"
+    },
+    "ConversationServiceRemoveParticipantBody": {
+      "properties": {
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedConversationVersion"
+      ],
+      "type": "object"
+    },
+    "ConversationServiceUnarchiveConversationForMeBody": {
+      "properties": {
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedConversationVersion"
+      ],
+      "type": "object"
+    },
     "FileBindingServiceBindFileBody": {
       "properties": {
         "expectedFileVersion": {
@@ -512,6 +587,34 @@
         "operationId",
         "expectedFileVersion",
         "expectedBindingVersion"
+      ],
+      "type": "object"
+    },
+    "FileBindingServiceResolveBindingReleaseBody": {
+      "properties": {
+        "bindOperationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "releaseOperationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "resourceId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "resourceType": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "bindOperationId",
+        "releaseOperationId",
+        "resourceType",
+        "resourceId"
       ],
       "type": "object"
     },
@@ -911,6 +1014,141 @@
       "required": [
         "expectedCompanyVersion",
         "expectedVersion"
+      ],
+      "type": "object"
+    },
+    "MessagingServiceAddReactionBody": {
+      "properties": {
+        "emojiCode": {
+          "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+          "type": "string"
+        },
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "emojiCode",
+        "expectedConversationVersion"
+      ],
+      "type": "object"
+    },
+    "MessagingServiceDeleteMessageBody": {
+      "properties": {
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedMessageVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedConversationVersion",
+        "expectedMessageVersion"
+      ],
+      "type": "object"
+    },
+    "MessagingServiceEditMessageBody": {
+      "properties": {
+        "content": {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "expectedMessageVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedConversationVersion",
+        "expectedMessageVersion",
+        "content"
+      ],
+      "type": "object"
+    },
+    "MessagingServiceMarkMessagesAsReadBody": {
+      "properties": {
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "lastReadMessageId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lastReadMessageId",
+        "expectedConversationVersion"
+      ],
+      "type": "object"
+    },
+    "MessagingServiceRemoveReactionBody": {
+      "properties": {
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedConversationVersion"
+      ],
+      "type": "object"
+    },
+    "MessagingServiceSendMessageBody": {
+      "properties": {
+        "content": {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "expectedConversationVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "fileIds": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "maxItems": 10,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "operationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "replyToMessageId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operationId",
+        "expectedConversationVersion"
       ],
       "type": "object"
     },
@@ -1570,6 +1808,30 @@
       },
       "type": "object"
     },
+    "v1AddParticipantResponse": {
+      "properties": {
+        "conversationVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "participant": {
+          "$ref": "#/definitions/v1ConversationParticipant"
+        }
+      },
+      "type": "object"
+    },
+    "v1AddReactionResponse": {
+      "properties": {
+        "conversationVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "reaction": {
+          "$ref": "#/definitions/v1MessageReaction"
+        }
+      },
+      "type": "object"
+    },
     "v1Application": {
       "properties": {
         "candidateId": {
@@ -1620,6 +1882,18 @@
       "properties": {
         "applicationId": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ArchiveConversationForMeResponse": {
+      "properties": {
+        "conversationVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "participant": {
+          "$ref": "#/definitions/v1ConversationParticipant"
         }
       },
       "type": "object"
@@ -2382,6 +2656,14 @@
       },
       "type": "object"
     },
+    "v1CloseConversationToReadOnlyResponse": {
+      "properties": {
+        "conversation": {
+          "$ref": "#/definitions/v1Conversation"
+        }
+      },
+      "type": "object"
+    },
     "v1CloseVacancyResponse": {
       "properties": {
         "closedAt": {
@@ -2771,6 +3053,235 @@
       ],
       "type": "object"
     },
+    "v1Conversation": {
+      "properties": {
+        "contextId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "lastMessageSequence": {
+          "format": "int64",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1ConversationStatus"
+        },
+        "type": {
+          "$ref": "#/definitions/v1ConversationType"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ConversationMembershipStatus": {
+      "default": "CONVERSATION_MEMBERSHIP_STATUS_UNSPECIFIED",
+      "enum": [
+        "CONVERSATION_MEMBERSHIP_STATUS_UNSPECIFIED",
+        "CONVERSATION_MEMBERSHIP_STATUS_ACTIVE",
+        "CONVERSATION_MEMBERSHIP_STATUS_REMOVED"
+      ],
+      "type": "string"
+    },
+    "v1ConversationMessage": {
+      "properties": {
+        "attachments": {
+          "items": {
+            "$ref": "#/definitions/v1MessageAttachment",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "content": {
+          "type": "string"
+        },
+        "conversationId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "deletedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "editedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "replyToMessageId": {
+          "type": "string"
+        },
+        "senderId": {
+          "type": "string"
+        },
+        "sequence": {
+          "format": "int64",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1ConversationMessageStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ConversationMessageStatus": {
+      "default": "CONVERSATION_MESSAGE_STATUS_UNSPECIFIED",
+      "enum": [
+        "CONVERSATION_MESSAGE_STATUS_UNSPECIFIED",
+        "CONVERSATION_MESSAGE_STATUS_SENT",
+        "CONVERSATION_MESSAGE_STATUS_EDITED",
+        "CONVERSATION_MESSAGE_STATUS_SOFT_DELETED"
+      ],
+      "type": "string"
+    },
+    "v1ConversationMessageView": {
+      "properties": {
+        "message": {
+          "$ref": "#/definitions/v1ConversationMessage"
+        },
+        "reactions": {
+          "items": {
+            "$ref": "#/definitions/v1ReactionSummary",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "threadReplyCount": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ConversationParticipant": {
+      "properties": {
+        "archivedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "conversationId": {
+          "type": "string"
+        },
+        "identityId": {
+          "type": "string"
+        },
+        "isMuted": {
+          "type": "boolean"
+        },
+        "joinedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "removedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/definitions/v1ConversationRole"
+        },
+        "status": {
+          "$ref": "#/definitions/v1ConversationMembershipStatus"
+        },
+        "visibleFromSequence": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ConversationReadReceipt": {
+      "properties": {
+        "conversationId": {
+          "type": "string"
+        },
+        "identityId": {
+          "type": "string"
+        },
+        "lastReadSequence": {
+          "format": "int64",
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ConversationRole": {
+      "default": "CONVERSATION_ROLE_UNSPECIFIED",
+      "enum": [
+        "CONVERSATION_ROLE_UNSPECIFIED",
+        "CONVERSATION_ROLE_OWNER",
+        "CONVERSATION_ROLE_MEMBER"
+      ],
+      "type": "string"
+    },
+    "v1ConversationStatus": {
+      "default": "CONVERSATION_STATUS_UNSPECIFIED",
+      "enum": [
+        "CONVERSATION_STATUS_UNSPECIFIED",
+        "CONVERSATION_STATUS_ACTIVE",
+        "CONVERSATION_STATUS_READ_ONLY",
+        "CONVERSATION_STATUS_ARCHIVED"
+      ],
+      "type": "string"
+    },
+    "v1ConversationSummary": {
+      "properties": {
+        "archivedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "conversation": {
+          "$ref": "#/definitions/v1Conversation"
+        },
+        "lastReadSequence": {
+          "format": "int64",
+          "type": "string"
+        },
+        "visibleFromSequence": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ConversationType": {
+      "default": "CONVERSATION_TYPE_UNSPECIFIED",
+      "enum": [
+        "CONVERSATION_TYPE_UNSPECIFIED",
+        "CONVERSATION_TYPE_DIRECT",
+        "CONVERSATION_TYPE_APPLICATION",
+        "CONVERSATION_TYPE_INTERVIEW"
+      ],
+      "type": "string"
+    },
     "v1CreateCompanyRequest": {
       "properties": {
         "createRequestId": {
@@ -2794,6 +3305,88 @@
         },
         "owner": {
           "$ref": "#/definitions/v1Member"
+        }
+      },
+      "type": "object"
+    },
+    "v1CreateContextConversationRequest": {
+      "properties": {
+        "contextId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "operationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "participantIdentityIds": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "type": {
+          "enum": [
+            "CONVERSATION_TYPE_APPLICATION",
+            "CONVERSATION_TYPE_INTERVIEW"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "operationId",
+        "type",
+        "contextId",
+        "participantIdentityIds"
+      ],
+      "type": "object"
+    },
+    "v1CreateContextConversationResponse": {
+      "properties": {
+        "conversation": {
+          "$ref": "#/definitions/v1Conversation"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/definitions/v1ConversationParticipant",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1CreateDirectConversationRequest": {
+      "properties": {
+        "operationId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "peerIdentityId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operationId",
+        "peerIdentityId"
+      ],
+      "type": "object"
+    },
+    "v1CreateDirectConversationResponse": {
+      "properties": {
+        "conversation": {
+          "$ref": "#/definitions/v1Conversation"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/definitions/v1ConversationParticipant",
+            "type": "object"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -2875,6 +3468,18 @@
     "v1DeclineOfferResponse": {
       "type": "object"
     },
+    "v1DeleteMessageResponse": {
+      "properties": {
+        "conversationVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "message": {
+          "$ref": "#/definitions/v1ConversationMessageView"
+        }
+      },
+      "type": "object"
+    },
     "v1DeleteResumeResponse": {
       "properties": {
         "preference": {
@@ -2927,6 +3532,18 @@
       "required": [
         "redirectUri"
       ],
+      "type": "object"
+    },
+    "v1EditMessageResponse": {
+      "properties": {
+        "conversationVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "message": {
+          "$ref": "#/definitions/v1ConversationMessageView"
+        }
+      },
       "type": "object"
     },
     "v1Education": {
@@ -3434,6 +4051,18 @@
       },
       "type": "object"
     },
+    "v1GetAttachmentDownloadURLResponse": {
+      "properties": {
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1GetAuthenticationContextResponse": {
       "properties": {
         "context": {
@@ -3475,6 +4104,29 @@
       },
       "type": "object"
     },
+    "v1GetConversationResponse": {
+      "properties": {
+        "conversation": {
+          "$ref": "#/definitions/v1Conversation"
+        },
+        "lastReadSequence": {
+          "format": "int64",
+          "type": "string"
+        },
+        "participants": {
+          "items": {
+            "$ref": "#/definitions/v1ConversationParticipant",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "visibleFromSequence": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1GetDownloadURLResponse": {
       "properties": {
         "expiresAt": {
@@ -3483,6 +4135,17 @@
         },
         "url": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetFileBindingResponse": {
+      "properties": {
+        "binding": {
+          "$ref": "#/definitions/v1FileResourceBinding"
+        },
+        "file": {
+          "$ref": "#/definitions/v1StoredFile"
         }
       },
       "type": "object"
@@ -3565,6 +4228,14 @@
         },
         "token": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetMessageResponse": {
+      "properties": {
+        "message": {
+          "$ref": "#/definitions/v1ConversationMessageView"
         }
       },
       "type": "object"
@@ -3784,6 +4455,17 @@
         },
         "resume": {
           "$ref": "#/definitions/v1Resume"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetSendOperationResponse": {
+      "properties": {
+        "message": {
+          "$ref": "#/definitions/v1ConversationMessageView"
+        },
+        "operation": {
+          "$ref": "#/definitions/v1MessageSendOperation"
         }
       },
       "type": "object"
@@ -4155,6 +4837,14 @@
       ],
       "type": "string"
     },
+    "v1InspectFileForBindingResponse": {
+      "properties": {
+        "file": {
+          "$ref": "#/definitions/v1StoredFile"
+        }
+      },
+      "type": "object"
+    },
     "v1Interview": {
       "properties": {
         "applicationId": {
@@ -4460,6 +5150,45 @@
       },
       "type": "object"
     },
+    "v1ListMessagesResponse": {
+      "properties": {
+        "messages": {
+          "items": {
+            "$ref": "#/definitions/v1ConversationMessageView",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextAfterSequence": {
+          "format": "int64",
+          "type": "string"
+        },
+        "nextBeforeSequence": {
+          "format": "int64",
+          "type": "string"
+        },
+        "visibleFromSequence": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListMyConversationsResponse": {
+      "properties": {
+        "conversations": {
+          "items": {
+            "$ref": "#/definitions/v1ConversationSummary",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1ListResumeVersionsResponse": {
       "properties": {
         "nextPageToken": {
@@ -4488,6 +5217,22 @@
             "type": "object"
           },
           "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListThreadMessagesResponse": {
+      "properties": {
+        "messages": {
+          "items": {
+            "$ref": "#/definitions/v1ConversationMessageView",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextAfterSequence": {
+          "format": "int64",
+          "type": "string"
         }
       },
       "type": "object"
@@ -4556,6 +5301,18 @@
       ],
       "type": "object"
     },
+    "v1MarkMessagesAsReadResponse": {
+      "properties": {
+        "conversationVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "receipt": {
+          "$ref": "#/definitions/v1ConversationReadReceipt"
+        }
+      },
+      "type": "object"
+    },
     "v1MeetingFormat": {
       "default": "MEETING_FORMAT_UNSPECIFIED",
       "enum": [
@@ -4616,6 +5373,99 @@
         "MEMBER_STATUS_ACTIVE",
         "MEMBER_STATUS_SUSPENDED",
         "MEMBER_STATUS_REMOVED"
+      ],
+      "type": "string"
+    },
+    "v1MessageAttachment": {
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fileId": {
+          "type": "string"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "sizeBytes": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1MessageReaction": {
+      "properties": {
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "emojiCode": {
+          "type": "string"
+        },
+        "identityId": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1MessageSendOperation": {
+      "properties": {
+        "attachmentCleanupPending": {
+          "type": "boolean"
+        },
+        "conversationId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "failureCode": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "messageId": {
+          "type": "string"
+        },
+        "messageSequence": {
+          "format": "int64",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1MessageSendStatus"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1MessageSendStatus": {
+      "default": "MESSAGE_SEND_STATUS_UNSPECIFIED",
+      "enum": [
+        "MESSAGE_SEND_STATUS_UNSPECIFIED",
+        "MESSAGE_SEND_STATUS_PREPARING",
+        "MESSAGE_SEND_STATUS_READY",
+        "MESSAGE_SEND_STATUS_SENT",
+        "MESSAGE_SEND_STATUS_FAILED"
       ],
       "type": "string"
     },
@@ -5037,6 +5887,21 @@
       ],
       "type": "object"
     },
+    "v1ReactionSummary": {
+      "properties": {
+        "count": {
+          "format": "int64",
+          "type": "string"
+        },
+        "emojiCode": {
+          "type": "string"
+        },
+        "reactedByMe": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "v1RegisterIdentityRequest": {
       "description": "Создаёт pending identity внутри существующей authorization transaction.",
       "properties": {
@@ -5203,6 +6068,30 @@
       },
       "type": "object"
     },
+    "v1RemoveParticipantResponse": {
+      "properties": {
+        "conversationVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "participant": {
+          "$ref": "#/definitions/v1ConversationParticipant"
+        }
+      },
+      "type": "object"
+    },
+    "v1RemoveReactionResponse": {
+      "properties": {
+        "conversationVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
     "v1RenameResumeResponse": {
       "properties": {
         "profileVersion": {
@@ -5223,6 +6112,17 @@
         },
         "upload": {
           "$ref": "#/definitions/v1FileUploadObservation"
+        }
+      },
+      "type": "object"
+    },
+    "v1ResolveBindingReleaseResponse": {
+      "properties": {
+        "binding": {
+          "$ref": "#/definitions/v1FileResourceBinding"
+        },
+        "file": {
+          "$ref": "#/definitions/v1StoredFile"
         }
       },
       "type": "object"
@@ -5491,6 +6391,21 @@
       },
       "type": "object"
     },
+    "v1SendMessageResponse": {
+      "properties": {
+        "conversationVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "message": {
+          "$ref": "#/definitions/v1ConversationMessageView"
+        },
+        "operation": {
+          "$ref": "#/definitions/v1MessageSendOperation"
+        }
+      },
+      "type": "object"
+    },
     "v1SendOfferResponse": {
       "type": "object"
     },
@@ -5671,6 +6586,18 @@
         "TAX_BASIS_NET"
       ],
       "type": "string"
+    },
+    "v1UnarchiveConversationForMeResponse": {
+      "properties": {
+        "conversationVersion": {
+          "format": "int64",
+          "type": "string"
+        },
+        "participant": {
+          "$ref": "#/definitions/v1ConversationParticipant"
+        }
+      },
+      "type": "object"
     },
     "v1UnblockCompanyResponse": {
       "properties": {
@@ -7539,6 +8466,826 @@
         ]
       }
     },
+    "/api/v1/communication/context-conversations": {
+      "post": {
+        "description": "Создаёт диалог отклика или интервью после проверки контекста и начального состава. Инициатор добавляется владельцем; operation_id защищает повтор создания.",
+        "operationId": "CommunicationCreateContextConversation",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateContextConversationRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateContextConversationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать контекстный диалог",
+        "tags": [
+          "Communication Conversations"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations": {
+      "get": {
+        "description": "Возвращает ограниченную страницу текущих ACTIVE-членств. Персонально скрытые диалоги включаются только при include_archived; page_token относится к этому запросу и пользователю.",
+        "operationId": "CommunicationListMyConversations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "includeArchived",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 0,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "maxLength": 2048,
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListMyConversationsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить мои диалоги",
+        "tags": [
+          "Communication Conversations"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}": {
+      "get": {
+        "description": "Возвращает разрешённые метаданные, ограниченный состав, границу видимости истории и watermark текущего участника.",
+        "operationId": "CommunicationGetConversation",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetConversationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить диалог",
+        "tags": [
+          "Communication Conversations"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/archive": {
+      "post": {
+        "description": "Меняет только персональный archived_at текущего участника. Состояние диалога и видимость для остальных не изменяются; новое сообщение не снимает персональный архив.",
+        "operationId": "CommunicationArchiveConversationForMe",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ConversationServiceArchiveConversationForMeBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ArchiveConversationForMeResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Скрыть диалог из моего списка",
+        "tags": [
+          "Communication Conversations"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/close": {
+      "post": {
+        "description": "Уполномоченный сценарий переводит ACTIVE в READ_ONLY с проверкой версии. Чтение и прочтение остаются доступны; отправка, правки и реакции блокируются.",
+        "operationId": "CommunicationCloseConversationToReadOnly",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ConversationServiceCloseConversationToReadOnlyBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CloseConversationToReadOnlyResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Закрыть диалог для изменений",
+        "tags": [
+          "Communication Conversations"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/messages": {
+      "get": {
+        "description": "Возвращает страницу в порядке sequence. before_sequence выбирает предшествующую историю, after_sequence — догрузку после разрыва; одновременно эти границы не задаются. История ограничивается моментом вступления.",
+        "operationId": "CommunicationListMessages",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "beforeSequence",
+            "required": false,
+            "type": "string",
+            "x-minimum": 0
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "afterSequence",
+            "required": false,
+            "type": "string",
+            "x-minimum": 0
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 0,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListMessagesResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить историю сообщений",
+        "tags": [
+          "Communication Messages"
+        ]
+      },
+      "post": {
+        "description": "Принимает текст и File ID с устойчивым operation_id. Вложения подготавливаются отдельной устойчивой операцией; сообщение и MessageSent фиксируются только после подтверждения всех привязок. Ответ подтверждает состояние бизнес-операции, а не WebSocket-доставку.",
+        "operationId": "CommunicationSendMessage",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MessagingServiceSendMessageBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SendMessageResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отправить сообщение",
+        "tags": [
+          "Communication Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/messages/{messageId}": {
+      "get": {
+        "description": "Возвращает разрешённое представление сообщения с реакциями после проверки текущего участия и границы истории. SOFT_DELETED содержит заглушку метаданных без исходного текста и вложений.",
+        "operationId": "CommunicationGetMessage",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetMessageResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить сообщение",
+        "tags": [
+          "Communication Messages"
+        ]
+      },
+      "patch": {
+        "description": "Автор заменяет текст в течение 24 часов с проверкой версии сообщения и общего guard диалога. Пустое содержимое допустимо при сохранённых вложениях; вложения и ссылка ответа не заменяются.",
+        "operationId": "CommunicationEditMessage",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MessagingServiceEditMessageBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1EditMessageResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить текст сообщения",
+        "tags": [
+          "Communication Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/messages/{messageId}/attachments/{attachmentId}/download-url": {
+      "get": {
+        "description": "Проверяет доступ к диалогу, границу истории и неудалённое сообщение, затем запрашивает краткоживущую ссылку File Service. URL не сохраняется в сообщении или событии; мгновенный отзыв ранее выданного URL не обещается.",
+        "operationId": "CommunicationGetAttachmentDownloadURL",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "attachmentId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetAttachmentDownloadURLResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить ссылку на вложение",
+        "tags": [
+          "Communication Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/messages/{messageId}/delete": {
+      "post": {
+        "description": "Автор мягко удаляет сообщение с проверкой версий. Исходный текст очищается; задания освобождения File-привязок фиксируются локально вместе с удалением. Повтор не создаёт повторное событие.",
+        "operationId": "CommunicationDeleteMessage",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MessagingServiceDeleteMessageBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteMessageResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Удалить своё сообщение",
+        "tags": [
+          "Communication Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/messages/{messageId}/reactions": {
+      "post": {
+        "description": "Добавляет собственную реакцию разрешённого кода с проверкой локального участия и общего guard. Повтор тройки сообщение/участник/код идемпотентен; удалённые сообщения не принимают реакции.",
+        "operationId": "CommunicationAddReaction",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MessagingServiceAddReactionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AddReactionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Добавить реакцию",
+        "tags": [
+          "Communication Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/messages/{messageId}/reactions/{emojiCode}/remove": {
+      "post": {
+        "description": "Удаляет только собственную реакцию указанного кода. Отсутствующая реакция даёт идемпотентный результат; проверка членства и состояния выполняется повторно.",
+        "operationId": "CommunicationRemoveReaction",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "path",
+            "name": "emojiCode",
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MessagingServiceRemoveReactionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RemoveReactionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Убрать реакцию",
+        "tags": [
+          "Communication Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/messages/{rootMessageId}/replies": {
+      "get": {
+        "description": "Возвращает прямые ответы выбранного сообщения в порядке sequence с ограниченной пагинацией. Корень и ответы принадлежат одному диалогу и проходят проверку видимости.",
+        "operationId": "CommunicationListThreadMessages",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "rootMessageId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "int64",
+            "in": "query",
+            "name": "afterSequence",
+            "required": false,
+            "type": "string",
+            "x-minimum": 0
+          },
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 0,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListThreadMessagesResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить ответы на сообщение",
+        "tags": [
+          "Communication Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/participants": {
+      "post": {
+        "description": "Владелец контекстного диалога добавляет участника после отдельной проверки права. История видна с момента вступления; DIRECT и повторное добавление REMOVED-участника запрещены.",
+        "operationId": "CommunicationAddParticipant",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ConversationServiceAddParticipantBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AddParticipantResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Добавить участника",
+        "tags": [
+          "Communication Conversations"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/participants/{participantIdentityId}/remove": {
+      "post": {
+        "description": "Меняет локальное членство с общим guard диалога, закрывая дальнейший доступ. Состав DIRECT и удаление последнего владельца запрещены.",
+        "operationId": "CommunicationRemoveParticipant",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "participantIdentityId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ConversationServiceRemoveParticipantBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RemoveParticipantResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Исключить участника",
+        "tags": [
+          "Communication Conversations"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/read": {
+      "post": {
+        "description": "Сдвигает только собственный watermark к большему существующему сообщению этого диалога в пределах доступной истории. Повтор или меньший sequence не перемещают его назад.",
+        "operationId": "CommunicationMarkMessagesAsRead",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/MessagingServiceMarkMessagesAsReadBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1MarkMessagesAsReadResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отметить сообщения прочитанными",
+        "tags": [
+          "Communication Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/send-operations/{operationId}": {
+      "get": {
+        "description": "Позволяет отправителю восстановить результат операции после потери HTTP-ответа. PREPARING и READY не являются видимым сообщением; FAILED может требовать фонового освобождения привязок.",
+        "operationId": "CommunicationGetSendOperation",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "operationId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetSendOperationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить результат отправки",
+        "tags": [
+          "Communication Messages"
+        ]
+      }
+    },
+    "/api/v1/communication/conversations/{conversationId}/unarchive": {
+      "post": {
+        "description": "Явно снимает персональное скрытие у действующего участника. Не восстанавливает REMOVED-членство или общий жизненный цикл диалога.",
+        "operationId": "CommunicationUnarchiveConversationForMe",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "conversationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ConversationServiceUnarchiveConversationForMeBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1UnarchiveConversationForMeResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Вернуть диалог в мой список",
+        "tags": [
+          "Communication Conversations"
+        ]
+      }
+    },
+    "/api/v1/communication/direct-conversations": {
+      "post": {
+        "description": "Возвращает единственный диалог канонической пары разных пользователей. Повтор не открывает READ_ONLY или ARCHIVED диалог и не меняет его состав.",
+        "operationId": "CommunicationCreateDirectConversation",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateDirectConversationRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateDirectConversationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Создать личный диалог",
+        "tags": [
+          "Communication Conversations"
+        ]
+      }
+    },
     "/api/v1/companies": {
       "post": {
         "description": "Создаёт ACTIVE-компанию и первое ACTIVE OWNER-членство атомарно; повтор create_request_id с теми же данными возвращает ранее созданную компанию.",
@@ -8754,6 +10501,89 @@
         ]
       }
     },
+    "/api/v1/files/{fileId}/binding-inspection": {
+      "get": {
+        "description": "Возвращает метаданные и версию файла после проверки доверенного сервиса, назначения и области ресурса.",
+        "operationId": "FileInspectFileForBinding",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "maxLength": 100,
+            "minLength": 1,
+            "name": "resourceType",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "query",
+            "name": "resourceId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1InspectFileForBindingResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Проверить файл перед привязкой",
+        "tags": [
+          "File Bindings"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/binding-release-resolution": {
+      "post": {
+        "description": "Разрешает потерянный ответ привязки и сохраняет идемпотентную отмену, запрещающую позднюю активацию того же ключа.",
+        "operationId": "FileResolveBindingRelease",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/FileBindingServiceResolveBindingReleaseBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ResolveBindingReleaseResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отменить привязку по устойчивому ключу",
+        "tags": [
+          "File Bindings"
+        ]
+      }
+    },
     "/api/v1/files/{fileId}/bindings": {
       "post": {
         "description": "Создаёт независимую ACTIVE-привязку READY-файла после проверки ресурса и делегирования. Сервис-владелец берётся из доверенного контекста. Повтор по operation_id не создаёт дубликат; RELEASED-привязка не активируется заново.",
@@ -8787,6 +10617,43 @@
           }
         },
         "summary": "Привязать готовый файл",
+        "tags": [
+          "File Bindings"
+        ]
+      }
+    },
+    "/api/v1/files/{fileId}/bindings/{bindingId}": {
+      "get": {
+        "description": "Возвращает файл и привязку только сервису, владеющему этой привязкой, с проверкой назначения и области ресурса.",
+        "operationId": "FileGetFileBinding",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "bindingId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetFileBindingResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить состояние привязки",
         "tags": [
           "File Bindings"
         ]

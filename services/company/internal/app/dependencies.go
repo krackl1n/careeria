@@ -14,6 +14,7 @@ import (
 	"github.com/krackl1n/careeria/logger"
 	"github.com/krackl1n/careeria/postgres"
 	"github.com/krackl1n/careeria/services/company/internal/config"
+	identityadapter "github.com/krackl1n/careeria/services/company/internal/integrations/identity"
 	"github.com/krackl1n/careeria/tracing"
 )
 
@@ -24,6 +25,7 @@ type Dependencies struct {
 	Postgres                *postgres.Client
 	Authorization           *openfga.Client
 	AuthorizationConnection *grpc.ClientConn
+	IdentityConnection      *grpc.ClientConn
 }
 
 func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependencies, err error) {
@@ -50,6 +52,11 @@ func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependenci
 		return nil, fmt.Errorf("connect company postgres: %w", err)
 	}
 	d.Closer.Add(d.Postgres)
+	d.IdentityConnection, err = identityadapter.NewConnection(cfg.IdentityClient, cfg.IntegrationTimeout, cfg.IdentityToken)
+	if err != nil {
+		return nil, fmt.Errorf("initialize company identity integration: %w", err)
+	}
+	d.Closer.Add(d.IdentityConnection)
 	d.AuthorizationConnection, err = grpcclient.New(cfg.AuthorizationClient)
 	if err != nil {
 		return nil, fmt.Errorf("create OpenFGA connection: %w", err)

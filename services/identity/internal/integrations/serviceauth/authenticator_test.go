@@ -32,3 +32,25 @@ func TestRecipientAuthenticator(t *testing.T) {
 		})
 	}
 }
+
+func TestInternalAuthenticator(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		method  string
+		token   string
+		allowed bool
+	}{
+		{"directory credential", "/careeria.identity.admin.v1.IdentityDirectoryService/RequireActiveIdentities", "directory-secret", true},
+		{"recipient token cannot enumerate identities", "/careeria.identity.admin.v1.IdentityDirectoryService/RequireActiveIdentities", "recipient-secret", false},
+		{"directory token cannot read email", "/careeria.identity.admin.v1.IdentityRecipientService/GetRecipientEmail", "directory-secret", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			auth := InternalAuthenticator{DirectoryToken: "directory-secret", RecipientToken: "recipient-secret"}
+			ctx := metadata.NewIncomingContext(t.Context(), metadata.Pairs("authorization", "Bearer "+tc.token))
+			_, err := auth.Authenticate(ctx, tc.method)
+			if (err == nil) != tc.allowed {
+				t.Fatalf("authentication: %v", err)
+			}
+		})
+	}
+}

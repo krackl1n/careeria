@@ -100,3 +100,35 @@ authentication:
 grpc_client_metrics:
   namespace: careeria
   subsystem: api_gateway
+
+business:
+  enabled: true
+  request_timeout: 3s
+  candidate:
+    insecure: true
+    tracing:
+      enabled: true
+  company:
+    insecure: true
+    tracing:
+      enabled: true
+  vacancy:
+    insecure: true
+    tracing:
+      enabled: true
+  hiring:
+    insecure: true
+    tracing:
+      enabled: true
+  notification:
+    insecure: true
+    tracing:
+      enabled: true
+  file:
+    insecure: true
+    tracing:
+      enabled: true
+  communication:
+    insecure: true
+    tracing:
+      enabled: true

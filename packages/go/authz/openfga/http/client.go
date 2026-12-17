@@ -89,10 +89,11 @@ func (c *Client) Check(ctx context.Context, access authz.Access) (authz.Decision
 	conditionContext := withTenant(access.Tenant.ID, access.ConditionContext)
 	response, err := c.openfga.Check(ctx).
 		Body(fgaclient.ClientCheckRequest{
-			User:     authz.User(access.Actor.Type, access.Actor.ID).String(),
-			Relation: access.Permission,
-			Object:   access.Resource.String(),
-			Context:  &conditionContext,
+			User:             authz.User(access.Actor.Type, access.Actor.ID).String(),
+			Relation:         access.Permission,
+			Object:           access.Resource.String(),
+			Context:          &conditionContext,
+			ContextualTuples: tuples(access.ContextualTuples),
 		}).
 		Options(fgaclient.ClientCheckOptions{Consistency: consistency(access.Consistency)}).
 		Execute()

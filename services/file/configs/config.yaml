@@ -31,6 +31,10 @@ cleanup:
   operation_timeout: 30s
   reconcile_after: 1m
 purposes:
+  message_attachment:
+    max_size_bytes: 52428800
+    allowed_mime_types: [application/pdf, image/jpeg, image/png, text/plain, application/vnd.openxmlformats-officedocument.wordprocessingml.document]
+    security_checks: [ANTIVIRUS]
   candidate_resume:
     max_size_bytes: 10485760
     allowed_mime_types: [application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document]
@@ -73,11 +77,11 @@ storage:
   public_secure: false
   create_bucket: true
   timeout: 10s
-  max_inspect_bytes: 33554432
+  max_inspect_bytes: 52428800
   settle_delay: 1s
 antivirus:
   timeout: 20s
-  max_stream_bytes: 33554432
+  max_stream_bytes: 52428800
   chunk_bytes: 65536
   max_reply_bytes: 4096
 worker:
@@ -93,4 +97,8 @@ access_policy:
     candidate:
       purposes: [candidate_resume]
       resource_types: [resume_version]
+      actions: [begin_upload, read_upload, write_upload, complete_upload, cancel_upload, read_file, bind_file, release_binding, download_file]
+    communication:
+      purposes: [message_attachment]
+      resource_types: [message]
       actions: [begin_upload, read_upload, write_upload, complete_upload, cancel_upload, read_file, bind_file, release_binding, download_file]

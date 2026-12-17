@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	openfgaclient "github.com/krackl1n/careeria/authz/openfga/grpc"
@@ -18,6 +19,9 @@ import (
 type Config struct {
 	MigrationTimeout    time.Duration
 	RequestTimeout      time.Duration
+	IntegrationTimeout  time.Duration
+	IdentityClient      grpcclient.Config
+	IdentityToken       string
 	Logger              logger.Config
 	Metrics             metrics.Config
 	Tracing             tracing.Config
@@ -36,6 +40,15 @@ func (c Config) Validate() error {
 
 	if c.RequestTimeout <= 0 {
 		return fmt.Errorf("request timeout must be positive")
+	}
+	if c.IntegrationTimeout <= 0 {
+		return fmt.Errorf("identity integration timeout must be positive")
+	}
+	if c.IdentityToken == "" || strings.ContainsAny(c.IdentityToken, " \t\r\n") {
+		return fmt.Errorf("identity directory service credential is required and must not contain whitespace")
+	}
+	if err := c.IdentityClient.Validate(); err != nil {
+		return fmt.Errorf("validate identity gRPC client config: %w", err)
 	}
 
 	if err := c.Logger.Validate(); err != nil {

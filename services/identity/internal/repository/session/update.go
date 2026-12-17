@@ -29,8 +29,8 @@ func (r *PostgresRepository) Update(ctx context.Context, entity *sessiondomain.S
 			last_seen_at = $7,
 			idle_expires_at = $8,
 			absolute_expires_at = $9,
-			revoked_at = $10,
-			revoke_reason = $11
+			revoked_at = COALESCE(revoked_at, $10),
+			revoke_reason = COALESCE(revoke_reason, $11)
 		WHERE id = $1`,
 		model.ID,
 		model.AuthenticationLevel,

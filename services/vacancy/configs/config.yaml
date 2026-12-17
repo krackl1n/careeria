@@ -51,3 +51,9 @@ authorization_client:
     permit_without_stream: false
   tracing:
     enabled: false
+
+integration_timeout: 2s
+
+company_client:
+  insecure: true
+  user_agent: careeria-vacancy

@@ -2,6 +2,9 @@ package app
 
 import (
 	"fmt"
+	candidatepb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	vacancypb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
+	"github.com/krackl1n/careeria/services/hiring/internal/integrations/eligibility"
 
 	"github.com/krackl1n/careeria/services/hiring/internal/domain/policy"
 	"github.com/krackl1n/careeria/services/hiring/internal/integrations/events"
@@ -25,6 +28,7 @@ func (a *App) ApplicationService() (*applicationcase.Service, error) {
 		events.NewFactory(a.idGenerator),
 		a.clock,
 		a.idGenerator,
+		eligibility.New(candidatepb.NewCandidateQueryServiceClient(a.dependencies.CandidateConnection), vacancypb.NewVacancyQueryServiceClient(a.dependencies.VacancyConnection)),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("initialize application service: %w", err)
@@ -38,7 +42,11 @@ func (a *App) InterviewService() (*interviewcase.Service, error) {
 		return a.interviewService, nil
 	}
 	if a.meetingRooms == nil {
-		a.meetingRooms = meeting.Client{Registry: meeting.NewRoomStrategy(meeting.NewOnsiteStrategy(""), meeting.NewLiveKitStrategy(nil))}
+		livekit, err := meeting.NewLiveKitClient(a.dependencies.Config.LiveKit)
+		if err != nil {
+			return nil, err
+		}
+		a.meetingRooms = meeting.Client{Registry: meeting.NewRoomStrategy(meeting.NewOnsiteStrategy(""), meeting.NewLiveKitStrategy(livekit))}
 	}
 	service, err := interviewcase.NewService(
 		a.Interviews(),

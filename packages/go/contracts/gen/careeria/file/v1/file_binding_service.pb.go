@@ -17,6 +17,7 @@ import (
 
 const (
 	_ = protoimpl.EnforceVersion(20 - protoimpl.MinVersion)
+
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
@@ -37,11 +38,13 @@ func (x *BindFileRequest) Reset() {
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
+
 func (x *BindFileRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
-func (*BindFileRequest) ProtoMessage() {
-}
+
+func (*BindFileRequest) ProtoMessage() {}
+
 func (x *BindFileRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[0]
 	if x != nil {
@@ -53,33 +56,39 @@ func (x *BindFileRequest) ProtoReflect() protoreflect.Message {
 	}
 	return mi.MessageOf(x)
 }
+
 func (*BindFileRequest) Descriptor() ([]byte, []int) {
 	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{0}
 }
+
 func (x *BindFileRequest) GetFileId() string {
 	if x != nil {
 		return x.FileId
 	}
 	return ""
 }
+
 func (x *BindFileRequest) GetOperationId() string {
 	if x != nil {
 		return x.OperationId
 	}
 	return ""
 }
+
 func (x *BindFileRequest) GetExpectedFileVersion() int64 {
 	if x != nil {
 		return x.ExpectedFileVersion
 	}
 	return 0
 }
+
 func (x *BindFileRequest) GetResourceType() string {
 	if x != nil {
 		return x.ResourceType
 	}
 	return ""
 }
+
 func (x *BindFileRequest) GetResourceId() string {
 	if x != nil {
 		return x.ResourceId
@@ -101,11 +110,13 @@ func (x *BindFileResponse) Reset() {
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
+
 func (x *BindFileResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
-func (*BindFileResponse) ProtoMessage() {
-}
+
+func (*BindFileResponse) ProtoMessage() {}
+
 func (x *BindFileResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[1]
 	if x != nil {
@@ -117,15 +128,18 @@ func (x *BindFileResponse) ProtoReflect() protoreflect.Message {
 	}
 	return mi.MessageOf(x)
 }
+
 func (*BindFileResponse) Descriptor() ([]byte, []int) {
 	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{1}
 }
+
 func (x *BindFileResponse) GetBinding() *FileResourceBinding {
 	if x != nil {
 		return x.Binding
 	}
 	return nil
 }
+
 func (x *BindFileResponse) GetFileVersion() int64 {
 	if x != nil {
 		return x.FileVersion
@@ -150,11 +164,13 @@ func (x *ReleaseBindingRequest) Reset() {
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
+
 func (x *ReleaseBindingRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
-func (*ReleaseBindingRequest) ProtoMessage() {
-}
+
+func (*ReleaseBindingRequest) ProtoMessage() {}
+
 func (x *ReleaseBindingRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[2]
 	if x != nil {
@@ -166,33 +182,39 @@ func (x *ReleaseBindingRequest) ProtoReflect() protoreflect.Message {
 	}
 	return mi.MessageOf(x)
 }
+
 func (*ReleaseBindingRequest) Descriptor() ([]byte, []int) {
 	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{2}
 }
+
 func (x *ReleaseBindingRequest) GetFileId() string {
 	if x != nil {
 		return x.FileId
 	}
 	return ""
 }
+
 func (x *ReleaseBindingRequest) GetBindingId() string {
 	if x != nil {
 		return x.BindingId
 	}
 	return ""
 }
+
 func (x *ReleaseBindingRequest) GetOperationId() string {
 	if x != nil {
 		return x.OperationId
 	}
 	return ""
 }
+
 func (x *ReleaseBindingRequest) GetExpectedFileVersion() int64 {
 	if x != nil {
 		return x.ExpectedFileVersion
 	}
 	return 0
 }
+
 func (x *ReleaseBindingRequest) GetExpectedBindingVersion() int64 {
 	if x != nil {
 		return x.ExpectedBindingVersion
@@ -214,11 +236,13 @@ func (x *ReleaseBindingResponse) Reset() {
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
+
 func (x *ReleaseBindingResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
-func (*ReleaseBindingResponse) ProtoMessage() {
-}
+
+func (*ReleaseBindingResponse) ProtoMessage() {}
+
 func (x *ReleaseBindingResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[3]
 	if x != nil {
@@ -230,15 +254,18 @@ func (x *ReleaseBindingResponse) ProtoReflect() protoreflect.Message {
 	}
 	return mi.MessageOf(x)
 }
+
 func (*ReleaseBindingResponse) Descriptor() ([]byte, []int) {
 	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{3}
 }
+
 func (x *ReleaseBindingResponse) GetBinding() *FileResourceBinding {
 	if x != nil {
 		return x.Binding
 	}
 	return nil
 }
+
 func (x *ReleaseBindingResponse) GetFileVersion() int64 {
 	if x != nil {
 		return x.FileVersion
@@ -260,11 +287,13 @@ func (x *GetDownloadURLRequest) Reset() {
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
+
 func (x *GetDownloadURLRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
-func (*GetDownloadURLRequest) ProtoMessage() {
-}
+
+func (*GetDownloadURLRequest) ProtoMessage() {}
+
 func (x *GetDownloadURLRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[4]
 	if x != nil {
@@ -276,15 +305,18 @@ func (x *GetDownloadURLRequest) ProtoReflect() protoreflect.Message {
 	}
 	return mi.MessageOf(x)
 }
+
 func (*GetDownloadURLRequest) Descriptor() ([]byte, []int) {
 	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{4}
 }
+
 func (x *GetDownloadURLRequest) GetFileId() string {
 	if x != nil {
 		return x.FileId
 	}
 	return ""
 }
+
 func (x *GetDownloadURLRequest) GetBindingId() string {
 	if x != nil {
 		return x.BindingId
@@ -306,11 +338,13 @@ func (x *GetDownloadURLResponse) Reset() {
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
+
 func (x *GetDownloadURLResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
-func (*GetDownloadURLResponse) ProtoMessage() {
-}
+
+func (*GetDownloadURLResponse) ProtoMessage() {}
+
 func (x *GetDownloadURLResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[5]
 	if x != nil {
@@ -322,15 +356,18 @@ func (x *GetDownloadURLResponse) ProtoReflect() protoreflect.Message {
 	}
 	return mi.MessageOf(x)
 }
+
 func (*GetDownloadURLResponse) Descriptor() ([]byte, []int) {
 	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{5}
 }
+
 func (x *GetDownloadURLResponse) GetUrl() string {
 	if x != nil {
 		return x.Url
 	}
 	return ""
 }
+
 func (x *GetDownloadURLResponse) GetExpiresAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ExpiresAt
@@ -338,9 +375,409 @@ func (x *GetDownloadURLResponse) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
+type InspectFileForBindingRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FileId        string                 `protobuf:"bytes,1,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
+	ResourceType  string                 `protobuf:"bytes,2,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	ResourceId    string                 `protobuf:"bytes,3,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InspectFileForBindingRequest) Reset() {
+	*x = InspectFileForBindingRequest{}
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InspectFileForBindingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InspectFileForBindingRequest) ProtoMessage() {}
+
+func (x *InspectFileForBindingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*InspectFileForBindingRequest) Descriptor() ([]byte, []int) {
+	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *InspectFileForBindingRequest) GetFileId() string {
+	if x != nil {
+		return x.FileId
+	}
+	return ""
+}
+
+func (x *InspectFileForBindingRequest) GetResourceType() string {
+	if x != nil {
+		return x.ResourceType
+	}
+	return ""
+}
+
+func (x *InspectFileForBindingRequest) GetResourceId() string {
+	if x != nil {
+		return x.ResourceId
+	}
+	return ""
+}
+
+type InspectFileForBindingResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	File          *StoredFile            `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InspectFileForBindingResponse) Reset() {
+	*x = InspectFileForBindingResponse{}
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InspectFileForBindingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InspectFileForBindingResponse) ProtoMessage() {}
+
+func (x *InspectFileForBindingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*InspectFileForBindingResponse) Descriptor() ([]byte, []int) {
+	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *InspectFileForBindingResponse) GetFile() *StoredFile {
+	if x != nil {
+		return x.File
+	}
+	return nil
+}
+
+type GetFileBindingRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FileId        string                 `protobuf:"bytes,1,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
+	BindingId     string                 `protobuf:"bytes,2,opt,name=binding_id,json=bindingId,proto3" json:"binding_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFileBindingRequest) Reset() {
+	*x = GetFileBindingRequest{}
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFileBindingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFileBindingRequest) ProtoMessage() {}
+
+func (x *GetFileBindingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*GetFileBindingRequest) Descriptor() ([]byte, []int) {
+	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetFileBindingRequest) GetFileId() string {
+	if x != nil {
+		return x.FileId
+	}
+	return ""
+}
+
+func (x *GetFileBindingRequest) GetBindingId() string {
+	if x != nil {
+		return x.BindingId
+	}
+	return ""
+}
+
+type GetFileBindingResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	File          *StoredFile            `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	Binding       *FileResourceBinding   `protobuf:"bytes,2,opt,name=binding,proto3" json:"binding,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFileBindingResponse) Reset() {
+	*x = GetFileBindingResponse{}
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFileBindingResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFileBindingResponse) ProtoMessage() {}
+
+func (x *GetFileBindingResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*GetFileBindingResponse) Descriptor() ([]byte, []int) {
+	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetFileBindingResponse) GetFile() *StoredFile {
+	if x != nil {
+		return x.File
+	}
+	return nil
+}
+
+func (x *GetFileBindingResponse) GetBinding() *FileResourceBinding {
+	if x != nil {
+		return x.Binding
+	}
+	return nil
+}
+
+type ResolveBindingReleaseRequest struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	FileId             string                 `protobuf:"bytes,1,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
+	BindOperationId    string                 `protobuf:"bytes,2,opt,name=bind_operation_id,json=bindOperationId,proto3" json:"bind_operation_id,omitempty"`
+	ReleaseOperationId string                 `protobuf:"bytes,3,opt,name=release_operation_id,json=releaseOperationId,proto3" json:"release_operation_id,omitempty"`
+	ResourceType       string                 `protobuf:"bytes,4,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	ResourceId         string                 `protobuf:"bytes,5,opt,name=resource_id,json=resourceId,proto3" json:"resource_id,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ResolveBindingReleaseRequest) Reset() {
+	*x = ResolveBindingReleaseRequest{}
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveBindingReleaseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveBindingReleaseRequest) ProtoMessage() {}
+
+func (x *ResolveBindingReleaseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*ResolveBindingReleaseRequest) Descriptor() ([]byte, []int) {
+	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ResolveBindingReleaseRequest) GetFileId() string {
+	if x != nil {
+		return x.FileId
+	}
+	return ""
+}
+
+func (x *ResolveBindingReleaseRequest) GetBindOperationId() string {
+	if x != nil {
+		return x.BindOperationId
+	}
+	return ""
+}
+
+func (x *ResolveBindingReleaseRequest) GetReleaseOperationId() string {
+	if x != nil {
+		return x.ReleaseOperationId
+	}
+	return ""
+}
+
+func (x *ResolveBindingReleaseRequest) GetResourceType() string {
+	if x != nil {
+		return x.ResourceType
+	}
+	return ""
+}
+
+func (x *ResolveBindingReleaseRequest) GetResourceId() string {
+	if x != nil {
+		return x.ResourceId
+	}
+	return ""
+}
+
+type ResolveBindingReleaseResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	File          *StoredFile            `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	Binding       *FileResourceBinding   `protobuf:"bytes,2,opt,name=binding,proto3" json:"binding,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveBindingReleaseResponse) Reset() {
+	*x = ResolveBindingReleaseResponse{}
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveBindingReleaseResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveBindingReleaseResponse) ProtoMessage() {}
+
+func (x *ResolveBindingReleaseResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_file_v1_file_binding_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (*ResolveBindingReleaseResponse) Descriptor() ([]byte, []int) {
+	return file_careeria_file_v1_file_binding_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ResolveBindingReleaseResponse) GetFile() *StoredFile {
+	if x != nil {
+		return x.File
+	}
+	return nil
+}
+
+func (x *ResolveBindingReleaseResponse) GetBinding() *FileResourceBinding {
+	if x != nil {
+		return x.Binding
+	}
+	return nil
+}
+
 var File_careeria_file_v1_file_binding_service_proto protoreflect.FileDescriptor
 
-const file_careeria_file_v1_file_binding_service_proto_rawDesc = "" + "\n" + "+careeria/file/v1/file_binding_service.proto\x12\x10careeria.file.v1\x1a%authentication/policy/v1/policy.proto\x1a\x1bcareeria/file/v1/file.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x89\x02\n" + "\x0fBindFileRequest\x12$\n" + "\afile_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x06fileId\x12.\n" + "\foperation_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\voperationId\x12>\n" + "\x15expected_file_version\x18\x03 \x01(\x03B\n" + "\xe0A\x02\xfaB\x04\"\x02 \x00R\x13expectedFileVersion\x122\n" + "\rresource_type\x18\x04 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\x80\x01R\fresourceType\x12,\n" + "\vresource_id\x18\x05 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\n" + "resourceId\"v\n" + "\x10BindFileResponse\x12?\n" + "\abinding\x18\x01 \x01(\v2%.careeria.file.v1.FileResourceBindingR\abinding\x12!\n" + "\ffile_version\x18\x02 \x01(\x03R\vfileVersion\"\x9f\x02\n" + "\x15ReleaseBindingRequest\x12$\n" + "\afile_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x06fileId\x12*\n" + "\n" + "binding_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tbindingId\x12.\n" + "\foperation_id\x18\x03 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\voperationId\x12>\n" + "\x15expected_file_version\x18\x04 \x01(\x03B\n" + "\xe0A\x02\xfaB\x04\"\x02 \x00R\x13expectedFileVersion\x12D\n" + "\x18expected_binding_version\x18\x05 \x01(\x03B\n" + "\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedBindingVersion\"|\n" + "\x16ReleaseBindingResponse\x12?\n" + "\abinding\x18\x01 \x01(\v2%.careeria.file.v1.FileResourceBindingR\abinding\x12!\n" + "\ffile_version\x18\x02 \x01(\x03R\vfileVersion\"i\n" + "\x15GetDownloadURLRequest\x12$\n" + "\afile_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x06fileId\x12*\n" + "\n" + "binding_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tbindingId\"e\n" + "\x16GetDownloadURLResponse\x12\x10\n" + "\x03url\x18\x01 \x01(\tR\x03url\x129\n" + "\n" + "expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt2\xdc\x0e\n" + "\x12FileBindingService\x12\xd3\x04\n" + "\bBindFile\x12!.careeria.file.v1.BindFileRequest\x1a\".careeria.file.v1.BindFileResponse\"\xff\x03\x92A\xcc\x03\n" + "\rFile Bindings\x12*Привязать готовый файл\x1a\x80\x03Создаёт независимую ACTIVE-привязку READY-файла после проверки ресурса и делегирования. Сервис-владелец берётся из доверенного контекста. Повтор по operation_id не создаёт дубликат; RELEASED-привязка не активируется заново.*\fFileBindFile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02%:\x01*\" /api/v1/files/{file_id}/bindings\x12\xda\x04\n" + "\x0eReleaseBinding\x12'.careeria.file.v1.ReleaseBindingRequest\x1a(.careeria.file.v1.ReleaseBindingResponse\"\xf4\x03\x92A\xac\x03\n" + "\rFile Bindings\x120Освободить привязку файла\x1a\xd4\x02Освобождает только разрешённую привязку с проверкой её версии и общего guard файла. Другие привязки сохраняются. Повтор того же operation_id возвращает результат; очистка выполняется отдельно.*\x12FileReleaseBinding\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02::\x01*\"5/api/v1/files/{file_id}/bindings/{binding_id}/release\x12\x92\x05\n" + "\x0eGetDownloadURL\x12'.careeria.file.v1.GetDownloadURLRequest\x1a(.careeria.file.v1.GetDownloadURLResponse\"\xac\x04\x92A\xe2\x03\n" + "\rFile Bindings\x129Получить ссылку для скачивания\x1a\x81\x03Проверяет право на ресурс, ACTIVE-привязку и READY файла. Подписывает чтение точной проверенной версии; TTL определяется серверной политикой. Ранее выданный URL может работать до истечения после освобождения привязки.*\x12FileGetDownloadURL\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02<\x12:/api/v1/files/{file_id}/bindings/{binding_id}/download-urlBDZBgithub.com/krackl1n/careeria/contracts/gen/careeria/file/v1;filev1b\x06proto3"
+const file_careeria_file_v1_file_binding_service_proto_rawDesc = "" +
+	"\n" +
+	"+careeria/file/v1/file_binding_service.proto\x12\x10careeria.file.v1\x1a%authentication/policy/v1/policy.proto\x1a\x1bcareeria/file/v1/file.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x89\x02\n" +
+	"\x0fBindFileRequest\x12$\n" +
+	"\afile_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x06fileId\x12.\n" +
+	"\foperation_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\voperationId\x12>\n" +
+	"\x15expected_file_version\x18\x03 \x01(\x03B\n" +
+	"\xe0A\x02\xfaB\x04\"\x02 \x00R\x13expectedFileVersion\x122\n" +
+	"\rresource_type\x18\x04 \x01(\tB\r\xe0A\x02\xfaB\ar\x05\x10\x01\x18\x80\x01R\fresourceType\x12,\n" +
+	"\vresource_id\x18\x05 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\n" +
+	"resourceId\"v\n" +
+	"\x10BindFileResponse\x12?\n" +
+	"\abinding\x18\x01 \x01(\v2%.careeria.file.v1.FileResourceBindingR\abinding\x12!\n" +
+	"\ffile_version\x18\x02 \x01(\x03R\vfileVersion\"\x9f\x02\n" +
+	"\x15ReleaseBindingRequest\x12$\n" +
+	"\afile_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x06fileId\x12*\n" +
+	"\n" +
+	"binding_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tbindingId\x12.\n" +
+	"\foperation_id\x18\x03 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\voperationId\x12>\n" +
+	"\x15expected_file_version\x18\x04 \x01(\x03B\n" +
+	"\xe0A\x02\xfaB\x04\"\x02 \x00R\x13expectedFileVersion\x12D\n" +
+	"\x18expected_binding_version\x18\x05 \x01(\x03B\n" +
+	"\xe0A\x02\xfaB\x04\"\x02 \x00R\x16expectedBindingVersion\"|\n" +
+	"\x16ReleaseBindingResponse\x12?\n" +
+	"\abinding\x18\x01 \x01(\v2%.careeria.file.v1.FileResourceBindingR\abinding\x12!\n" +
+	"\ffile_version\x18\x02 \x01(\x03R\vfileVersion\"i\n" +
+	"\x15GetDownloadURLRequest\x12$\n" +
+	"\afile_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x06fileId\x12*\n" +
+	"\n" +
+	"binding_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tbindingId\"e\n" +
+	"\x16GetDownloadURLResponse\x12\x10\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url\x129\n" +
+	"\n" +
+	"expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xa5\x01\n" +
+	"\x1cInspectFileForBindingRequest\x12$\n" +
+	"\afile_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x06fileId\x121\n" +
+	"\rresource_type\x18\x02 \x01(\tB\f\xe0A\x02\xfaB\x06r\x04\x10\x01\x18dR\fresourceType\x12,\n" +
+	"\vresource_id\x18\x03 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\n" +
+	"resourceId\"Q\n" +
+	"\x1dInspectFileForBindingResponse\x120\n" +
+	"\x04file\x18\x01 \x01(\v2\x1c.careeria.file.v1.StoredFileR\x04file\"i\n" +
+	"\x15GetFileBindingRequest\x12$\n" +
+	"\afile_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x06fileId\x12*\n" +
+	"\n" +
+	"binding_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tbindingId\"\x8b\x01\n" +
+	"\x16GetFileBindingResponse\x120\n" +
+	"\x04file\x18\x01 \x01(\v2\x1c.careeria.file.v1.StoredFileR\x04file\x12?\n" +
+	"\abinding\x18\x02 \x01(\v2%.careeria.file.v1.FileResourceBindingR\abinding\"\x9d\x02\n" +
+	"\x1cResolveBindingReleaseRequest\x12$\n" +
+	"\afile_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x06fileId\x127\n" +
+	"\x11bind_operation_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x0fbindOperationId\x12=\n" +
+	"\x14release_operation_id\x18\x03 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\x12releaseOperationId\x121\n" +
+	"\rresource_type\x18\x04 \x01(\tB\f\xe0A\x02\xfaB\x06r\x04\x10\x01\x18dR\fresourceType\x12,\n" +
+	"\vresource_id\x18\x05 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\n" +
+	"resourceId\"\x92\x01\n" +
+	"\x1dResolveBindingReleaseResponse\x120\n" +
+	"\x04file\x18\x01 \x01(\v2\x1c.careeria.file.v1.StoredFileR\x04file\x12?\n" +
+	"\abinding\x18\x02 \x01(\v2%.careeria.file.v1.FileResourceBindingR\abinding2\x98\x1a\n" +
+	"\x12FileBindingService\x12\xdb\x03\n" +
+	"\x15InspectFileForBinding\x12..careeria.file.v1.InspectFileForBindingRequest\x1a/.careeria.file.v1.InspectFileForBindingResponse\"\xe0\x02\x92A\xa6\x02\n" +
+	"\rFile Bindings\x129Проверить файл перед привязкой\x1a\xbe\x01Возвращает метаданные и версию файла после проверки доверенного сервиса, назначения и области ресурса.*\x19FileInspectFileForBinding\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02,\x12*/api/v1/files/{file_id}/binding-inspection\x12\xcc\x03\n" +
+	"\x0eGetFileBinding\x12'.careeria.file.v1.GetFileBindingRequest\x1a(.careeria.file.v1.GetFileBindingResponse\"\xe6\x02\x92A\xa9\x02\n" +
+	"\rFile Bindings\x124Получить состояние привязки\x1a\xcd\x01Возвращает файл и привязку только сервису, владеющему этой привязкой, с проверкой назначения и области ресурса.*\x12FileGetFileBinding\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02/\x12-/api/v1/files/{file_id}/bindings/{binding_id}\x12\x8c\x04\n" +
+	"\x15ResolveBindingRelease\x12..careeria.file.v1.ResolveBindingReleaseRequest\x1a/.careeria.file.v1.ResolveBindingReleaseResponse\"\x91\x03\x92A\xcc\x02\n" +
+	"\rFile Bindings\x12HОтменить привязку по устойчивому ключу\x1a\xd5\x01Разрешает потерянный ответ привязки и сохраняет идемпотентную отмену, запрещающую позднюю активацию того же ключа.*\x19FileResolveBindingRelease\x88\xb5\x18\x01\x82\xd3\xe4\x93\x027:\x01*\"2/api/v1/files/{file_id}/binding-release-resolution\x12\xd3\x04\n" +
+	"\bBindFile\x12!.careeria.file.v1.BindFileRequest\x1a\".careeria.file.v1.BindFileResponse\"\xff\x03\x92A\xcc\x03\n" +
+	"\rFile Bindings\x12*Привязать готовый файл\x1a\x80\x03Создаёт независимую ACTIVE-привязку READY-файла после проверки ресурса и делегирования. Сервис-владелец берётся из доверенного контекста. Повтор по operation_id не создаёт дубликат; RELEASED-привязка не активируется заново.*\fFileBindFile\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02%:\x01*\" /api/v1/files/{file_id}/bindings\x12\xda\x04\n" +
+	"\x0eReleaseBinding\x12'.careeria.file.v1.ReleaseBindingRequest\x1a(.careeria.file.v1.ReleaseBindingResponse\"\xf4\x03\x92A\xac\x03\n" +
+	"\rFile Bindings\x120Освободить привязку файла\x1a\xd4\x02Освобождает только разрешённую привязку с проверкой её версии и общего guard файла. Другие привязки сохраняются. Повтор того же operation_id возвращает результат; очистка выполняется отдельно.*\x12FileReleaseBinding\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02::\x01*\"5/api/v1/files/{file_id}/bindings/{binding_id}/release\x12\x92\x05\n" +
+	"\x0eGetDownloadURL\x12'.careeria.file.v1.GetDownloadURLRequest\x1a(.careeria.file.v1.GetDownloadURLResponse\"\xac\x04\x92A\xe2\x03\n" +
+	"\rFile Bindings\x129Получить ссылку для скачивания\x1a\x81\x03Проверяет право на ресурс, ACTIVE-привязку и READY файла. Подписывает чтение точной проверенной версии; TTL определяется серверной политикой. Ранее выданный URL может работать до истечения после освобождения привязки.*\x12FileGetDownloadURL\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02<\x12:/api/v1/files/{file_id}/bindings/{binding_id}/download-urlBDZBgithub.com/krackl1n/careeria/contracts/gen/careeria/file/v1;filev1b\x06proto3"
 
 var (
 	file_careeria_file_v1_file_binding_service_proto_rawDescOnce sync.Once
@@ -354,20 +791,72 @@ func file_careeria_file_v1_file_binding_service_proto_rawDescGZIP() []byte {
 	return file_careeria_file_v1_file_binding_service_proto_rawDescData
 }
 
-var file_careeria_file_v1_file_binding_service_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
-var file_careeria_file_v1_file_binding_service_proto_goTypes = []any{(*BindFileRequest)(nil), (*BindFileResponse)(nil), (*ReleaseBindingRequest)(nil), (*ReleaseBindingResponse)(nil), (*GetDownloadURLRequest)(nil), (*GetDownloadURLResponse)(nil), (*FileResourceBinding)(nil), (*timestamppb.Timestamp)(nil)}
-var file_careeria_file_v1_file_binding_service_proto_depIdxs = []int32{6, 6, 7, 0, 2, 4, 1, 3, 5, 6, 3, 3, 3, 0}
-
-func init() {
-	file_careeria_file_v1_file_binding_service_proto_init()
+var file_careeria_file_v1_file_binding_service_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_careeria_file_v1_file_binding_service_proto_goTypes = []any{
+	(*BindFileRequest)(nil),
+	(*BindFileResponse)(nil),
+	(*ReleaseBindingRequest)(nil),
+	(*ReleaseBindingResponse)(nil),
+	(*GetDownloadURLRequest)(nil),
+	(*GetDownloadURLResponse)(nil),
+	(*InspectFileForBindingRequest)(nil),
+	(*InspectFileForBindingResponse)(nil),
+	(*GetFileBindingRequest)(nil),
+	(*GetFileBindingResponse)(nil),
+	(*ResolveBindingReleaseRequest)(nil),
+	(*ResolveBindingReleaseResponse)(nil),
+	(*FileResourceBinding)(nil),
+	(*timestamppb.Timestamp)(nil),
+	(*StoredFile)(nil),
 }
+var file_careeria_file_v1_file_binding_service_proto_depIdxs = []int32{
+	12,
+	12,
+	13,
+	14,
+	14,
+	12,
+	14,
+	12,
+	6,
+	8,
+	10,
+	0,
+	2,
+	4,
+	7,
+	9,
+	11,
+	1,
+	3,
+	5,
+	14,
+	8,
+	8,
+	8,
+	0,
+}
+
+func init() { file_careeria_file_v1_file_binding_service_proto_init() }
 func file_careeria_file_v1_file_binding_service_proto_init() {
 	if File_careeria_file_v1_file_binding_service_proto != nil {
 		return
 	}
 	file_careeria_file_v1_file_proto_init()
 	type x struct{}
-	out := protoimpl.TypeBuilder{File: protoimpl.DescBuilder{GoPackagePath: reflect.TypeOf(x{}).PkgPath(), RawDescriptor: unsafe.Slice(unsafe.StringData(file_careeria_file_v1_file_binding_service_proto_rawDesc), len(file_careeria_file_v1_file_binding_service_proto_rawDesc)), NumEnums: 0, NumMessages: 6, NumExtensions: 0, NumServices: 1}, GoTypes: file_careeria_file_v1_file_binding_service_proto_goTypes, DependencyIndexes: file_careeria_file_v1_file_binding_service_proto_depIdxs, MessageInfos: file_careeria_file_v1_file_binding_service_proto_msgTypes}.Build()
+	out := protoimpl.TypeBuilder{
+		File: protoimpl.DescBuilder{
+			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_careeria_file_v1_file_binding_service_proto_rawDesc), len(file_careeria_file_v1_file_binding_service_proto_rawDesc)),
+			NumEnums:      0,
+			NumMessages:   12,
+			NumExtensions: 0,
+			NumServices:   1,
+		},
+		GoTypes:           file_careeria_file_v1_file_binding_service_proto_goTypes,
+		DependencyIndexes: file_careeria_file_v1_file_binding_service_proto_depIdxs,
+		MessageInfos:      file_careeria_file_v1_file_binding_service_proto_msgTypes,
+	}.Build()
 	File_careeria_file_v1_file_binding_service_proto = out.File
 	file_careeria_file_v1_file_binding_service_proto_goTypes = nil
 	file_careeria_file_v1_file_binding_service_proto_depIdxs = nil

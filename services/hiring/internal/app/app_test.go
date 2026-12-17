@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"github.com/krackl1n/careeria/services/hiring/internal/integrations/meeting"
 	"testing"
 	"time"
 
@@ -53,6 +54,7 @@ func TestRuntimesInitialization(t *testing.T) {
 		WithApplicationAuthorizer(authorizer),
 		WithInterviewAuthorizer(authorizer),
 		WithOfferAuthorizer(authorizer),
+		WithMeetingRooms(meeting.Client{Registry: meeting.NewRoomStrategy(meeting.NewOnsiteStrategy(""))}),
 	)
 	require.NoError(t, err)
 

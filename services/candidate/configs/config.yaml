@@ -84,3 +84,9 @@ cleanup:
 cleanup_retry:
   initial_delay: 1s
   max_delay: 1024s
+
+file_timeout: 5s
+
+worker:
+  poll_interval: 2s
+  operation_timeout: 30s

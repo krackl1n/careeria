@@ -22,6 +22,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	pb "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
+	identitypb "github.com/krackl1n/careeria/contracts/gen/careeria/identity/admin/v1"
 	"github.com/krackl1n/careeria/services/company/internal/app"
 )
 
@@ -36,6 +37,19 @@ func (s *bootOpenFGA) GetStore(_ context.Context, req *openfgav1.GetStoreRequest
 
 func (s *bootOpenFGA) Check(_ context.Context, req *openfgav1.CheckRequest) (*openfgav1.CheckResponse, error) {
 	return &openfgav1.CheckResponse{Allowed: req.GetTupleKey().GetUser() == "user:"+s.actor.String()}, nil
+}
+
+type bootDirectory struct {
+	identitypb.UnimplementedIdentityDirectoryServiceServer
+}
+
+func (*bootDirectory) RequireActiveIdentities(ctx context.Context, _ *identitypb.RequireActiveIdentitiesRequest) (*identitypb.RequireActiveIdentitiesResponse, error) {
+	md, _ := metadata.FromIncomingContext(ctx)
+	credentials := md.Get("authorization")
+	if len(credentials) != 1 || credentials[0] != "Bearer boot-directory-credential" {
+		return nil, status.Error(codes.Unauthenticated, "service credential is required")
+	}
+	return &identitypb.RequireActiveIdentitiesResponse{}, nil
 }
 
 func bootEnvironment(t *testing.T, d *database) {
@@ -75,10 +89,13 @@ func bootEnvironment(t *testing.T, d *database) {
 	}
 	server := grpc.NewServer()
 	openfgav1.RegisterOpenFGAServiceServer(server, &bootOpenFGA{actor: d.actor})
+	identitypb.RegisterIdentityDirectoryServiceServer(server, &bootDirectory{})
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	t.Cleanup(func() { server.Stop(); _ = listener.Close(); <-done })
 	t.Setenv("COMPANY_AUTHORIZATION_CLIENT_TARGET", listener.Addr().String())
+	t.Setenv("COMPANY_IDENTITY_CLIENT_TARGET", listener.Addr().String())
+	t.Setenv("COMPANY_IDENTITY_TOKEN", "boot-directory-credential")
 }
 
 func freeBootAddress(t *testing.T) string {
@@ -134,7 +151,7 @@ func TestAppRun(t *testing.T) {
 			if created.Owner.IdentityId != d.actor.String() || created.Company.Version != 1 {
 				t.Fatal("DI returned incorrect creation result")
 			}
-			_, err = pb.NewMembershipServiceClient(conn).InviteMember(
+			invited, err := pb.NewMembershipServiceClient(conn).InviteMember(
 				ctx,
 				&pb.InviteMemberRequest{
 					CompanyId:              created.Company.Id,
@@ -145,9 +162,21 @@ func TestAppRun(t *testing.T) {
 					ExpiresAt:              timestamppb.New(time.Now().Add(time.Hour)),
 				},
 			)
-			if status.Code(err) != codes.Unavailable {
-				t.Fatalf("missing identity directory error=%v", err)
+			if err != nil {
+				t.Fatalf("invite through Identity directory: %v", err)
 			}
+			if invited.Invitation.Status != pb.InvitationStatus_INVITATION_STATUS_PENDING || invited.CompanyVersion != 2 {
+				t.Fatal("DI did not create an invitation")
+			}
+			recipientContext := metadata.NewOutgoingContext(ctx, metadata.Pairs("x-principal-sub", invited.Invitation.InviteeIdentityId))
+			accepted, err := pb.NewMembershipServiceClient(conn).AcceptInvitation(recipientContext, &pb.AcceptInvitationRequest{CompanyId: created.Company.Id, InvitationId: invited.Invitation.Id, ExpectedCompanyVersion: invited.CompanyVersion, ExpectedVersion: invited.Invitation.Version})
+			if err != nil {
+				t.Fatalf("accept invitation through DI: %v", err)
+			}
+			if accepted.Member.IdentityId != invited.Invitation.InviteeIdentityId || accepted.Member.Status != pb.MemberStatus_MEMBER_STATUS_ACTIVE {
+				t.Fatal("DI did not activate invited membership")
+			}
+
 			if metricsEnabled {
 				client := &http.Client{Timeout: time.Second}
 				response, err := client.Get("http://" + metricsAddress + "/metrics")

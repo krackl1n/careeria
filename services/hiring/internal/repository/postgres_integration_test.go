@@ -591,6 +591,7 @@ func TestApplyVacancyConcurrent(t *testing.T) {
 				events.NewFactory(testutil.IDs{}),
 				&testutil.Clock{Time: d.now},
 				testutil.IDs{},
+				testutil.Eligibility{},
 			)
 			if err != nil {
 				t.Fatal(err)

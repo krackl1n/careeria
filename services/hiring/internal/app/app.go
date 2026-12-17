@@ -5,31 +5,32 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/grpc"
+
+	sharedclock "github.com/krackl1n/careeria/clock"
 	hiringv1 "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
 	"github.com/krackl1n/careeria/grpc/authentication"
+	grpcinterceptor "github.com/krackl1n/careeria/grpc/interceptor"
 	"github.com/krackl1n/careeria/grpc/matcher"
+	grpcpreset "github.com/krackl1n/careeria/grpc/preset"
+	grpcserver "github.com/krackl1n/careeria/grpc/server"
+	sharedidgen "github.com/krackl1n/careeria/idgen"
+	sharedmetrics "github.com/krackl1n/careeria/metrics"
+	sharedruntime "github.com/krackl1n/careeria/runtime"
+	authadapter "github.com/krackl1n/careeria/services/hiring/internal/integrations/openfga"
+	applicationrepo "github.com/krackl1n/careeria/services/hiring/internal/repository/application"
+	interviewrepo "github.com/krackl1n/careeria/services/hiring/internal/repository/interview"
+	offerrepo "github.com/krackl1n/careeria/services/hiring/internal/repository/offer"
+	outboxrepo "github.com/krackl1n/careeria/services/hiring/internal/repository/outbox"
+	hiringgrpc "github.com/krackl1n/careeria/services/hiring/internal/transport/grpc"
 	applicationhandler "github.com/krackl1n/careeria/services/hiring/internal/transport/grpc/application"
 	interviewhandler "github.com/krackl1n/careeria/services/hiring/internal/transport/grpc/interview"
 	offerhandler "github.com/krackl1n/careeria/services/hiring/internal/transport/grpc/offer"
 	applicationcase "github.com/krackl1n/careeria/services/hiring/internal/usecase/application"
 	interviewcase "github.com/krackl1n/careeria/services/hiring/internal/usecase/interview"
 	offercase "github.com/krackl1n/careeria/services/hiring/internal/usecase/offer"
-
-	"github.com/jackc/pgx/v5"
-	sharedclock "github.com/krackl1n/careeria/clock"
-	grpcinterceptor "github.com/krackl1n/careeria/grpc/interceptor"
-	grpcpreset "github.com/krackl1n/careeria/grpc/preset"
-	grpcserver "github.com/krackl1n/careeria/grpc/server"
-	sharedidgen "github.com/krackl1n/careeria/idgen"
-	sharedmetrics "github.com/krackl1n/careeria/metrics"
-	sharedruntime "github.com/krackl1n/careeria/runtime"
-	applicationrepo "github.com/krackl1n/careeria/services/hiring/internal/repository/application"
-	interviewrepo "github.com/krackl1n/careeria/services/hiring/internal/repository/interview"
-	offerrepo "github.com/krackl1n/careeria/services/hiring/internal/repository/offer"
-	outboxrepo "github.com/krackl1n/careeria/services/hiring/internal/repository/outbox"
-	hiringgrpc "github.com/krackl1n/careeria/services/hiring/internal/transport/grpc"
 	"github.com/krackl1n/careeria/txmanager"
-	"google.golang.org/grpc"
 )
 
 type App struct {
@@ -75,6 +76,21 @@ func New(dependencies *Dependencies, options ...Option) (*App, error) {
 	}
 	for _, option := range options {
 		option(application)
+	}
+	if dependencies.Authorization != nil {
+		authorizer, err := authadapter.New(dependencies.Authorization, dependencies.Config.AuthorizationTenant)
+		if err != nil {
+			return nil, err
+		}
+		if application.applicationAuthorizer == nil {
+			application.applicationAuthorizer = authorizer
+		}
+		if application.interviewAuthorizer == nil {
+			application.interviewAuthorizer = authorizer
+		}
+		if application.offerAuthorizer == nil {
+			application.offerAuthorizer = authorizer
+		}
 	}
 	return application, nil
 }

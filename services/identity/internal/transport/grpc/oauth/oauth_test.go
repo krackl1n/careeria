@@ -192,3 +192,8 @@ func (s *serverTransportStream) SendHeader(md metadata.MD) error {
 func (*serverTransportStream) SetTrailer(metadata.MD) error {
 	return nil
 }
+
+func (s *serviceStub) RevokeToken(context.Context, oauthusecase.RevokeTokenInput) error { return nil }
+func (s *serviceStub) GetUserInfo(context.Context, oauthusecase.GetUserInfoInput) (oauthusecase.GetUserInfoOutput, error) {
+	return oauthusecase.GetUserInfoOutput{}, nil
+}

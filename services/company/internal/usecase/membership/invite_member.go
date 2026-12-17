@@ -43,7 +43,7 @@ func (s *Service) InviteMember(
 	_, _, receiptErr := s.receipts.GetInvitation(ctx, requestID)
 	if errors.Is(receiptErr, domain.ErrNotFound) {
 		if err := s.identities.RequireIdentity(ctx, inviteeID); err != nil {
-			return nil, 0, apperr.Persistence("verify invitation recipient identity", err)
+			return nil, 0, apperr.IdentityDirectory("verify invitation recipient identity", err)
 		}
 	} else if receiptErr != nil {
 		return nil, 0, apperr.Persistence("find invitation creation receipt", receiptErr)

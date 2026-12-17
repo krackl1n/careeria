@@ -11,6 +11,42 @@ import "validate/validate.proto";
 
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1;filev1";
 service FileBindingService {
+  rpc InspectFileForBinding(InspectFileForBindingRequest) returns (InspectFileForBindingResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/files/{file_id}/binding-inspection"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Bindings"
+      summary: "Проверить файл перед привязкой"
+      description: "Возвращает метаданные и версию файла после проверки доверенного сервиса, назначения и области ресурса."
+      operation_id: "FileInspectFileForBinding"
+    };
+  }
+
+  rpc GetFileBinding(GetFileBindingRequest) returns (GetFileBindingResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/files/{file_id}/bindings/{binding_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Bindings"
+      summary: "Получить состояние привязки"
+      description: "Возвращает файл и привязку только сервису, владеющему этой привязкой, с проверкой назначения и области ресурса."
+      operation_id: "FileGetFileBinding"
+    };
+  }
+
+  rpc ResolveBindingRelease(ResolveBindingReleaseRequest) returns (ResolveBindingReleaseResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/files/{file_id}/binding-release-resolution"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Bindings"
+      summary: "Отменить привязку по устойчивому ключу"
+      description: "Разрешает потерянный ответ привязки и сохраняет идемпотентную отмену, запрещающую позднюю активацию того же ключа."
+      operation_id: "FileResolveBindingRelease"
+    };
+  }
+
   rpc BindFile(BindFileRequest) returns (BindFileResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
     option (google.api.http) = {
@@ -116,4 +152,70 @@ message GetDownloadURLRequest {
 message GetDownloadURLResponse {
   string url = 1;
   google.protobuf.Timestamp expires_at = 2;
+}
+
+message InspectFileForBindingRequest {
+  string file_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string resource_type = 2 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string resource_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message InspectFileForBindingResponse {
+  StoredFile file = 1;
+}
+
+message GetFileBindingRequest {
+  string file_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string binding_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetFileBindingResponse {
+  StoredFile file = 1;
+  FileResourceBinding binding = 2;
+}
+
+message ResolveBindingReleaseRequest {
+  string file_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string bind_operation_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string release_operation_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string resource_type = 4 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 100
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string resource_id = 5 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message ResolveBindingReleaseResponse {
+  StoredFile file = 1;
+  FileResourceBinding binding = 2;
 }

@@ -20,6 +20,7 @@ require (
 	github.com/krackl1n/careeria/txmanager v0.0.0
 	github.com/openfga/api/proto v0.0.0-20260723150800-6981fff8d33b
 	github.com/prometheus/client_golang v1.23.2
+	github.com/stretchr/testify v1.12.1
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260819154853-08b0e4226688
 	google.golang.org/grpc v1.82.1
 	google.golang.org/protobuf v1.36.12

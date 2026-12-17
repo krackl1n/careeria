@@ -52,3 +52,9 @@ func (a *Authorization) CanSubmitFeedback(ctx context.Context, _, _ uuid.UUID) e
 func (a *Authorization) CanAccessInterview(ctx context.Context, _, _ uuid.UUID) error {
 	return a.check(ctx)
 }
+
+type Eligibility struct{}
+
+func (Eligibility) RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error {
+	return nil
+}
