@@ -2,6 +2,7 @@
 
 package policyv1
 
+// MethodAuthenticationPolicies maps canonical gRPC full method names to their authentication policy.
 var MethodAuthenticationPolicies = map[string]AuthenticationPolicy{
 	"/careeria.candidate.v1.CandidateProfileService/AddEducation":             AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
 	"/careeria.candidate.v1.CandidateProfileService/AddExperience":            AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
@@ -32,6 +33,26 @@ var MethodAuthenticationPolicies = map[string]AuthenticationPolicy{
 	"/careeria.candidate.v1.ResumeService/GetResumeDownloadURL":               AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
 	"/careeria.candidate.v1.ResumeService/RenameResume":                       AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
 	"/careeria.candidate.v1.ResumeService/SetPrimaryResume":                   AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.ApplicationService/ApplyVacancy":                     AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.ApplicationService/ChangeStage":                      AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.ApplicationService/GetApplication":                   AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.ApplicationService/GetPipelineHistory":               AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.ApplicationService/RejectApplication":                AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.ApplicationService/WithdrawApplication":              AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.InterviewService/CancelInterview":                    AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.InterviewService/CompleteInterview":                  AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.InterviewService/GetInterview":                       AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.InterviewService/GetMeetingAccess":                   AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.InterviewService/ListInterviewsByApplication":        AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.InterviewService/ScheduleInterview":                  AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.InterviewService/SubmitFeedback":                     AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.OfferService/AcceptOffer":                            AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.OfferService/CreateOffer":                            AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.OfferService/DeclineOffer":                           AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.OfferService/GetOffer":                               AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.OfferService/GetOfferByApplication":                  AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.OfferService/RevokeOffer":                            AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
+	"/careeria.hiring.v1.OfferService/SendOffer":                              AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
 	"/careeria.identity.v1.AuthenticationService/AuthenticateWithPassword":    AuthenticationPolicy_AUTHENTICATION_POLICY_PUBLIC,
 	"/careeria.identity.v1.AuthenticationService/DenyAuthorizationConsent":    AuthenticationPolicy_AUTHENTICATION_POLICY_PUBLIC,
 	"/careeria.identity.v1.AuthenticationService/GetAuthenticationContext":    AuthenticationPolicy_AUTHENTICATION_POLICY_PUBLIC,

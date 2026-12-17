@@ -17,6 +17,7 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	policyv1 "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
 	candidatev1 "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	hiringv1 "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
 	vacancyv1 "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	annotations "google.golang.org/genproto/googleapis/api/annotations"
 	"google.golang.org/grpc"
@@ -35,6 +36,9 @@ func businessMethods() []protoreflect.MethodDescriptor {
 		candidatev1.File_careeria_candidate_v1_resume_service_proto,
 		vacancyv1.File_careeria_vacancy_v1_vacancy_service_proto,
 		vacancyv1.File_careeria_vacancy_v1_vacancy_query_service_proto,
+		hiringv1.File_careeria_hiring_v1_application_service_proto,
+		hiringv1.File_careeria_hiring_v1_interview_service_proto,
+		hiringv1.File_careeria_hiring_v1_offer_service_proto,
 	}
 	var methods []protoreflect.MethodDescriptor
 	for _, file := range files {
@@ -185,6 +189,15 @@ func TestAllBusinessHTTPBindingsOverHTTPS(t *testing.T) {
 	mux := runtime.NewServeMux()
 	ctx := context.Background()
 	registrations := []func() error{
+		func() error {
+			return hiringv1.RegisterApplicationServiceHandlerClient(ctx, mux, hiringv1.NewApplicationServiceClient(connection))
+		},
+		func() error {
+			return hiringv1.RegisterInterviewServiceHandlerClient(ctx, mux, hiringv1.NewInterviewServiceClient(connection))
+		},
+		func() error {
+			return hiringv1.RegisterOfferServiceHandlerClient(ctx, mux, hiringv1.NewOfferServiceClient(connection))
+		},
 		func() error {
 			return candidatev1.RegisterCandidateProfileServiceHandlerClient(ctx, mux, candidatev1.NewCandidateProfileServiceClient(connection))
 		},

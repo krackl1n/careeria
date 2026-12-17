@@ -22,3 +22,7 @@ var (
 	ErrParticipantCannotEvaluate = errors.New("participant role cannot submit evaluation")
 	ErrInvalidInterviewType      = errors.New("invalid interview type")
 )
+
+var ErrVersionConflict = errors.New("aggregate version changed")
+var ErrInvalidTime = errors.New("invalid aggregate modification time")
+var ErrDuplicateParticipant = errors.New("participant identity is duplicated")

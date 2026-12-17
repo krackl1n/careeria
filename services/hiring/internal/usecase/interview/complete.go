@@ -3,68 +3,102 @@ package interview
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	interviewdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
+	accessdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	i "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-type CompleteInterviewInput struct {
-	InterviewID uuid.UUID
-	ActorID     uuid.UUID
-}
-
-func (s *Service) CompleteInterview(ctx context.Context, input CompleteInterviewInput) error {
-	if input.InterviewID == uuid.Nil {
-		return apperr.InvalidArgument("empty_interview_id", "interview ID is required", nil)
+func (s *Service) CompleteInterview(ctx context.Context, id, actorID uuid.UUID, expected int64) (resultErr error) {
+	if id == uuid.Nil {
+		return apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", i.ErrEmptyID)
 	}
-
-	it, err := s.interviewRepo.GetByID(ctx, input.InterviewID)
+	if actorID == uuid.Nil {
+		return apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
+	}
+	existing, err := s.interviewRepo.GetByID(ctx, id)
 	if err != nil {
-		if errors.Is(err, interviewdomain.ErrNotFound) {
-			return apperr.NotFound("interview_not_found", "interview not found", err)
+		if errors.Is(err, i.ErrNotFound) {
+			return apperr.NotFound("interview_not_found", "interview was not found", err)
 		}
-		return fmt.Errorf("load interview: %w", err)
-	}
-
-	if err := s.authPort.CanManageInterview(ctx, input.ActorID, it.ApplicationID); err != nil {
-		return err
-	}
-
-	now := s.clock.Now().UTC()
-	if err := it.Complete(now); err != nil {
-		if errors.Is(err, interviewdomain.ErrInvalidStatus) {
-			return apperr.Conflict("invalid_status", err.Error(), err)
+		if errors.Is(err, i.ErrVersionConflict) {
+			return apperr.New(apperr.TypeAborted, "interview_version_conflict", "resource version changed", err)
 		}
-		return err
+		return apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
 	}
-
-	payload := interviewdomain.InterviewCompletedPayload{
-		InterviewID: it.ID,
-		CompletedAt: now,
-	}
-
-	version := it.Version
-	eventMsg, err := s.eventFactory.Create(
-		interviewdomain.EventTypeInterviewCompleted,
-		interviewdomain.AggregateTypeInterview,
-		it.ID,
-		&version,
-		payload,
-		now,
-	)
-	if err != nil {
-		return fmt.Errorf("create interview completed event: %w", err)
-	}
-
-	return s.txManager.Do(ctx, func(txCtx context.Context) error {
-		if err := s.interviewRepo.Update(txCtx, it); err != nil {
-			return fmt.Errorf("update interview: %w", err)
+	if err := s.authorizer.CanManageInterview(ctx, actorID, existing.ApplicationID); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return apperr.Forbidden("interview_forbidden", "actor cannot perform this action", err)
 		}
-		if err := s.outboxRepo.Save(txCtx, eventMsg); err != nil {
-			return fmt.Errorf("save outbox event: %w", err)
+		return apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
+	}
+	resultErr = s.txManager.Do(ctx, func(txCtx context.Context) error {
+		if _, err := s.appChecker.LockStage(txCtx, existing.ApplicationID); err != nil {
+			if errors.Is(err, a.ErrNotFound) {
+				return apperr.NotFound("application_not_found", "application was not found", err)
+			}
+			if errors.Is(err, a.ErrVersionConflict) {
+				return apperr.New(apperr.TypeAborted, "application_version_conflict", "resource version changed", err)
+			}
+			if errors.Is(err, a.ErrActiveApplicationExists) {
+				return apperr.Conflict("application_already_active", "an active resource already exists", err)
+			}
+			return apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
+		}
+		it, err := s.interviewRepo.Lock(txCtx, id)
+		if err != nil {
+			if errors.Is(err, i.ErrNotFound) {
+				return apperr.NotFound("interview_not_found", "interview was not found", err)
+			}
+			if errors.Is(err, i.ErrVersionConflict) {
+				return apperr.New(apperr.TypeAborted, "interview_version_conflict", "resource version changed", err)
+			}
+			return apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
+		}
+		if it.ApplicationID != existing.ApplicationID {
+			return apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", i.ErrEmptyApplicationID)
+		}
+		if err := it.ExpectVersion(expected); err != nil {
+			return apperr.New(apperr.TypeAborted, "interview_version_conflict", "resource version changed", err)
+		}
+		now := s.clock.Now().UTC()
+		if err := it.Complete(now); err != nil {
+			return apperr.Conflict("interview_invalid_state", "operation is not allowed in the current state", err)
+		}
+		if err := s.interviewRepo.Update(txCtx, it, expected); err != nil {
+			if errors.Is(err, i.ErrNotFound) {
+				return apperr.NotFound("interview_not_found", "interview was not found", err)
+			}
+			if errors.Is(err, i.ErrVersionConflict) {
+				return apperr.New(apperr.TypeAborted, "interview_version_conflict", "resource version changed", err)
+			}
+			return apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
+		}
+		{
+			message, eventErr := s.eventFactory.Create(
+				i.EventTypeInterviewCompleted,
+				i.AggregateTypeInterview,
+				it.ID,
+				&it.Version,
+				i.InterviewCompletedPayload{InterviewID: it.ID, CompletedAt: now},
+				now,
+			)
+			if eventErr != nil {
+				return apperr.Internal("interview_event_failed", "could not prepare hiring event", eventErr)
+			}
+			if err := s.outboxRepo.Save(txCtx, message); err != nil {
+				return apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
+			}
 		}
 		return nil
 	})
+	if resultErr != nil {
+		var applicationError *apperr.Error
+		if !errors.As(resultErr, &applicationError) {
+			resultErr = apperr.Unavailable("interview_transaction_failed", "could not save hiring changes", resultErr)
+		}
+	}
+	return resultErr
 }

@@ -3,68 +3,167 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
-
-	"github.com/stretchr/testify/require"
 )
 
-func TestLoad(t *testing.T) {
-	t.Setenv("HIRING_POSTGRES_CONNECTION_HOST", "postgres.internal")
-	t.Setenv("HIRING_POSTGRES_CONNECTION_PASSWORD", "secret")
-
-	path := writeConfig(t, `
-logger:
-  level: info
-  format: json
-  service: hiring
-grpc_server:
-  addr: :50053
-metrics:
-  enabled: true
-  addr: :9091
-  namespace: careeria_hiring
-  read_header_timeout: 5s
-shutdown:
-  timeout: 15s
-postgres:
-  connection:
-    host: localhost
-    port: 5432
-    database: hiring
-    user: hiring
-    ssl_mode: disable
-  max_conns: 10
-  min_conns: 1
-  max_conn_lifetime: 1h
-  max_conn_idle_time: 30m
-  health_check_period: 1m
-hiring_topic: hiring.events
-outbox:
-  batch_size: 100
-  poll_interval: 1s
-  publish_timeout: 5s
-`)
-
-	cfg, err := load(path)
-	require.NoError(t, err)
-
-	require.Equal(t, "hiring", cfg.Logger.Service)
-	require.Equal(t, ":50053", cfg.GRPCServer.Addr)
-	require.Equal(t, "postgres.internal", cfg.Postgres.Connection.Host)
-	require.Equal(t, "secret", cfg.Postgres.Connection.Password)
-	require.Equal(t, "hiring.events", cfg.HiringTopic)
-	require.Equal(t, 15*time.Second, cfg.Shutdown.Timeout)
+func environment(t *testing.T) string {
+	t.Helper()
+	for _, entry := range os.Environ() {
+		key, value, _ := strings.Cut(entry, "=")
+		if !strings.HasPrefix(key, "HIRING_") {
+			continue
+		}
+		if err := os.Unsetenv(key); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Setenv(key, value) })
+	}
+	file, err := filepath.Abs("../../configs/config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(configFileEnv, file)
+	t.Setenv("HIRING_POSTGRES_CONNECTION_HOST", "database.internal")
+	t.Setenv("HIRING_POSTGRES_CONNECTION_USER", "app")
+	t.Setenv("HIRING_POSTGRES_CONNECTION_PASSWORD", "test-secret")
+	t.Setenv("HIRING_TRACING_ENDPOINT", "collector.internal:4317")
+	return file
 }
 
-func writeConfig(t *testing.T, content string) string {
-	t.Helper()
+func TestLoad(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		key   string
+		value string
+		valid bool
+	}{
+		{name: "YAML defaults", valid: true},
+		{name: "timeout override", key: "HIRING_SHUTDOWN_TIMEOUT", value: "30s", valid: true},
+		{name: "port override", key: "HIRING_POSTGRES_CONNECTION_PORT", value: "5544", valid: true},
+		{name: "boolean override", key: "HIRING_GRPC_SERVER_ENABLE_REFLECTION", value: "true", valid: true},
+		{name: "empty password permitted", key: "HIRING_POSTGRES_CONNECTION_PASSWORD", value: "", valid: true},
+		{name: "invalid duration", key: "HIRING_SHUTDOWN_TIMEOUT", value: "invalid"},
+		{name: "invalid port", key: "HIRING_POSTGRES_CONNECTION_PORT", value: "0"},
+		{name: "empty override wins", key: "HIRING_GRPC_SERVER_ADDR", value: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			environment(t)
+			if tc.key != "" {
+				t.Setenv(tc.key, tc.value)
+			}
+			cfg, err := Load()
+			if (err == nil) != tc.valid {
+				t.Fatalf("valid=%v, error=%v", tc.valid, err)
+			}
+			if err != nil {
+				return
+			}
+			if cfg.Postgres.Connection.Host != "database.internal" || cfg.Postgres.Connection.Database != "hiring" || cfg.Postgres.MaxConns != 10 {
+				t.Fatal("YAML and environment were not merged")
+			}
+			wantTimeout := 15 * time.Second
+			if tc.key == "HIRING_SHUTDOWN_TIMEOUT" {
+				wantTimeout = 30 * time.Second
+			}
+			if cfg.Shutdown.Timeout != wantTimeout {
+				t.Fatal("timeout override was lost")
+			}
+			wantPort := 5432
+			if tc.key == "HIRING_POSTGRES_CONNECTION_PORT" {
+				wantPort = 5544
+			}
+			if cfg.Postgres.Connection.Port != wantPort {
+				t.Fatal("port override was lost")
+			}
+			if cfg.GRPCServer.EnableReflection != (tc.key == "HIRING_GRPC_SERVER_ENABLE_REFLECTION") {
+				t.Fatal("boolean override was lost")
+			}
+		})
+	}
+}
 
-	dir := t.TempDir()
-	path := filepath.Join(dir, "config.yaml")
+func TestLoadConfigFile(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		mode  string
+		valid bool
+	}{
+		{"default path", "default", true},
+		{"selected file", "selected", true},
+		{"missing file", "missing", false},
+		{"password in YAML", "secret", false},
+		{"host in YAML", "host", false},
+		{"unknown field", "unknown", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			file := environment(t)
+			if tc.mode == "default" {
+				t.Chdir("../..")
+				t.Setenv(configFileEnv, "")
+			} else {
+				data, err := os.ReadFile(file)
+				if err != nil {
+					t.Fatal(err)
+				}
+				text := string(data)
+				switch tc.mode {
+				case "selected":
+					text = strings.Replace(text, "level: info", "level: debug", 1)
+				case "secret":
+					text = strings.Replace(text, "    port: 5432", "    password: forbidden-in-yaml\n    port: 5432", 1)
+				case "host":
+					text = strings.Replace(text, "    port: 5432", "    host: forbidden.internal\n    port: 5432", 1)
+				case "unknown":
+					text += "\nunknown_config_key: 10\n"
+				}
+				selected := filepath.Join(t.TempDir(), "config.yaml")
+				if tc.mode != "missing" {
+					if err := os.WriteFile(selected, []byte(text), 0600); err != nil {
+						t.Fatal(err)
+					}
+				}
+				t.Setenv(configFileEnv, selected)
+			}
+			cfg, err := Load()
+			if (err == nil) != tc.valid {
+				t.Fatalf("valid=%v, error=%v", tc.valid, err)
+			}
+			if tc.mode == "selected" && err == nil && cfg.Logger.Level != "debug" {
+				t.Fatal("selected YAML file was ignored")
+			}
+			if (tc.mode == "secret" || tc.mode == "host") && (err == nil || !strings.Contains(err.Error(), "must not be present in YAML")) {
+				t.Fatalf("env-only policy not enforced: %v", err)
+			}
+		})
+	}
+}
 
-	err := os.WriteFile(path, []byte(content), 0o600)
-	require.NoError(t, err)
+func TestLoadMigration(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		key   string
+		value string
+		valid bool
+	}{
+		{name: "database only", valid: true},
+		{name: "missing database host", key: "HIRING_POSTGRES_CONNECTION_HOST", value: ""},
+		{name: "invalid migration timeout", key: "HIRING_MIGRATION_TIMEOUT", value: "0s"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			environment(t)
 
-	return path
+			if tc.key != "" {
+				t.Setenv(tc.key, tc.value)
+			}
+			cfg, err := LoadMigration()
+			if (err == nil) != tc.valid {
+				t.Fatalf("valid=%v,error=%v", tc.valid, err)
+			}
+			if err == nil && (cfg.Postgres.Connection.Database != "hiring" || cfg.MigrationTimeout != time.Minute) {
+				t.Fatal("migration config was lost")
+			}
+		})
+	}
 }

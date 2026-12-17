@@ -1,29 +1,18 @@
 ARG GO_VERSION=1.26.5
 FROM golang:${GO_VERSION}-bookworm AS build
 WORKDIR /workspace
-ENV CGO_ENABLED=0
-
-COPY packages/go/authz ./packages/go/authz
-COPY packages/go/clock ./packages/go/clock
-COPY packages/go/contracts ./packages/go/contracts
-COPY packages/go/idgen ./packages/go/idgen
-COPY packages/go/config ./packages/go/config
-COPY packages/go/ctxmeta ./packages/go/ctxmeta
-COPY packages/go/grpc ./packages/go/grpc
-COPY packages/go/logger ./packages/go/logger
-COPY packages/go/postgres ./packages/go/postgres
-COPY packages/go/migration ./packages/go/migration
-COPY packages/go/txmanager ./packages/go/txmanager
-COPY packages/go/runtime ./packages/go/runtime
-COPY packages/go/shutdown ./packages/go/shutdown
+ENV CGO_ENABLED=0 GOWORK=off
+COPY packages/go ./packages/go
 COPY services/vacancy ./services/vacancy
-
 WORKDIR /workspace/services/vacancy
-RUN go build -trimpath -o /out/ ./cmd/service ./cmd/migrate
+RUN go build -trimpath -ldflags="-s -w" -o /out/service ./cmd/service && \
+    go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate
 
 FROM gcr.io/distroless/static-debian12:nonroot AS runtime
 WORKDIR /app
 COPY --from=build /out/ /app/
+COPY --from=build /workspace/services/vacancy/configs /app/configs
+USER nonroot:nonroot
 
 FROM runtime AS migrate
 ENTRYPOINT ["/app/migrate"]
