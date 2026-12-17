@@ -160,3 +160,25 @@ func toAuthorizeResponse(output oauthusecase.StartAuthorizationOutput) *identity
 		ExpiresAt:                  timestamppb.New(output.ExpiresAt),
 	}
 }
+
+func toRevokeTokenInput(ctx context.Context, request *identityv1.RevokeTokenRequest) (oauthusecase.RevokeTokenInput, error) {
+	clientID, secret, err := tokenClientCredentials(ctx, &identityv1.ExchangeTokenRequest{ClientId: request.ClientId})
+	return oauthusecase.RevokeTokenInput{ClientID: clientID, ClientSecret: secret, Token: request.GetToken(), TokenTypeHint: request.TokenTypeHint}, err
+}
+
+func toUserInfoResponse(output oauthusecase.GetUserInfoOutput) *identityv1.GetUserInfoResponse {
+	result := &identityv1.GetUserInfoResponse{Subject: output.Subject.UUID().String(), EmailVerified: output.EmailVerified, PhoneNumberVerified: output.PhoneNumberVerified, Name: output.Name, FamilyName: output.FamilyName, GivenName: output.GivenName, MiddleName: output.MiddleName}
+	if output.Email != nil {
+		value := string(*output.Email)
+		result.Email = &value
+	}
+	if output.PhoneNumber != nil {
+		value := string(*output.PhoneNumber)
+		result.PhoneNumber = &value
+	}
+	if output.UpdatedAt != nil {
+		value := float64(output.UpdatedAt.Unix())
+		result.UpdatedAt = &value
+	}
+	return result
+}

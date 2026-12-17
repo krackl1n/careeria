@@ -7,6 +7,8 @@ import (
 
 	identityv1 "github.com/krackl1n/careeria/contracts/gen/careeria/identity/v1"
 	grpchttpresponse "github.com/krackl1n/careeria/grpc/httpresponse"
+	"github.com/krackl1n/careeria/services/identity/internal/transport/grpc/bearer"
+	oauthusecase "github.com/krackl1n/careeria/services/identity/internal/usecase/oauth"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -69,4 +71,27 @@ func (h *Handler) ContinueAuthorization(
 	}
 
 	return &identityv1.ContinueAuthorizationResponse{RedirectUri: output.RedirectURI}, nil
+}
+
+func (h *Handler) RevokeToken(ctx context.Context, request *identityv1.RevokeTokenRequest) (*identityv1.RevokeTokenResponse, error) {
+	input, err := toRevokeTokenInput(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.oauth.RevokeToken(ctx, input); err != nil {
+		return nil, fmt.Errorf("revoke OAuth token: %w", err)
+	}
+	return &identityv1.RevokeTokenResponse{}, nil
+}
+
+func (h *Handler) GetUserInfo(ctx context.Context, _ *identityv1.GetUserInfoRequest) (*identityv1.GetUserInfoResponse, error) {
+	token, err := bearer.Token(ctx)
+	if err != nil {
+		return nil, err
+	}
+	output, err := h.oauth.GetUserInfo(ctx, oauthusecase.GetUserInfoInput{AccessToken: token})
+	if err != nil {
+		return nil, fmt.Errorf("get OIDC user info: %w", err)
+	}
+	return toUserInfoResponse(output), nil
 }

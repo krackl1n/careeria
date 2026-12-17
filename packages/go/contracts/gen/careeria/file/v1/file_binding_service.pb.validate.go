@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"google.golang.org/protobuf/types/known/anypb"
 	"net"
 	"net/mail"
 	"net/url"
@@ -15,6 +14,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"google.golang.org/protobuf/types/known/anypb"
 )
 
 var (
@@ -31,63 +32,94 @@ var (
 	_ = anypb.Any{}
 	_ = sort.Sort
 )
+
 var _file_binding_service_uuidPattern = regexp.MustCompile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 func (m *BindFileRequest) Validate() error {
 	return m.validate(false)
 }
+
 func (m *BindFileRequest) ValidateAll() error {
 	return m.validate(true)
 }
+
 func (m *BindFileRequest) validate(all bool) error {
 	if m == nil {
 		return nil
 	}
+
 	var errors []error
+
 	if err := m._validateUuid(m.GetFileId()); err != nil {
-		err = BindFileRequestValidationError{field: "FileId", reason: "value must be a valid UUID", cause: err}
+		err = BindFileRequestValidationError{
+			field:  "FileId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if err := m._validateUuid(m.GetOperationId()); err != nil {
-		err = BindFileRequestValidationError{field: "OperationId", reason: "value must be a valid UUID", cause: err}
+		err = BindFileRequestValidationError{
+			field:  "OperationId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if m.GetExpectedFileVersion() <= 0 {
-		err := BindFileRequestValidationError{field: "ExpectedFileVersion", reason: "value must be greater than 0"}
+		err := BindFileRequestValidationError{
+			field:  "ExpectedFileVersion",
+			reason: "value must be greater than 0",
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if l := utf8.RuneCountInString(m.GetResourceType()); l < 1 || l > 128 {
-		err := BindFileRequestValidationError{field: "ResourceType", reason: "value length must be between 1 and 128 runes, inclusive"}
+		err := BindFileRequestValidationError{
+			field:  "ResourceType",
+			reason: "value length must be between 1 and 128 runes, inclusive",
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if err := m._validateUuid(m.GetResourceId()); err != nil {
-		err = BindFileRequestValidationError{field: "ResourceId", reason: "value must be a valid UUID", cause: err}
+		err = BindFileRequestValidationError{
+			field:  "ResourceId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if len(errors) > 0 {
 		return BindFileRequestMultiError(errors)
 	}
+
 	return nil
 }
+
 func (m *BindFileRequest) _validateUuid(uuid string) error {
 	if matched := _file_binding_service_uuidPattern.MatchString(uuid); !matched {
 		return errors.New("invalid uuid format")
 	}
+
 	return nil
 }
 
@@ -100,9 +132,8 @@ func (m BindFileRequestMultiError) Error() string {
 	}
 	return strings.Join(msgs, "; ")
 }
-func (m BindFileRequestMultiError) AllErrors() []error {
-	return m
-}
+
+func (m BindFileRequestMultiError) AllErrors() []error { return m }
 
 type BindFileRequestValidationError struct {
 	field  string
@@ -111,34 +142,37 @@ type BindFileRequestValidationError struct {
 	key    bool
 }
 
-func (e BindFileRequestValidationError) Field() string {
-	return e.field
-}
-func (e BindFileRequestValidationError) Reason() string {
-	return e.reason
-}
-func (e BindFileRequestValidationError) Cause() error {
-	return e.cause
-}
-func (e BindFileRequestValidationError) Key() bool {
-	return e.key
-}
-func (e BindFileRequestValidationError) ErrorName() string {
-	return "BindFileRequestValidationError"
-}
+func (e BindFileRequestValidationError) Field() string { return e.field }
+
+func (e BindFileRequestValidationError) Reason() string { return e.reason }
+
+func (e BindFileRequestValidationError) Cause() error { return e.cause }
+
+func (e BindFileRequestValidationError) Key() bool { return e.key }
+
+func (e BindFileRequestValidationError) ErrorName() string { return "BindFileRequestValidationError" }
+
 func (e BindFileRequestValidationError) Error() string {
 	cause := ""
 	if e.cause != nil {
 		cause = fmt.Sprintf(" | caused by: %v", e.cause)
 	}
+
 	key := ""
 	if e.key {
 		key = "key for "
 	}
-	return fmt.Sprintf("invalid %sBindFileRequest.%s: %s%s", key, e.field, e.reason, cause)
+
+	return fmt.Sprintf(
+		"invalid %sBindFileRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
 }
 
 var _ error = BindFileRequestValidationError{}
+
 var _ interface {
 	Field() string
 	Reason() string
@@ -150,33 +184,51 @@ var _ interface {
 func (m *BindFileResponse) Validate() error {
 	return m.validate(false)
 }
+
 func (m *BindFileResponse) ValidateAll() error {
 	return m.validate(true)
 }
+
 func (m *BindFileResponse) validate(all bool) error {
 	if m == nil {
 		return nil
 	}
+
 	var errors []error
+
 	if all {
 		switch v := interface{}(m.GetBinding()).(type) {
 		case interface{ ValidateAll() error }:
 			if err := v.ValidateAll(); err != nil {
-				errors = append(errors, BindFileResponseValidationError{field: "Binding", reason: "embedded message failed validation", cause: err})
+				errors = append(errors, BindFileResponseValidationError{
+					field:  "Binding",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
 			}
 		case interface{ Validate() error }:
 			if err := v.Validate(); err != nil {
-				errors = append(errors, BindFileResponseValidationError{field: "Binding", reason: "embedded message failed validation", cause: err})
+				errors = append(errors, BindFileResponseValidationError{
+					field:  "Binding",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
 			}
 		}
 	} else if v, ok := interface{}(m.GetBinding()).(interface{ Validate() error }); ok {
 		if err := v.Validate(); err != nil {
-			return BindFileResponseValidationError{field: "Binding", reason: "embedded message failed validation", cause: err}
+			return BindFileResponseValidationError{
+				field:  "Binding",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
 		}
 	}
+
 	if len(errors) > 0 {
 		return BindFileResponseMultiError(errors)
 	}
+
 	return nil
 }
 
@@ -189,9 +241,8 @@ func (m BindFileResponseMultiError) Error() string {
 	}
 	return strings.Join(msgs, "; ")
 }
-func (m BindFileResponseMultiError) AllErrors() []error {
-	return m
-}
+
+func (m BindFileResponseMultiError) AllErrors() []error { return m }
 
 type BindFileResponseValidationError struct {
 	field  string
@@ -200,34 +251,37 @@ type BindFileResponseValidationError struct {
 	key    bool
 }
 
-func (e BindFileResponseValidationError) Field() string {
-	return e.field
-}
-func (e BindFileResponseValidationError) Reason() string {
-	return e.reason
-}
-func (e BindFileResponseValidationError) Cause() error {
-	return e.cause
-}
-func (e BindFileResponseValidationError) Key() bool {
-	return e.key
-}
-func (e BindFileResponseValidationError) ErrorName() string {
-	return "BindFileResponseValidationError"
-}
+func (e BindFileResponseValidationError) Field() string { return e.field }
+
+func (e BindFileResponseValidationError) Reason() string { return e.reason }
+
+func (e BindFileResponseValidationError) Cause() error { return e.cause }
+
+func (e BindFileResponseValidationError) Key() bool { return e.key }
+
+func (e BindFileResponseValidationError) ErrorName() string { return "BindFileResponseValidationError" }
+
 func (e BindFileResponseValidationError) Error() string {
 	cause := ""
 	if e.cause != nil {
 		cause = fmt.Sprintf(" | caused by: %v", e.cause)
 	}
+
 	key := ""
 	if e.key {
 		key = "key for "
 	}
-	return fmt.Sprintf("invalid %sBindFileResponse.%s: %s%s", key, e.field, e.reason, cause)
+
+	return fmt.Sprintf(
+		"invalid %sBindFileResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
 }
 
 var _ error = BindFileResponseValidationError{}
+
 var _ interface {
 	Field() string
 	Reason() string
@@ -239,58 +293,88 @@ var _ interface {
 func (m *ReleaseBindingRequest) Validate() error {
 	return m.validate(false)
 }
+
 func (m *ReleaseBindingRequest) ValidateAll() error {
 	return m.validate(true)
 }
+
 func (m *ReleaseBindingRequest) validate(all bool) error {
 	if m == nil {
 		return nil
 	}
+
 	var errors []error
+
 	if err := m._validateUuid(m.GetFileId()); err != nil {
-		err = ReleaseBindingRequestValidationError{field: "FileId", reason: "value must be a valid UUID", cause: err}
+		err = ReleaseBindingRequestValidationError{
+			field:  "FileId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if err := m._validateUuid(m.GetBindingId()); err != nil {
-		err = ReleaseBindingRequestValidationError{field: "BindingId", reason: "value must be a valid UUID", cause: err}
+		err = ReleaseBindingRequestValidationError{
+			field:  "BindingId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if err := m._validateUuid(m.GetOperationId()); err != nil {
-		err = ReleaseBindingRequestValidationError{field: "OperationId", reason: "value must be a valid UUID", cause: err}
+		err = ReleaseBindingRequestValidationError{
+			field:  "OperationId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if m.GetExpectedFileVersion() <= 0 {
-		err := ReleaseBindingRequestValidationError{field: "ExpectedFileVersion", reason: "value must be greater than 0"}
+		err := ReleaseBindingRequestValidationError{
+			field:  "ExpectedFileVersion",
+			reason: "value must be greater than 0",
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if m.GetExpectedBindingVersion() <= 0 {
-		err := ReleaseBindingRequestValidationError{field: "ExpectedBindingVersion", reason: "value must be greater than 0"}
+		err := ReleaseBindingRequestValidationError{
+			field:  "ExpectedBindingVersion",
+			reason: "value must be greater than 0",
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if len(errors) > 0 {
 		return ReleaseBindingRequestMultiError(errors)
 	}
+
 	return nil
 }
+
 func (m *ReleaseBindingRequest) _validateUuid(uuid string) error {
 	if matched := _file_binding_service_uuidPattern.MatchString(uuid); !matched {
 		return errors.New("invalid uuid format")
 	}
+
 	return nil
 }
 
@@ -303,9 +387,8 @@ func (m ReleaseBindingRequestMultiError) Error() string {
 	}
 	return strings.Join(msgs, "; ")
 }
-func (m ReleaseBindingRequestMultiError) AllErrors() []error {
-	return m
-}
+
+func (m ReleaseBindingRequestMultiError) AllErrors() []error { return m }
 
 type ReleaseBindingRequestValidationError struct {
 	field  string
@@ -314,34 +397,39 @@ type ReleaseBindingRequestValidationError struct {
 	key    bool
 }
 
-func (e ReleaseBindingRequestValidationError) Field() string {
-	return e.field
-}
-func (e ReleaseBindingRequestValidationError) Reason() string {
-	return e.reason
-}
-func (e ReleaseBindingRequestValidationError) Cause() error {
-	return e.cause
-}
-func (e ReleaseBindingRequestValidationError) Key() bool {
-	return e.key
-}
+func (e ReleaseBindingRequestValidationError) Field() string { return e.field }
+
+func (e ReleaseBindingRequestValidationError) Reason() string { return e.reason }
+
+func (e ReleaseBindingRequestValidationError) Cause() error { return e.cause }
+
+func (e ReleaseBindingRequestValidationError) Key() bool { return e.key }
+
 func (e ReleaseBindingRequestValidationError) ErrorName() string {
 	return "ReleaseBindingRequestValidationError"
 }
+
 func (e ReleaseBindingRequestValidationError) Error() string {
 	cause := ""
 	if e.cause != nil {
 		cause = fmt.Sprintf(" | caused by: %v", e.cause)
 	}
+
 	key := ""
 	if e.key {
 		key = "key for "
 	}
-	return fmt.Sprintf("invalid %sReleaseBindingRequest.%s: %s%s", key, e.field, e.reason, cause)
+
+	return fmt.Sprintf(
+		"invalid %sReleaseBindingRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
 }
 
 var _ error = ReleaseBindingRequestValidationError{}
+
 var _ interface {
 	Field() string
 	Reason() string
@@ -353,33 +441,51 @@ var _ interface {
 func (m *ReleaseBindingResponse) Validate() error {
 	return m.validate(false)
 }
+
 func (m *ReleaseBindingResponse) ValidateAll() error {
 	return m.validate(true)
 }
+
 func (m *ReleaseBindingResponse) validate(all bool) error {
 	if m == nil {
 		return nil
 	}
+
 	var errors []error
+
 	if all {
 		switch v := interface{}(m.GetBinding()).(type) {
 		case interface{ ValidateAll() error }:
 			if err := v.ValidateAll(); err != nil {
-				errors = append(errors, ReleaseBindingResponseValidationError{field: "Binding", reason: "embedded message failed validation", cause: err})
+				errors = append(errors, ReleaseBindingResponseValidationError{
+					field:  "Binding",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
 			}
 		case interface{ Validate() error }:
 			if err := v.Validate(); err != nil {
-				errors = append(errors, ReleaseBindingResponseValidationError{field: "Binding", reason: "embedded message failed validation", cause: err})
+				errors = append(errors, ReleaseBindingResponseValidationError{
+					field:  "Binding",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
 			}
 		}
 	} else if v, ok := interface{}(m.GetBinding()).(interface{ Validate() error }); ok {
 		if err := v.Validate(); err != nil {
-			return ReleaseBindingResponseValidationError{field: "Binding", reason: "embedded message failed validation", cause: err}
+			return ReleaseBindingResponseValidationError{
+				field:  "Binding",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
 		}
 	}
+
 	if len(errors) > 0 {
 		return ReleaseBindingResponseMultiError(errors)
 	}
+
 	return nil
 }
 
@@ -392,9 +498,8 @@ func (m ReleaseBindingResponseMultiError) Error() string {
 	}
 	return strings.Join(msgs, "; ")
 }
-func (m ReleaseBindingResponseMultiError) AllErrors() []error {
-	return m
-}
+
+func (m ReleaseBindingResponseMultiError) AllErrors() []error { return m }
 
 type ReleaseBindingResponseValidationError struct {
 	field  string
@@ -403,34 +508,39 @@ type ReleaseBindingResponseValidationError struct {
 	key    bool
 }
 
-func (e ReleaseBindingResponseValidationError) Field() string {
-	return e.field
-}
-func (e ReleaseBindingResponseValidationError) Reason() string {
-	return e.reason
-}
-func (e ReleaseBindingResponseValidationError) Cause() error {
-	return e.cause
-}
-func (e ReleaseBindingResponseValidationError) Key() bool {
-	return e.key
-}
+func (e ReleaseBindingResponseValidationError) Field() string { return e.field }
+
+func (e ReleaseBindingResponseValidationError) Reason() string { return e.reason }
+
+func (e ReleaseBindingResponseValidationError) Cause() error { return e.cause }
+
+func (e ReleaseBindingResponseValidationError) Key() bool { return e.key }
+
 func (e ReleaseBindingResponseValidationError) ErrorName() string {
 	return "ReleaseBindingResponseValidationError"
 }
+
 func (e ReleaseBindingResponseValidationError) Error() string {
 	cause := ""
 	if e.cause != nil {
 		cause = fmt.Sprintf(" | caused by: %v", e.cause)
 	}
+
 	key := ""
 	if e.key {
 		key = "key for "
 	}
-	return fmt.Sprintf("invalid %sReleaseBindingResponse.%s: %s%s", key, e.field, e.reason, cause)
+
+	return fmt.Sprintf(
+		"invalid %sReleaseBindingResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
 }
 
 var _ error = ReleaseBindingResponseValidationError{}
+
 var _ interface {
 	Field() string
 	Reason() string
@@ -442,37 +552,54 @@ var _ interface {
 func (m *GetDownloadURLRequest) Validate() error {
 	return m.validate(false)
 }
+
 func (m *GetDownloadURLRequest) ValidateAll() error {
 	return m.validate(true)
 }
+
 func (m *GetDownloadURLRequest) validate(all bool) error {
 	if m == nil {
 		return nil
 	}
+
 	var errors []error
+
 	if err := m._validateUuid(m.GetFileId()); err != nil {
-		err = GetDownloadURLRequestValidationError{field: "FileId", reason: "value must be a valid UUID", cause: err}
+		err = GetDownloadURLRequestValidationError{
+			field:  "FileId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if err := m._validateUuid(m.GetBindingId()); err != nil {
-		err = GetDownloadURLRequestValidationError{field: "BindingId", reason: "value must be a valid UUID", cause: err}
+		err = GetDownloadURLRequestValidationError{
+			field:  "BindingId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
 		if !all {
 			return err
 		}
 		errors = append(errors, err)
 	}
+
 	if len(errors) > 0 {
 		return GetDownloadURLRequestMultiError(errors)
 	}
+
 	return nil
 }
+
 func (m *GetDownloadURLRequest) _validateUuid(uuid string) error {
 	if matched := _file_binding_service_uuidPattern.MatchString(uuid); !matched {
 		return errors.New("invalid uuid format")
 	}
+
 	return nil
 }
 
@@ -485,9 +612,8 @@ func (m GetDownloadURLRequestMultiError) Error() string {
 	}
 	return strings.Join(msgs, "; ")
 }
-func (m GetDownloadURLRequestMultiError) AllErrors() []error {
-	return m
-}
+
+func (m GetDownloadURLRequestMultiError) AllErrors() []error { return m }
 
 type GetDownloadURLRequestValidationError struct {
 	field  string
@@ -496,34 +622,39 @@ type GetDownloadURLRequestValidationError struct {
 	key    bool
 }
 
-func (e GetDownloadURLRequestValidationError) Field() string {
-	return e.field
-}
-func (e GetDownloadURLRequestValidationError) Reason() string {
-	return e.reason
-}
-func (e GetDownloadURLRequestValidationError) Cause() error {
-	return e.cause
-}
-func (e GetDownloadURLRequestValidationError) Key() bool {
-	return e.key
-}
+func (e GetDownloadURLRequestValidationError) Field() string { return e.field }
+
+func (e GetDownloadURLRequestValidationError) Reason() string { return e.reason }
+
+func (e GetDownloadURLRequestValidationError) Cause() error { return e.cause }
+
+func (e GetDownloadURLRequestValidationError) Key() bool { return e.key }
+
 func (e GetDownloadURLRequestValidationError) ErrorName() string {
 	return "GetDownloadURLRequestValidationError"
 }
+
 func (e GetDownloadURLRequestValidationError) Error() string {
 	cause := ""
 	if e.cause != nil {
 		cause = fmt.Sprintf(" | caused by: %v", e.cause)
 	}
+
 	key := ""
 	if e.key {
 		key = "key for "
 	}
-	return fmt.Sprintf("invalid %sGetDownloadURLRequest.%s: %s%s", key, e.field, e.reason, cause)
+
+	return fmt.Sprintf(
+		"invalid %sGetDownloadURLRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
 }
 
 var _ error = GetDownloadURLRequestValidationError{}
+
 var _ interface {
 	Field() string
 	Reason() string
@@ -535,33 +666,51 @@ var _ interface {
 func (m *GetDownloadURLResponse) Validate() error {
 	return m.validate(false)
 }
+
 func (m *GetDownloadURLResponse) ValidateAll() error {
 	return m.validate(true)
 }
+
 func (m *GetDownloadURLResponse) validate(all bool) error {
 	if m == nil {
 		return nil
 	}
+
 	var errors []error
+
 	if all {
 		switch v := interface{}(m.GetExpiresAt()).(type) {
 		case interface{ ValidateAll() error }:
 			if err := v.ValidateAll(); err != nil {
-				errors = append(errors, GetDownloadURLResponseValidationError{field: "ExpiresAt", reason: "embedded message failed validation", cause: err})
+				errors = append(errors, GetDownloadURLResponseValidationError{
+					field:  "ExpiresAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
 			}
 		case interface{ Validate() error }:
 			if err := v.Validate(); err != nil {
-				errors = append(errors, GetDownloadURLResponseValidationError{field: "ExpiresAt", reason: "embedded message failed validation", cause: err})
+				errors = append(errors, GetDownloadURLResponseValidationError{
+					field:  "ExpiresAt",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
 			}
 		}
 	} else if v, ok := interface{}(m.GetExpiresAt()).(interface{ Validate() error }); ok {
 		if err := v.Validate(); err != nil {
-			return GetDownloadURLResponseValidationError{field: "ExpiresAt", reason: "embedded message failed validation", cause: err}
+			return GetDownloadURLResponseValidationError{
+				field:  "ExpiresAt",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
 		}
 	}
+
 	if len(errors) > 0 {
 		return GetDownloadURLResponseMultiError(errors)
 	}
+
 	return nil
 }
 
@@ -574,9 +723,8 @@ func (m GetDownloadURLResponseMultiError) Error() string {
 	}
 	return strings.Join(msgs, "; ")
 }
-func (m GetDownloadURLResponseMultiError) AllErrors() []error {
-	return m
-}
+
+func (m GetDownloadURLResponseMultiError) AllErrors() []error { return m }
 
 type GetDownloadURLResponseValidationError struct {
 	field  string
@@ -585,34 +733,39 @@ type GetDownloadURLResponseValidationError struct {
 	key    bool
 }
 
-func (e GetDownloadURLResponseValidationError) Field() string {
-	return e.field
-}
-func (e GetDownloadURLResponseValidationError) Reason() string {
-	return e.reason
-}
-func (e GetDownloadURLResponseValidationError) Cause() error {
-	return e.cause
-}
-func (e GetDownloadURLResponseValidationError) Key() bool {
-	return e.key
-}
+func (e GetDownloadURLResponseValidationError) Field() string { return e.field }
+
+func (e GetDownloadURLResponseValidationError) Reason() string { return e.reason }
+
+func (e GetDownloadURLResponseValidationError) Cause() error { return e.cause }
+
+func (e GetDownloadURLResponseValidationError) Key() bool { return e.key }
+
 func (e GetDownloadURLResponseValidationError) ErrorName() string {
 	return "GetDownloadURLResponseValidationError"
 }
+
 func (e GetDownloadURLResponseValidationError) Error() string {
 	cause := ""
 	if e.cause != nil {
 		cause = fmt.Sprintf(" | caused by: %v", e.cause)
 	}
+
 	key := ""
 	if e.key {
 		key = "key for "
 	}
-	return fmt.Sprintf("invalid %sGetDownloadURLResponse.%s: %s%s", key, e.field, e.reason, cause)
+
+	return fmt.Sprintf(
+		"invalid %sGetDownloadURLResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
 }
 
 var _ error = GetDownloadURLResponseValidationError{}
+
 var _ interface {
 	Field() string
 	Reason() string
@@ -620,3 +773,782 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = GetDownloadURLResponseValidationError{}
+
+func (m *InspectFileForBindingRequest) Validate() error {
+	return m.validate(false)
+}
+
+func (m *InspectFileForBindingRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *InspectFileForBindingRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if err := m._validateUuid(m.GetFileId()); err != nil {
+		err = InspectFileForBindingRequestValidationError{
+			field:  "FileId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetResourceType()); l < 1 || l > 100 {
+		err := InspectFileForBindingRequestValidationError{
+			field:  "ResourceType",
+			reason: "value length must be between 1 and 100 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if err := m._validateUuid(m.GetResourceId()); err != nil {
+		err = InspectFileForBindingRequestValidationError{
+			field:  "ResourceId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return InspectFileForBindingRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+func (m *InspectFileForBindingRequest) _validateUuid(uuid string) error {
+	if matched := _file_binding_service_uuidPattern.MatchString(uuid); !matched {
+		return errors.New("invalid uuid format")
+	}
+
+	return nil
+}
+
+type InspectFileForBindingRequestMultiError []error
+
+func (m InspectFileForBindingRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m InspectFileForBindingRequestMultiError) AllErrors() []error { return m }
+
+type InspectFileForBindingRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e InspectFileForBindingRequestValidationError) Field() string { return e.field }
+
+func (e InspectFileForBindingRequestValidationError) Reason() string { return e.reason }
+
+func (e InspectFileForBindingRequestValidationError) Cause() error { return e.cause }
+
+func (e InspectFileForBindingRequestValidationError) Key() bool { return e.key }
+
+func (e InspectFileForBindingRequestValidationError) ErrorName() string {
+	return "InspectFileForBindingRequestValidationError"
+}
+
+func (e InspectFileForBindingRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sInspectFileForBindingRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = InspectFileForBindingRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = InspectFileForBindingRequestValidationError{}
+
+func (m *InspectFileForBindingResponse) Validate() error {
+	return m.validate(false)
+}
+
+func (m *InspectFileForBindingResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *InspectFileForBindingResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetFile()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, InspectFileForBindingResponseValidationError{
+					field:  "File",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, InspectFileForBindingResponseValidationError{
+					field:  "File",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetFile()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return InspectFileForBindingResponseValidationError{
+				field:  "File",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return InspectFileForBindingResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+type InspectFileForBindingResponseMultiError []error
+
+func (m InspectFileForBindingResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m InspectFileForBindingResponseMultiError) AllErrors() []error { return m }
+
+type InspectFileForBindingResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e InspectFileForBindingResponseValidationError) Field() string { return e.field }
+
+func (e InspectFileForBindingResponseValidationError) Reason() string { return e.reason }
+
+func (e InspectFileForBindingResponseValidationError) Cause() error { return e.cause }
+
+func (e InspectFileForBindingResponseValidationError) Key() bool { return e.key }
+
+func (e InspectFileForBindingResponseValidationError) ErrorName() string {
+	return "InspectFileForBindingResponseValidationError"
+}
+
+func (e InspectFileForBindingResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sInspectFileForBindingResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = InspectFileForBindingResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = InspectFileForBindingResponseValidationError{}
+
+func (m *GetFileBindingRequest) Validate() error {
+	return m.validate(false)
+}
+
+func (m *GetFileBindingRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetFileBindingRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if err := m._validateUuid(m.GetFileId()); err != nil {
+		err = GetFileBindingRequestValidationError{
+			field:  "FileId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if err := m._validateUuid(m.GetBindingId()); err != nil {
+		err = GetFileBindingRequestValidationError{
+			field:  "BindingId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return GetFileBindingRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+func (m *GetFileBindingRequest) _validateUuid(uuid string) error {
+	if matched := _file_binding_service_uuidPattern.MatchString(uuid); !matched {
+		return errors.New("invalid uuid format")
+	}
+
+	return nil
+}
+
+type GetFileBindingRequestMultiError []error
+
+func (m GetFileBindingRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m GetFileBindingRequestMultiError) AllErrors() []error { return m }
+
+type GetFileBindingRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e GetFileBindingRequestValidationError) Field() string { return e.field }
+
+func (e GetFileBindingRequestValidationError) Reason() string { return e.reason }
+
+func (e GetFileBindingRequestValidationError) Cause() error { return e.cause }
+
+func (e GetFileBindingRequestValidationError) Key() bool { return e.key }
+
+func (e GetFileBindingRequestValidationError) ErrorName() string {
+	return "GetFileBindingRequestValidationError"
+}
+
+func (e GetFileBindingRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetFileBindingRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetFileBindingRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetFileBindingRequestValidationError{}
+
+func (m *GetFileBindingResponse) Validate() error {
+	return m.validate(false)
+}
+
+func (m *GetFileBindingResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetFileBindingResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetFile()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetFileBindingResponseValidationError{
+					field:  "File",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetFileBindingResponseValidationError{
+					field:  "File",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetFile()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetFileBindingResponseValidationError{
+				field:  "File",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetBinding()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, GetFileBindingResponseValidationError{
+					field:  "Binding",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, GetFileBindingResponseValidationError{
+					field:  "Binding",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetBinding()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return GetFileBindingResponseValidationError{
+				field:  "Binding",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return GetFileBindingResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+type GetFileBindingResponseMultiError []error
+
+func (m GetFileBindingResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m GetFileBindingResponseMultiError) AllErrors() []error { return m }
+
+type GetFileBindingResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e GetFileBindingResponseValidationError) Field() string { return e.field }
+
+func (e GetFileBindingResponseValidationError) Reason() string { return e.reason }
+
+func (e GetFileBindingResponseValidationError) Cause() error { return e.cause }
+
+func (e GetFileBindingResponseValidationError) Key() bool { return e.key }
+
+func (e GetFileBindingResponseValidationError) ErrorName() string {
+	return "GetFileBindingResponseValidationError"
+}
+
+func (e GetFileBindingResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetFileBindingResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetFileBindingResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetFileBindingResponseValidationError{}
+
+func (m *ResolveBindingReleaseRequest) Validate() error {
+	return m.validate(false)
+}
+
+func (m *ResolveBindingReleaseRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ResolveBindingReleaseRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if err := m._validateUuid(m.GetFileId()); err != nil {
+		err = ResolveBindingReleaseRequestValidationError{
+			field:  "FileId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if err := m._validateUuid(m.GetBindOperationId()); err != nil {
+		err = ResolveBindingReleaseRequestValidationError{
+			field:  "BindOperationId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if err := m._validateUuid(m.GetReleaseOperationId()); err != nil {
+		err = ResolveBindingReleaseRequestValidationError{
+			field:  "ReleaseOperationId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if l := utf8.RuneCountInString(m.GetResourceType()); l < 1 || l > 100 {
+		err := ResolveBindingReleaseRequestValidationError{
+			field:  "ResourceType",
+			reason: "value length must be between 1 and 100 runes, inclusive",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if err := m._validateUuid(m.GetResourceId()); err != nil {
+		err = ResolveBindingReleaseRequestValidationError{
+			field:  "ResourceId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return ResolveBindingReleaseRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+func (m *ResolveBindingReleaseRequest) _validateUuid(uuid string) error {
+	if matched := _file_binding_service_uuidPattern.MatchString(uuid); !matched {
+		return errors.New("invalid uuid format")
+	}
+
+	return nil
+}
+
+type ResolveBindingReleaseRequestMultiError []error
+
+func (m ResolveBindingReleaseRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m ResolveBindingReleaseRequestMultiError) AllErrors() []error { return m }
+
+type ResolveBindingReleaseRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e ResolveBindingReleaseRequestValidationError) Field() string { return e.field }
+
+func (e ResolveBindingReleaseRequestValidationError) Reason() string { return e.reason }
+
+func (e ResolveBindingReleaseRequestValidationError) Cause() error { return e.cause }
+
+func (e ResolveBindingReleaseRequestValidationError) Key() bool { return e.key }
+
+func (e ResolveBindingReleaseRequestValidationError) ErrorName() string {
+	return "ResolveBindingReleaseRequestValidationError"
+}
+
+func (e ResolveBindingReleaseRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sResolveBindingReleaseRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ResolveBindingReleaseRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ResolveBindingReleaseRequestValidationError{}
+
+func (m *ResolveBindingReleaseResponse) Validate() error {
+	return m.validate(false)
+}
+
+func (m *ResolveBindingReleaseResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ResolveBindingReleaseResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetFile()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ResolveBindingReleaseResponseValidationError{
+					field:  "File",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ResolveBindingReleaseResponseValidationError{
+					field:  "File",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetFile()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ResolveBindingReleaseResponseValidationError{
+				field:  "File",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if all {
+		switch v := interface{}(m.GetBinding()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ResolveBindingReleaseResponseValidationError{
+					field:  "Binding",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ResolveBindingReleaseResponseValidationError{
+					field:  "Binding",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetBinding()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ResolveBindingReleaseResponseValidationError{
+				field:  "Binding",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return ResolveBindingReleaseResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+type ResolveBindingReleaseResponseMultiError []error
+
+func (m ResolveBindingReleaseResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+func (m ResolveBindingReleaseResponseMultiError) AllErrors() []error { return m }
+
+type ResolveBindingReleaseResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+func (e ResolveBindingReleaseResponseValidationError) Field() string { return e.field }
+
+func (e ResolveBindingReleaseResponseValidationError) Reason() string { return e.reason }
+
+func (e ResolveBindingReleaseResponseValidationError) Cause() error { return e.cause }
+
+func (e ResolveBindingReleaseResponseValidationError) Key() bool { return e.key }
+
+func (e ResolveBindingReleaseResponseValidationError) ErrorName() string {
+	return "ResolveBindingReleaseResponseValidationError"
+}
+
+func (e ResolveBindingReleaseResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sResolveBindingReleaseResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ResolveBindingReleaseResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ResolveBindingReleaseResponseValidationError{}

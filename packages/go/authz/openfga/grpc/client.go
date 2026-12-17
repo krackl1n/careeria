@@ -70,6 +70,10 @@ func (c *Client) Check(ctx context.Context, access authz.Access) (authz.Decision
 		return authz.Decision{}, fmt.Errorf("encode OpenFGA condition context: %w", err)
 	}
 
+	tuples, err := tupleKeys(access.ContextualTuples)
+	if err != nil {
+		return authz.Decision{}, err
+	}
 	callCtx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	response, err := c.openfga.Check(callCtx, &openfgav1.CheckRequest{
@@ -80,8 +84,9 @@ func (c *Client) Check(ctx context.Context, access authz.Access) (authz.Decision
 			Relation: access.Permission,
 			Object:   access.Resource.String(),
 		},
-		Context:     conditionContext,
-		Consistency: consistency(access.Consistency),
+		Context:          conditionContext,
+		ContextualTuples: &openfgav1.ContextualTupleKeys{TupleKeys: tuples},
+		Consistency:      consistency(access.Consistency),
 	})
 	if err != nil {
 		return authz.Decision{}, fmt.Errorf("check OpenFGA relation over gRPC: %w", err)

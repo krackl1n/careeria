@@ -14,6 +14,7 @@ import (
 	grpchttpresponse "github.com/krackl1n/careeria/grpc/httpresponse"
 	"github.com/krackl1n/careeria/http/handler"
 	httpmiddleware "github.com/krackl1n/careeria/http/middleware"
+	businessintegration "github.com/krackl1n/careeria/services/api-gateway/internal/integrations/business"
 	identityintegration "github.com/krackl1n/careeria/services/api-gateway/internal/integrations/identity"
 	"google.golang.org/grpc/metadata"
 )
@@ -22,6 +23,7 @@ type MuxDeps struct {
 	Logger        *slog.Logger
 	Authenticator httpmiddleware.Authenticator
 	Identity      *identityintegration.Clients
+	Business      *businessintegration.Clients
 }
 
 func NewMux(ctx context.Context, deps MuxDeps) (*gatewayruntime.ServeMux, error) {
@@ -45,6 +47,7 @@ func NewMux(ctx context.Context, deps MuxDeps) (*gatewayruntime.ServeMux, error)
 		),
 		gatewayruntime.WithIncomingHeaderMatcher(incomingHeaderMatcher),
 		gatewayruntime.WithOutgoingHeaderMatcher(outgoingHeaderMatcher),
+		gatewayruntime.WithForwardResponseOption(prepareStreamingResponse),
 		gatewayruntime.WithForwardResponseOption(ApplyHTTPResponseMetadata),
 		gatewayruntime.WithErrorHandler(ErrorHandler(errorHandler)),
 	)
@@ -53,6 +56,9 @@ func NewMux(ctx context.Context, deps MuxDeps) (*gatewayruntime.ServeMux, error)
 		return nil, err
 	}
 
+	if err := registerBusiness(ctx, mux, deps.Business); err != nil {
+		return nil, err
+	}
 	return mux, nil
 }
 
@@ -77,7 +83,11 @@ func registerIdentity(ctx context.Context, mux *gatewayruntime.ServeMux, clients
 
 func incomingHeaderMatcher(key string) (string, bool) {
 	switch strings.ToLower(key) {
-	case "authorization", "cookie":
+	case "x-principal-sub", "grpc-metadata-x-principal-sub":
+		return "", false
+	case "authorization", "grpc-metadata-authorization":
+		return "", false
+	case "cookie":
 		return strings.ToLower(key), true
 	default:
 		return gatewayruntime.DefaultHeaderMatcher(key)

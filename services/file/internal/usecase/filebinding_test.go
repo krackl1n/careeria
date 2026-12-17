@@ -137,3 +137,48 @@ func TestGetDownloadURL(t *testing.T) {
 		})
 	}
 }
+
+func TestResolveBindingRelease(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		ready   bool
+		bound   bool
+		changed bool
+	}{{name: "unverified reservation cancelled"}, {name: "ready unbound reservation cancelled", ready: true}, {name: "lost binding reply", ready: true, bound: true}, {name: "changed release key rejected", ready: true, changed: true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorkflow(t)
+			u := w.begin(t)
+			if tc.ready {
+				u = w.ready(t)
+			}
+			bindID, releaseID, target := uuid.New(), uuid.New(), uuid.New()
+			if tc.bound {
+				_, _, err := w.binding.BindFile(t.Context(), w.caller, u.File.ID, bindID, u.File.Version, "application", target)
+				requireError(t, err, nil)
+			}
+			_, released, err := w.binding.ResolveBindingRelease(t.Context(), w.caller, u.File.ID, bindID, releaseID, "application", target)
+			requireError(t, err, nil)
+			if released.Status != binding.Released || released.BindOperationID != bindID || released.ReleaseOperationID != releaseID {
+				t.Fatal("wrong cancellation receipt")
+			}
+			replayKey := releaseID
+			if tc.changed {
+				replayKey = uuid.New()
+			}
+			_, replay, err := w.binding.ResolveBindingRelease(t.Context(), w.caller, u.File.ID, bindID, replayKey, "application", target)
+			if tc.changed {
+				requireError(t, err, domain.ErrOperationReused)
+				return
+			}
+			requireError(t, err, nil)
+			if replay.ID != released.ID || replay.Version != released.Version {
+				t.Fatal("replay changed cancellation")
+			}
+			late, _, err := w.binding.BindFile(t.Context(), w.caller, u.File.ID, bindID, 1, "application", target)
+			requireError(t, err, nil)
+			if late.Status != binding.Released {
+				t.Fatal("late binding resurrected cancelled reservation")
+			}
+		})
+	}
+}

@@ -54,11 +54,11 @@ PLANTUML_ARCHITECTURE_OUTPUT_DIR := $(PLANTUML_ARCHITECTURE_DIR)/images/generate
 PLANTUML_ARCHITECTURE_SOURCES := $(shell find $(PLANTUML_ARCHITECTURE_SOURCE_DIR) -type f -name '*.puml' ! -path '*/common/*' ! -path '*/model/*' | sort | sed "s/.*/'&'/")
 
 MODULE_DIRS := $(shell find . -name go.mod -not -path '*/vendor/*' -exec dirname {} \; | sort)
-MIGRATION_SERVICES := identity vacancy candidate hiring company notification file
+MIGRATION_SERVICES := identity vacancy candidate hiring company notification file communication
 
 .PHONY: \
 	help \
-	bootstrap deps tools proto-tools install-goose \
+	bootstrap deps tools proto-tools install-goose smoke gateway-exceptions company-smoke scenario-audit \
 	proto-deps proto-deps-check proto-vendor proto-vendor-check \
 	up up-d up-server up-server-d \
 	server-openfga-bootstrap local-bootstrap local-bootstrap-roles \
@@ -69,7 +69,7 @@ MIGRATION_SERVICES := identity vacancy candidate hiring company notification fil
 	docs docs-build docs-stop docs-test idef0-render \
 	architecture-validate \
 	plantuml-architecture plantuml-architecture-validate \
-	run-gateway run-identity run-vacancy run-candidate run-hiring run-company run-notification run-file \
+	run-gateway run-identity run-vacancy run-candidate run-hiring run-company run-notification run-file run-communication \
 	migrate-new migrate-up migrate-status migrate-version \
 	proto-generate proto-lint proto-format
 
@@ -124,8 +124,20 @@ up-server-d: ## Start the server stack in the background without published ports
 server-openfga-bootstrap: ## Create or reuse the server OpenFGA store, publish the current model, and update .env IDs.
 	./scripts/openfga/bootstrap-server.sh
 
-local-bootstrap: ## Start and initialize the complete local platform interactively.
+local-bootstrap: ## Build the local stack, migrate databases and run smoke checks.
 	./scripts/bootstrap-local.sh
+
+smoke: ## Check public operations through HTTP Gateway and the real service integrations.
+	$(GO) run scripts/local/*.go
+
+scenario-audit: ## Check documented business scenarios through Gateway and write a readiness report.
+	./scripts/local/check-scenarios.sh
+
+company-smoke: ## Check Company invitations, membership lifecycle and Identity dependency failures through Gateway.
+	./scripts/local/check-gateway.sh --company-invitation
+
+gateway-exceptions: ## Check every public RPC through the HTTP gateway and write a per-route report.
+	./scripts/local/check-gateway.sh
 
 local-bootstrap-roles: ## Create missing baseline roles; ORGANIZATION_ID and OWNER_SUB are required.
 	@test -n "$(ORGANIZATION_ID)" || { \
@@ -300,9 +312,12 @@ run-notification: ## Run Notification using the local Compose configuration.
 run-file: ## Run File with MinIO and ClamAV using local Compose.
 	$(COMPOSE) up --build file
 
+run-communication: ## Run Communication using the local Compose configuration.
+	$(COMPOSE) up --build communication
+
 migrate-new: install-goose ## Create a Goose SQL migration; SERVICE and NAME are required.
 	@case "$(SERVICE)" in \
-		identity|vacancy|candidate|hiring|company|notification|file) ;; \
+		identity|vacancy|candidate|hiring|company|notification|file|communication) ;; \
 		*) \
 			printf '%s\n' 'SERVICE must be one of: $(MIGRATION_SERVICES)' >&2; \
 			exit 2; \
@@ -331,14 +346,14 @@ migrate-version: ## Show the current migration version; SERVICE is required.
 
 define run_migration
 	@case "$(SERVICE)" in \
-		hiring|candidate|vacancy|company|notification|file) $(COMPOSE) run --rm --build $(SERVICE)-migrate $(1) ;; \
+		hiring|candidate|vacancy|company|notification|file|communication) $(COMPOSE) run --rm --build $(SERVICE)-migrate $(1) ;; \
 		*) $(GO) -C services/$(SERVICE) run ./cmd/migrate $(1) ;; \
 	esac
 endef
 
 define require_migration_service
 	@case "$(SERVICE)" in \
-		identity|vacancy|candidate|hiring|company|notification|file|meeting|document|organization) ;; \
+		identity|vacancy|candidate|hiring|company|notification|file|communication|meeting|document|organization) ;; \
 		*) \
 			printf '%s\n' 'SERVICE must be one of: $(MIGRATION_SERVICES)' >&2; \
 			exit 2; \

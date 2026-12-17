@@ -1,0 +1,274 @@
+syntax = "proto3";
+package careeria.communication.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/communication/v1/communication.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/communication/v1;communicationv1";
+
+service ConversationService {
+  rpc CreateDirectConversation(CreateDirectConversationRequest) returns (CreateDirectConversationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/direct-conversations"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Conversations"
+      summary: "Создать личный диалог"
+      description: "Возвращает единственный диалог канонической пары разных пользователей. Повтор не открывает READ_ONLY или ARCHIVED диалог и не меняет его состав."
+      operation_id: "CommunicationCreateDirectConversation"
+    };
+  }
+  rpc CreateContextConversation(CreateContextConversationRequest) returns (CreateContextConversationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/context-conversations"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Conversations"
+      summary: "Создать контекстный диалог"
+      description: "Создаёт диалог отклика или интервью после проверки контекста и начального состава. Инициатор добавляется владельцем; operation_id защищает повтор создания."
+      operation_id: "CommunicationCreateContextConversation"
+    };
+  }
+  rpc GetConversation(GetConversationRequest) returns (GetConversationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/communication/conversations/{conversation_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Conversations"
+      summary: "Получить диалог"
+      description: "Возвращает разрешённые метаданные, ограниченный состав, границу видимости истории и watermark текущего участника."
+      operation_id: "CommunicationGetConversation"
+    };
+  }
+  rpc ListMyConversations(ListMyConversationsRequest) returns (ListMyConversationsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/communication/conversations"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Conversations"
+      summary: "Получить мои диалоги"
+      description: "Возвращает ограниченную страницу текущих ACTIVE-членств. Персонально скрытые диалоги включаются только при include_archived; page_token относится к этому запросу и пользователю."
+      operation_id: "CommunicationListMyConversations"
+    };
+  }
+  rpc AddParticipant(AddParticipantRequest) returns (AddParticipantResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/conversations/{conversation_id}/participants"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Conversations"
+      summary: "Добавить участника"
+      description: "Владелец контекстного диалога добавляет участника после отдельной проверки права. История видна с момента вступления; DIRECT и повторное добавление REMOVED-участника запрещены."
+      operation_id: "CommunicationAddParticipant"
+    };
+  }
+  rpc RemoveParticipant(RemoveParticipantRequest) returns (RemoveParticipantResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/conversations/{conversation_id}/participants/{participant_identity_id}/remove"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Conversations"
+      summary: "Исключить участника"
+      description: "Меняет локальное членство с общим guard диалога, закрывая дальнейший доступ. Состав DIRECT и удаление последнего владельца запрещены."
+      operation_id: "CommunicationRemoveParticipant"
+    };
+  }
+  rpc ArchiveConversationForMe(ArchiveConversationForMeRequest) returns (ArchiveConversationForMeResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/conversations/{conversation_id}/archive"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Conversations"
+      summary: "Скрыть диалог из моего списка"
+      description: "Меняет только персональный archived_at текущего участника. Состояние диалога и видимость для остальных не изменяются; новое сообщение не снимает персональный архив."
+      operation_id: "CommunicationArchiveConversationForMe"
+    };
+  }
+  rpc UnarchiveConversationForMe(UnarchiveConversationForMeRequest) returns (UnarchiveConversationForMeResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/conversations/{conversation_id}/unarchive"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Conversations"
+      summary: "Вернуть диалог в мой список"
+      description: "Явно снимает персональное скрытие у действующего участника. Не восстанавливает REMOVED-членство или общий жизненный цикл диалога."
+      operation_id: "CommunicationUnarchiveConversationForMe"
+    };
+  }
+  rpc CloseConversationToReadOnly(CloseConversationToReadOnlyRequest) returns (CloseConversationToReadOnlyResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/communication/conversations/{conversation_id}/close"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Communication Conversations"
+      summary: "Закрыть диалог для изменений"
+      description: "Уполномоченный сценарий переводит ACTIVE в READ_ONLY с проверкой версии. Чтение и прочтение остаются доступны; отправка, правки и реакции блокируются."
+      operation_id: "CommunicationCloseConversationToReadOnly"
+    };
+  }
+}
+message CreateDirectConversationRequest {
+  string operation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string peer_identity_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message CreateDirectConversationResponse {
+  Conversation conversation = 1;
+  repeated ConversationParticipant participants = 2;
+}
+message CreateContextConversationRequest {
+  string operation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  ConversationType type = 2 [
+    (validate.rules).enum = {
+      defined_only: true
+      in: [
+        2,
+        3
+      ]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string context_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  repeated string participant_identity_ids = 4 [
+    (validate.rules).repeated = {
+      min_items: 1
+      unique: true
+      items: {
+        string: {uuid: true}
+      }
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message CreateContextConversationResponse {
+  Conversation conversation = 1;
+  repeated ConversationParticipant participants = 2;
+}
+message GetConversationRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetConversationResponse {
+  Conversation conversation = 1;
+  repeated ConversationParticipant participants = 2;
+  int64 visible_from_sequence = 3;
+  optional int64 last_read_sequence = 4;
+}
+message ListMyConversationsRequest {
+  bool include_archived = 1;
+  int32 page_size = 2 [(validate.rules).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  string page_token = 3 [(validate.rules).string.max_len = 2048];
+}
+message ListMyConversationsResponse {
+  repeated ConversationSummary conversations = 1;
+  string next_page_token = 2;
+}
+message AddParticipantRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string participant_identity_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message AddParticipantResponse {
+  ConversationParticipant participant = 1;
+  int64 conversation_version = 2;
+}
+message RemoveParticipantRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string participant_identity_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message RemoveParticipantResponse {
+  ConversationParticipant participant = 1;
+  int64 conversation_version = 2;
+}
+message ArchiveConversationForMeRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message ArchiveConversationForMeResponse {
+  ConversationParticipant participant = 1;
+  int64 conversation_version = 2;
+}
+message UnarchiveConversationForMeRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message UnarchiveConversationForMeResponse {
+  ConversationParticipant participant = 1;
+  int64 conversation_version = 2;
+}
+message CloseConversationToReadOnlyRequest {
+  string conversation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_conversation_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message CloseConversationToReadOnlyResponse {
+  Conversation conversation = 1;
+}

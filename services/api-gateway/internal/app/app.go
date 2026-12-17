@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	businessintegration "github.com/krackl1n/careeria/services/api-gateway/internal/integrations/business"
+	"time"
 
 	gatewayruntime "github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	contractsopenapi "github.com/krackl1n/careeria/contracts/openapi"
@@ -32,6 +34,7 @@ type App struct {
 
 	authenticator httpmiddleware.Authenticator
 
+	businessIntegration *businessintegration.Clients
 	identityIntegration *identityintegration.Clients
 }
 
@@ -152,10 +155,15 @@ func (a *App) GatewayMux(ctx context.Context) (*gatewayruntime.ServeMux, error) 
 		return nil, fmt.Errorf("initialize gateway authenticator: %w", err)
 	}
 
+	businessClients, err := a.BusinessIntegration()
+	if err != nil {
+		return nil, err
+	}
 	mux, err := gatewaytransport.NewMux(ctx, gatewaytransport.MuxDeps{
 		Logger:        a.dependencies.Logger,
 		Authenticator: authenticator,
 		Identity:      identityClients,
+		Business:      businessClients,
 	})
 	if err != nil {
 		return nil, err
@@ -195,7 +203,11 @@ func (a *App) IntegrationGRPCDialer() (*grpcintegration.Dialer, error) {
 		return nil, fmt.Errorf("initialize gRPC client metrics: %w", err)
 	}
 
-	dialer, err := grpcintegration.NewDialer(metrics)
+	var timeouts []*grpcclientinterceptor.MethodTimeoutDeps
+	if a.dependencies.Config.Business.Enabled {
+		timeouts = append(timeouts, &grpcclientinterceptor.MethodTimeoutDeps{Provider: func(string) time.Duration { return a.dependencies.Config.Business.RequestTimeout }})
+	}
+	dialer, err := grpcintegration.NewDialer(metrics, timeouts...)
 	if err != nil {
 		return nil, err
 	}

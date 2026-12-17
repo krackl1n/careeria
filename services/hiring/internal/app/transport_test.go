@@ -94,6 +94,7 @@ func transportAPI(t *testing.T) *transportFixture {
 		events.NewFactory(ids),
 		clock,
 		ids,
+		testutil.Eligibility{},
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -914,7 +915,7 @@ func TestGRPCServerDependencies(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			auth := &testutil.Authorization{}
-			var options []Option
+			options := []Option{WithMeetingRooms(meeting.Client{Registry: meeting.NewRoomStrategy(meeting.NewOnsiteStrategy(""))})}
 			if tc.application {
 				options = append(options, WithApplicationAuthorizer(auth))
 			}

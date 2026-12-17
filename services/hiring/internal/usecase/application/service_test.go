@@ -36,6 +36,7 @@ func fixture(t *testing.T) (*Service, *f.Store, *f.Authorization, *f.Clock, *a.J
 		events.NewFactory(ids),
 		clock,
 		ids,
+		allowedEligibility{},
 	)
 	if constructorErr != nil {
 		t.Fatal(constructorErr)
@@ -336,4 +337,10 @@ func TestGetPipelineHistory(t *testing.T) {
 			}
 		})
 	}
+}
+
+type allowedEligibility struct{}
+
+func (allowedEligibility) RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error {
+	return nil
 }

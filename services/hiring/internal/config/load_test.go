@@ -25,6 +25,12 @@ func environment(t *testing.T) string {
 		t.Fatal(err)
 	}
 	t.Setenv(configFileEnv, file)
+	t.Setenv("HIRING_LIVE_KIT_API_URL", "http://livekit:7880")
+	t.Setenv("HIRING_LIVE_KIT_PUBLIC_URL", "ws://localhost:7880")
+	t.Setenv("HIRING_LIVE_KIT_API_KEY", "test-key")
+	t.Setenv("HIRING_LIVE_KIT_API_SECRET", strings.Repeat("x", 32))
+	t.Setenv("HIRING_CANDIDATE_CLIENT_TARGET", "candidate:50055")
+	t.Setenv("HIRING_VACANCY_CLIENT_TARGET", "vacancy:50054")
 	t.Setenv("HIRING_POSTGRES_CONNECTION_HOST", "database.internal")
 	t.Setenv("HIRING_POSTGRES_CONNECTION_USER", "app")
 	t.Setenv("HIRING_POSTGRES_CONNECTION_PASSWORD", "test-secret")

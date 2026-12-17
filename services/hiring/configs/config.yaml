@@ -56,3 +56,43 @@ outbox:
   batch_size: 100
   poll_interval: 1s
   publish_timeout: 5s
+
+authorization:
+  timeout: 5s
+
+authorization_client:
+  insecure: true
+  tls:
+    enabled: false
+    ca_file: ""
+    client_cert_file: ""
+    client_key_file: ""
+    server_name: ""
+  user_agent: careeria-company
+  max_recv_message_size: 4194304
+  max_send_message_size: 4194304
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false
+
+
+authorization_tenant: platform
+
+integration_timeout: 2s
+
+candidate_client:
+  insecure: true
+  user_agent: careeria-hiring
+
+vacancy_client:
+  insecure: true
+  user_agent: careeria-hiring
+
+live_kit:
+  timeout: 2s
+  token_ttl: 5m
+  empty_timeout: 24h

@@ -3,6 +3,7 @@ package openfga
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -159,6 +160,11 @@ func TestAuthorize(t *testing.T) {
 				t.Fatalf("OpenFGA calls=%d, want %d", len(client.calls), tc.calls)
 			}
 			for _, call := range client.calls {
+				if call.Resource.Type == "company" {
+					if len(call.ContextualTuples) != 1 || call.ContextualTuples[0].Subject.ID != actor.String() || call.ContextualTuples[0].Object.ID != companyID.String() || call.ContextualTuples[0].Relation != strings.ToLower(string(tc.role)) {
+						t.Fatalf("current membership was not scoped correctly: %+v", call.ContextualTuples)
+					}
+				}
 				if call.Actor.ID != actor.String() || call.Consistency != authz.ConsistencyHigherConsistency {
 					t.Fatalf("wrong access %+v", call)
 				}

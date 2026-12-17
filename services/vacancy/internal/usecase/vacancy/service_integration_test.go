@@ -86,7 +86,7 @@ func serviceFixture(t *testing.T, client *postgres.Client, broken bool) *uc.Serv
 	}, txmanager.New[pgx.Tx](client), fixedClock{now: time.Now().UTC().Truncate(time.Microsecond)}, ids{}, creation.Reader{
 		Index:     creationrepo.NewPostgresRepository(client),
 		Vacancies: repo,
-	}, fingerprint.Fingerprints{})
+	}, fingerprint.Fingerprints{}, activeCompany{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -621,3 +621,7 @@ func TestQueryListCompany(t *testing.T) {
 		})
 	}
 }
+
+type activeCompany struct{}
+
+func (activeCompany) RequireActive(context.Context, uuid.UUID, uuid.UUID) error { return nil }

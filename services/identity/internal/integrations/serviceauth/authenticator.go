@@ -32,3 +32,26 @@ func (a RecipientAuthenticator) Authenticate(ctx context.Context, _ string) (ctx
 	}
 	return ctxmeta.Principal{SubjectID: "notification"}, nil
 }
+
+type DirectoryAuthenticator struct{ Token string }
+
+func (a DirectoryAuthenticator) Authenticate(ctx context.Context, method string) (ctxmeta.Principal, error) {
+	principal, err := (RecipientAuthenticator{Token: a.Token}).Authenticate(ctx, method)
+	if err != nil {
+		return ctxmeta.Principal{}, err
+	}
+	principal.SubjectID = "communication"
+	return principal, nil
+}
+
+type InternalAuthenticator struct {
+	RecipientToken string
+	DirectoryToken string
+}
+
+func (a InternalAuthenticator) Authenticate(ctx context.Context, method string) (ctxmeta.Principal, error) {
+	if method == "/careeria.identity.admin.v1.IdentityDirectoryService/RequireActiveIdentities" {
+		return (DirectoryAuthenticator{Token: a.DirectoryToken}).Authenticate(ctx, method)
+	}
+	return (RecipientAuthenticator{Token: a.RecipientToken}).Authenticate(ctx, method)
+}

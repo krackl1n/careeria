@@ -15,6 +15,10 @@ var (
 	ErrIdempotencyConflict = domain.ErrIdempotencyConflict
 )
 
+type CompanyDirectory interface {
+	RequireActive(context.Context, uuid.UUID, uuid.UUID) error
+}
+
 type Repository interface {
 	Create(context.Context, *domain.Vacancy, uuid.UUID, string) error
 	Get(context.Context, uuid.UUID) (*domain.Vacancy, error)
@@ -42,6 +46,7 @@ type Clock interface{ Now() time.Time }
 type IDGenerator interface{ New() uuid.UUID }
 
 type Service struct {
+	companies    CompanyDirectory
 	creations    CreationReader
 	repository   Repository
 	events       EventRecorder
@@ -59,12 +64,14 @@ func NewService(
 	ids IDGenerator,
 	creations CreationReader,
 	fingerprints Fingerprints,
+	companies CompanyDirectory,
 ) (*Service, error) {
-	if creations == nil || fingerprints == nil || repo == nil || events == nil || transactions == nil || clock == nil || ids == nil {
+	if companies == nil || creations == nil || fingerprints == nil || repo == nil || events == nil || transactions == nil || clock == nil || ids == nil {
 		return nil, fmt.Errorf("initialize vacancy service: %w: repository, outbox, transaction manager, clock and ID generator are required", domain.ErrInvalidVacancy)
 	}
 
 	return &Service{
+		companies:    companies,
 		repository:   repo,
 		creations:    creations,
 		fingerprints: fingerprints,
