@@ -1,0 +1,34 @@
+package membership
+
+import (
+	"context"
+	"fmt"
+
+	pb "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
+	"github.com/krackl1n/careeria/services/company/internal/transport/grpc/converter"
+	"github.com/krackl1n/careeria/services/company/internal/transport/grpc/principal"
+)
+
+func (h *Handler) LeaveCompany(ctx context.Context, req *pb.LeaveCompanyRequest) (*pb.LeaveCompanyResponse, error) {
+	actor, err := principal.Actor(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("membership.LeaveCompany principal: %w", err)
+	}
+
+	input, err := converter.ToLeaveCompanyInput(req)
+	if err != nil {
+		return nil, fmt.Errorf("membership.LeaveCompany request: %w", err)
+	}
+
+	value, version, err := h.service.LeaveCompany(ctx, actor, input.CompanyID, input.ExpectedCompany, input.ExpectedMember, input.Reason)
+	if err != nil {
+		return nil, fmt.Errorf("membership.LeaveCompany: %w", err)
+	}
+
+	response, err := converter.FromLeaveCompanyOutput(value, version)
+	if err != nil {
+		return nil, fmt.Errorf("membership.LeaveCompany response: %w", err)
+	}
+
+	return response, nil
+}

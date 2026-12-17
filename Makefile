@@ -54,7 +54,7 @@ PLANTUML_ARCHITECTURE_OUTPUT_DIR := $(PLANTUML_ARCHITECTURE_DIR)/images/generate
 PLANTUML_ARCHITECTURE_SOURCES := $(shell find $(PLANTUML_ARCHITECTURE_SOURCE_DIR) -type f -name '*.puml' ! -path '*/common/*' ! -path '*/model/*' | sort | sed "s/.*/'&'/")
 
 MODULE_DIRS := $(shell find . -name go.mod -not -path '*/vendor/*' -exec dirname {} \; | sort)
-MIGRATION_SERVICES := identity vacancy candidate hiring
+MIGRATION_SERVICES := identity vacancy candidate hiring company
 
 .PHONY: \
 	help \
@@ -69,7 +69,7 @@ MIGRATION_SERVICES := identity vacancy candidate hiring
 	docs docs-build docs-stop docs-test idef0-render \
 	architecture-validate \
 	plantuml-architecture plantuml-architecture-validate \
-	run-gateway run-identity run-vacancy run-candidate run-hiring \
+	run-gateway run-identity run-vacancy run-candidate run-hiring run-company \
 	migrate-new migrate-up migrate-status migrate-version \
 	proto-generate proto-lint proto-format
 
@@ -291,9 +291,12 @@ run-vacancy: ## Run Vacancy using the local Compose configuration.
 run-hiring: ## Run Hiring using the local Compose configuration.
 	$(COMPOSE) up --build hiring
 
+run-company: ## Run Company using the local Compose configuration.
+	$(COMPOSE) up --build company
+
 migrate-new: install-goose ## Create a Goose SQL migration; SERVICE and NAME are required.
 	@case "$(SERVICE)" in \
-		identity|vacancy|candidate|hiring) ;; \
+		identity|vacancy|candidate|hiring|company) ;; \
 		*) \
 			printf '%s\n' 'SERVICE must be one of: $(MIGRATION_SERVICES)' >&2; \
 			exit 2; \
@@ -322,14 +325,14 @@ migrate-version: ## Show the current migration version; SERVICE is required.
 
 define run_migration
 	@case "$(SERVICE)" in \
-		hiring|candidate|vacancy) $(COMPOSE) run --rm --build $(SERVICE)-migrate $(1) ;; \
+		hiring|candidate|vacancy|company) $(COMPOSE) run --rm --build $(SERVICE)-migrate $(1) ;; \
 		*) $(GO) -C services/$(SERVICE) run ./cmd/migrate $(1) ;; \
 	esac
 endef
 
 define require_migration_service
 	@case "$(SERVICE)" in \
-		identity|vacancy|candidate|hiring|meeting|document|organization) ;; \
+		identity|vacancy|candidate|hiring|company|meeting|document|organization) ;; \
 		*) \
 			printf '%s\n' 'SERVICE must be one of: $(MIGRATION_SERVICES)' >&2; \
 			exit 2; \

@@ -1,0 +1,154 @@
+logger:
+  level: info
+  format: json
+  add_source: false
+  service: company
+  env: production
+  version: dev
+
+grpc_server:
+  addr: :50057
+  enable_health: false
+  enable_reflection: false
+  connection_timeout: 5s
+  max_recv_msg_size: 4194304
+  max_send_msg_size: 4194304
+
+shutdown:
+  timeout: 15s
+
+migration_timeout: 1m
+request_timeout: 15s
+
+postgres:
+  connection:
+    port: 5432
+    database: company
+    ssl_mode: disable
+  max_conns: 10
+  min_conns: 1
+  max_conn_lifetime: 1h
+  max_conn_idle_time: 30m
+  health_check_period: 1m
+
+metrics:
+  enabled: true
+  addr: :9097
+  namespace: careeria_company
+  read_header_timeout: 5s
+
+tracing:
+  enabled: false
+  service_name: company
+  service_version: dev
+  environment: production
+  exporter: grpc
+  insecure: true
+  sampling_ratio: 1
+  export_timeout: 5s
+  shutdown_timeout: 5s
+  batch_timeout: 5s
+  max_queue_size: 2048
+  max_export_batch_size: 512
+
+authorization:
+  timeout: 5s
+
+authorization_client:
+  insecure: true
+  tls:
+    enabled: false
+    ca_file: ""
+    client_cert_file: ""
+    client_key_file: ""
+    server_name: ""
+  user_agent: careeria-company
+  max_recv_message_size: 4194304
+  max_send_message_size: 4194304
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false
+
+access_policy:
+  platform_id: careeria
+  platform_tenant_id: platform
+  create_company:
+    permission: ""
+    platform_permission: "create_company"
+    roles: []
+  read_company:
+    permission: "read"
+    platform_permission: "read_company"
+    roles: [OWNER, ADMIN, RECRUITER, HIRING_MANAGER]
+  update_company:
+    permission: "update"
+    platform_permission: ""
+    roles: [OWNER]
+  submit_verification:
+    permission: "submit_verification"
+    platform_permission: ""
+    roles: [OWNER]
+  decide_verification:
+    permission: ""
+    platform_permission: "decide_verification"
+    roles: []
+  read_verification:
+    permission: "read_verification"
+    platform_permission: "read_verification"
+    roles: [OWNER]
+  block_company:
+    permission: ""
+    platform_permission: "block_company"
+    roles: []
+  unblock_company:
+    permission: ""
+    platform_permission: "unblock_company"
+    roles: []
+  invite_member:
+    permission: "invite_member"
+    platform_permission: ""
+    roles: [OWNER]
+  read_invitation:
+    permission: "read_invitation"
+    platform_permission: "read_invitation"
+    roles: [OWNER]
+  revoke_invitation:
+    permission: "revoke_invitation"
+    platform_permission: ""
+    roles: [OWNER]
+  change_role:
+    permission: "change_role"
+    platform_permission: ""
+    roles: [OWNER]
+  grant_ownership:
+    permission: "grant_ownership"
+    platform_permission: ""
+    roles: [OWNER]
+  suspend_member:
+    permission: "suspend_member"
+    platform_permission: ""
+    roles: [OWNER]
+  restore_member:
+    permission: "restore_member"
+    platform_permission: ""
+    roles: [OWNER]
+  remove_member:
+    permission: "remove_member"
+    platform_permission: ""
+    roles: [OWNER]
+  read_members:
+    permission: "read_members"
+    platform_permission: "read_members"
+    roles: [OWNER, ADMIN, RECRUITER, HIRING_MANAGER]
+  read_invitations:
+    permission: "read_invitations"
+    platform_permission: "read_invitations"
+    roles: [OWNER]
+  expire_invitations:
+    permission: ""
+    platform_permission: "expire_invitations"
+    roles: []

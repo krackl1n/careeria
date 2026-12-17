@@ -17,6 +17,7 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	policyv1 "github.com/krackl1n/careeria/contracts/gen/authentication/policy/v1"
 	candidatev1 "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	companyv1 "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
 	hiringv1 "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
 	vacancyv1 "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	annotations "google.golang.org/genproto/googleapis/api/annotations"
@@ -31,6 +32,8 @@ var pathField = regexp.MustCompile(`\{([a-z_]+)\}`)
 
 func businessMethods() []protoreflect.MethodDescriptor {
 	files := []protoreflect.FileDescriptor{
+		companyv1.File_careeria_company_v1_company_service_proto,
+		companyv1.File_careeria_company_v1_membership_service_proto,
 		candidatev1.File_careeria_candidate_v1_candidate_profile_service_proto,
 		candidatev1.File_careeria_candidate_v1_candidate_query_service_proto,
 		candidatev1.File_careeria_candidate_v1_resume_service_proto,
@@ -189,6 +192,12 @@ func TestAllBusinessHTTPBindingsOverHTTPS(t *testing.T) {
 	mux := runtime.NewServeMux()
 	ctx := context.Background()
 	registrations := []func() error{
+		func() error {
+			return companyv1.RegisterCompanyServiceHandlerClient(ctx, mux, companyv1.NewCompanyServiceClient(connection))
+		},
+		func() error {
+			return companyv1.RegisterMembershipServiceHandlerClient(ctx, mux, companyv1.NewMembershipServiceClient(connection))
+		},
 		func() error {
 			return hiringv1.RegisterApplicationServiceHandlerClient(ctx, mux, hiringv1.NewApplicationServiceClient(connection))
 		},

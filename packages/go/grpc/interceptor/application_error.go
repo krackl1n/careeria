@@ -33,7 +33,7 @@ func applicationCode(value string) codes.Code {
 		return codes.PermissionDenied
 	case "not_found":
 		return codes.NotFound
-	case "conflict":
+	case "conflict", "failed_precondition":
 		return codes.FailedPrecondition
 	case "already_exists":
 		return codes.AlreadyExists
