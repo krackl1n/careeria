@@ -3,6 +3,7 @@ SHELL := /bin/sh
 .DEFAULT_GOAL := help
 
 GO ?= go
+NPM ?= npm
 
 COMPOSE_LOCAL ?= docker compose -f docker-compose.local.yaml
 COMPOSE_SERVER ?= docker compose -f docker-compose.server.yaml
@@ -69,7 +70,8 @@ MIGRATION_SERVICES := identity vacancy candidate hiring company notification fil
 	docs docs-build docs-stop docs-test idef0-render \
 	architecture-validate \
 	plantuml-architecture plantuml-architecture-validate \
-	run-gateway run-identity run-vacancy run-candidate run-hiring run-company run-notification run-file run-communication \
+	run-gateway run-identity run-vacancy run-candidate run-hiring run-web run-company run-notification run-file run-communication \
+  web-install web-build web-test web-typecheck \
 	migrate-new migrate-up migrate-status migrate-version \
 	proto-generate proto-lint proto-format
 
@@ -312,6 +314,21 @@ run-notification: ## Run Notification using the local Compose configuration.
 run-file: ## Run File with MinIO and ClamAV using local Compose.
 	$(COMPOSE) up --build file
 
+run-web: ## Run Next.js Web Application & Server BFF on http://localhost:3000.
+	@test -d web/node_modules || $(NPM) --prefix web install
+	$(NPM) --prefix web run dev
+
+web-install: ## Install frontend npm dependencies.
+	$(NPM) --prefix web install
+
+web-build: ## Build production Next.js standalone bundle.
+	$(NPM) --prefix web run build
+
+web-test: ## Run frontend Vitest unit tests.
+	$(NPM) --prefix web run test
+
+web-typecheck: ## Run TypeScript compiler checks for frontend.
+	$(NPM) --prefix web run typecheck
 run-communication: ## Run Communication using the local Compose configuration.
 	$(COMPOSE) up --build communication
 
