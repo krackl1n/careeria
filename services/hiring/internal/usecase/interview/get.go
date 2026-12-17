@@ -3,41 +3,59 @@ package interview
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	interviewdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
+	accessdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	d "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-func (s *Service) GetInterview(ctx context.Context, interviewID, actorID uuid.UUID) (*interviewdomain.Interview, error) {
-	if interviewID == uuid.Nil {
-		return nil, apperr.InvalidArgument("empty_interview_id", "interview ID is required", nil)
+func (s *Service) GetInterview(ctx context.Context, id, actor uuid.UUID) (result *d.Interview, resultErr error) {
+	if id == uuid.Nil {
+		return nil, apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", d.ErrEmptyID)
 	}
-
-	it, err := s.interviewRepo.GetByID(ctx, interviewID)
+	if actor == uuid.Nil {
+		return nil, apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
+	}
+	it, err := s.interviewRepo.GetByID(ctx, id)
 	if err != nil {
-		if errors.Is(err, interviewdomain.ErrNotFound) {
-			return nil, apperr.NotFound("interview_not_found", "interview not found", err)
+		if errors.Is(err, d.ErrNotFound) {
+			return nil, apperr.NotFound("interview_not_found", "interview was not found", err)
 		}
-		return nil, fmt.Errorf("load interview: %w", err)
+		if errors.Is(err, d.ErrVersionConflict) {
+			return nil, apperr.New(apperr.TypeAborted, "interview_version_conflict", "resource version changed", err)
+		}
+		return nil, apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
 	}
-
-	if err := s.authPort.CanManageInterview(ctx, actorID, it.ApplicationID); err != nil {
-		return nil, apperr.Forbidden("not_authorized", "actor is not authorized to view interview", nil)
+	if err := s.authorizer.CanManageInterview(ctx, actor, it.ApplicationID); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return nil, apperr.Forbidden("interview_forbidden", "actor cannot perform this action", err)
+		}
+		return nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
 	}
-
 	return it, nil
 }
 
-func (s *Service) ListInterviewsByApplication(ctx context.Context, appID, actorID uuid.UUID) ([]*interviewdomain.Interview, error) {
-	if appID == uuid.Nil {
-		return nil, apperr.InvalidArgument("empty_application_id", "application ID is required", nil)
+func (s *Service) ListInterviewsByApplication(ctx context.Context, id, actor uuid.UUID) (result []*d.Interview, resultErr error) {
+	if id == uuid.Nil {
+		return nil, apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", d.ErrEmptyApplicationID)
 	}
-
-	if err := s.authPort.CanManageInterview(ctx, actorID, appID); err != nil {
-		return nil, apperr.Forbidden("not_authorized", "actor is not authorized to list interviews", nil)
+	if actor == uuid.Nil {
+		return nil, apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
 	}
-
-	return s.interviewRepo.ListByApplicationID(ctx, appID)
+	if err := s.authorizer.CanManageInterview(ctx, actor, id); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return nil, apperr.Forbidden("interview_forbidden", "actor cannot perform this action", err)
+		}
+		return nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
+	}
+	value, err := s.interviewRepo.ListByApplicationID(ctx, id)
+	if err != nil {
+		if errors.Is(err, d.ErrNotFound) {
+			return nil, apperr.NotFound("interview_not_found", "interview was not found", err)
+		}
+		return nil, apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
+	}
+	return value, nil
 }

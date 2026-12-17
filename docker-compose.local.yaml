@@ -1,0 +1,362 @@
+name: careeria-local
+
+services:
+  postgres:
+    extends:
+      file: docker-compose.server.yaml
+      service: postgres
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PUBLISHED_PORT:-5432}:${POSTGRES_PORT:-5432}"
+
+  hiring-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: hiring-migrate
+    environment:
+      HIRING_LOGGER_ENV: ${HIRING_LOGGER_ENV:-local}
+      HIRING_TRACING_ENVIRONMENT: ${HIRING_TRACING_ENVIRONMENT:-local}
+
+  hiring:
+    extends:
+      file: docker-compose.server.yaml
+      service: hiring
+    environment:
+      HIRING_LOGGER_ENV: ${HIRING_LOGGER_ENV:-local}
+      HIRING_TRACING_ENVIRONMENT: ${HIRING_TRACING_ENVIRONMENT:-local}
+      HIRING_GRPC_SERVER_ENABLE_REFLECTION: ${HIRING_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${HIRING_GRPC_PUBLISHED_PORT:-50053}:50053"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${HIRING_METRICS_PUBLISHED_PORT:-9093}:9093"
+
+  vacancy-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: vacancy-migrate
+    environment:
+      VACANCY_LOGGER_ENV: ${VACANCY_LOGGER_ENV:-local}
+
+  vacancy:
+    extends:
+      file: docker-compose.server.yaml
+      service: vacancy
+    environment:
+      VACANCY_LOGGER_ENV: ${VACANCY_LOGGER_ENV:-local}
+      VACANCY_GRPC_SERVER_ENABLE_REFLECTION: ${VACANCY_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${VACANCY_GRPC_PUBLISHED_PORT:-50054}:50054"
+
+  candidate-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: candidate-migrate
+    environment:
+      CANDIDATE_LOGGER_ENV: ${CANDIDATE_LOGGER_ENV:-local}
+
+  candidate:
+    extends:
+      file: docker-compose.server.yaml
+      service: candidate
+    environment:
+      CANDIDATE_LOGGER_ENV: ${CANDIDATE_LOGGER_ENV:-local}
+      CANDIDATE_GRPC_SERVER_ENABLE_REFLECTION: ${CANDIDATE_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${CANDIDATE_GRPC_PUBLISHED_PORT:-50055}:50055"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${CANDIDATE_METRICS_PUBLISHED_PORT:-9095}:9095"
+
+  company-db-init:
+    extends:
+      file: docker-compose.server.yaml
+      service: company-db-init
+
+  company-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: company-migrate
+    environment:
+      COMPANY_LOGGER_ENV: ${COMPANY_LOGGER_ENV:-local}
+      COMPANY_TRACING_ENVIRONMENT: ${COMPANY_TRACING_ENVIRONMENT:-local}
+
+  company:
+    extends:
+      file: docker-compose.server.yaml
+      service: company
+    environment:
+      COMPANY_LOGGER_ENV: ${COMPANY_LOGGER_ENV:-local}
+      COMPANY_TRACING_ENVIRONMENT: ${COMPANY_TRACING_ENVIRONMENT:-local}
+      COMPANY_GRPC_SERVER_ENABLE_REFLECTION: ${COMPANY_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMPANY_GRPC_PUBLISHED_PORT:-50057}:50057"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMPANY_METRICS_PUBLISHED_PORT:-9097}:9097"
+
+  notification-db-init:
+    extends:
+      file: docker-compose.server.yaml
+      service: notification-db-init
+
+  notification-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: notification-migrate
+    environment:
+      NOTIFICATION_LOGGER_ENV: ${NOTIFICATION_LOGGER_ENV:-local}
+      NOTIFICATION_TRACING_ENVIRONMENT: ${NOTIFICATION_TRACING_ENVIRONMENT:-local}
+
+  notification:
+    extends:
+      file: docker-compose.server.yaml
+      service: notification
+    environment:
+      NOTIFICATION_LOGGER_ENV: ${NOTIFICATION_LOGGER_ENV:-local}
+      NOTIFICATION_TRACING_ENVIRONMENT: ${NOTIFICATION_TRACING_ENVIRONMENT:-local}
+      NOTIFICATION_GRPC_SERVER_ENABLE_REFLECTION: ${NOTIFICATION_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${NOTIFICATION_GRPC_PUBLISHED_PORT:-50058}:50058"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${NOTIFICATION_METRICS_PUBLISHED_PORT:-9098}:9098"
+
+  minio:
+    extends:
+      file: docker-compose.server.yaml
+      service: minio
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${S3_PUBLISHED_PORT:-9000}:9000"
+
+  clamav:
+    extends:
+      file: docker-compose.server.yaml
+      service: clamav
+
+  file-db-init:
+    extends:
+      file: docker-compose.server.yaml
+      service: file-db-init
+
+  file-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: file-migrate
+    environment:
+      FILE_LOGGER_ENV: local
+
+  file:
+    extends:
+      file: docker-compose.server.yaml
+      service: file
+    environment:
+      FILE_LOGGER_ENV: local
+      FILE_GRPC_SERVER_ENABLE_REFLECTION: "true"
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${FILE_GRPC_PUBLISHED_PORT:-50056}:50056"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${FILE_METRICS_PUBLISHED_PORT:-9096}:9096"
+
+  communication-db-init:
+    extends:
+      file: docker-compose.server.yaml
+      service: communication-db-init
+
+  communication-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: communication-migrate
+    environment:
+      COMMUNICATION_LOGGER_ENV: ${COMMUNICATION_LOGGER_ENV:-local}
+      COMMUNICATION_TRACING_ENVIRONMENT: ${COMMUNICATION_TRACING_ENVIRONMENT:-local}
+
+  communication:
+    extends:
+      file: docker-compose.server.yaml
+      service: communication
+    environment:
+      COMMUNICATION_LOGGER_ENV: ${COMMUNICATION_LOGGER_ENV:-local}
+      COMMUNICATION_TRACING_ENVIRONMENT: ${COMMUNICATION_TRACING_ENVIRONMENT:-local}
+      COMMUNICATION_GRPC_SERVER_ENABLE_REFLECTION: ${COMMUNICATION_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMMUNICATION_GRPC_PUBLISHED_PORT:-50059}:50059"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMMUNICATION_METRICS_PUBLISHED_PORT:-9099}:9099"
+
+
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: [CMD-SHELL, /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  openfga-db-init:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: postgres
+      PGPORT: ${POSTGRES_PORT:-5432}
+      PGUSER: ${POSTGRES_USER:-careeria}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+    command: [psql, --set=ON_ERROR_STOP=1, --set=database=openfga, --file=/scripts/create-database.sql]
+    volumes:
+      - ./deploy/postgres/create-database.sql:/scripts/create-database.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  openfga-migrate:
+    image: openfga/openfga:v1.8.0
+    command: migrate
+    environment: &local-openfga-environment
+      OPENFGA_DATASTORE_ENGINE: postgres
+      OPENFGA_DATASTORE_URI: postgresql://${POSTGRES_USER:-careeria}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:${POSTGRES_PORT:-5432}/openfga?sslmode=disable
+    depends_on:
+      openfga-db-init:
+        condition: service_completed_successfully
+
+  openfga:
+    image: openfga/openfga:v1.8.0
+    command: run
+    environment:
+      <<: *local-openfga-environment
+      OPENFGA_PLAYGROUND_ENABLED: "false"
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${OPENFGA_HTTP_PUBLISHED_PORT:-18081}:8080"
+    depends_on:
+      openfga-migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  identity-db-init:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: postgres
+      PGPORT: ${POSTGRES_PORT:-5432}
+      PGUSER: ${POSTGRES_USER:-careeria}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+    command: [psql, --set=ON_ERROR_STOP=1, --set=database=identity, --file=/scripts/create-database.sql]
+    volumes:
+      - ./deploy/postgres/create-database.sql:/scripts/create-database.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  identity-migrate:
+    build:
+      context: .
+      dockerfile: services/identity/Dockerfile
+      target: migrate
+    image: careeria-identity-migrate:${IMAGE_TAG:-local}
+    environment: &local-identity-environment
+      IDENTITY_POSTGRES_CONNECTION_HOST: ${POSTGRES_HOST:-postgres}
+      IDENTITY_POSTGRES_CONNECTION_PORT: ${POSTGRES_PORT:-5432}
+      IDENTITY_POSTGRES_CONNECTION_USER: ${POSTGRES_USER:-careeria}
+      IDENTITY_POSTGRES_CONNECTION_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      IDENTITY_REDIS_URL: redis://redis:6379/0
+      IDENTITY_KAFKA_PRODUCER_CONNECTION_BROKERS: "${KAFKA_BROKERS:-kafka:9092}"
+      IDENTITY_RECIPIENT_SERVICE_TOKEN: ${IDENTITY_RECIPIENT_SERVICE_TOKEN:?Set IDENTITY_RECIPIENT_SERVICE_TOKEN}
+      IDENTITY_DIRECTORY_SERVICE_TOKEN: ${IDENTITY_DIRECTORY_SERVICE_TOKEN:?Set IDENTITY_DIRECTORY_SERVICE_TOKEN}
+    depends_on:
+      identity-db-init:
+        condition: service_completed_successfully
+
+  identity:
+    build:
+      context: .
+      dockerfile: services/identity/Dockerfile
+      target: service
+    image: careeria-identity:${IMAGE_TAG:-local}
+    environment: *local-identity-environment
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${IDENTITY_GRPC_PUBLISHED_PORT:-50052}:50052"
+    depends_on:
+      identity-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    image: careeria-api-gateway:${IMAGE_TAG:-local}
+    environment:
+      API_GATEWAY_IDENTITY_GRPC_TARGET: identity:50052
+      API_GATEWAY_BUSINESS_CANDIDATE_TARGET: ${CANDIDATE_GRPC_TARGET:-candidate:50055}
+      API_GATEWAY_BUSINESS_COMPANY_TARGET: ${COMPANY_GRPC_TARGET:-company:50057}
+      API_GATEWAY_BUSINESS_VACANCY_TARGET: ${VACANCY_GRPC_TARGET:-vacancy:50054}
+      API_GATEWAY_BUSINESS_HIRING_TARGET: ${HIRING_GRPC_TARGET:-hiring:50053}
+      API_GATEWAY_BUSINESS_NOTIFICATION_TARGET: ${NOTIFICATION_GRPC_TARGET:-notification:50058}
+      API_GATEWAY_BUSINESS_FILE_TARGET: ${FILE_GRPC_TARGET:-file:50056}
+      API_GATEWAY_BUSINESS_COMMUNICATION_TARGET: ${COMMUNICATION_GRPC_TARGET:-communication:50059}
+
+      API_GATEWAY_AUTHENTICATION_ISSUER: http://localhost:8080
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${GATEWAY_HTTP_PUBLISHED_PORT:-8080}:8080"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${GATEWAY_METRICS_PUBLISHED_PORT:-9090}:9090"
+    depends_on:
+      identity:
+        condition: service_started
+    restart: unless-stopped
+
+  livekit:
+    image: livekit/livekit-server:v1.14.0
+    command: ["--config", "/etc/livekit.yaml"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-careeria-local}: ${LIVEKIT_API_SECRET:?Set LIVEKIT_API_SECRET}"
+    volumes:
+      - ./deploy/livekit/local.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${LIVEKIT_HTTP_PUBLISHED_PORT:-7880}:7880"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:7881:7881"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:7882:7882/udp"
+    restart: unless-stopped
+
+configs:
+  communication_config:
+    file: ./services/communication/configs/config.yaml
+  file_config:
+    file: ./services/file/configs/config.yaml
+  notification_config:
+    file: ./services/notification/configs/config.yaml
+  company_config:
+    file: ./services/company/configs/config.yaml
+  hiring_config:
+    file: ./services/hiring/configs/config.yaml
+  vacancy_config:
+    file: ./services/vacancy/configs/config.yaml
+  candidate_config:
+    file: ./services/candidate/configs/config.yaml
+
+volumes:
+  redis_data:
+  kafka_data:
+  minio_data:
+  clamav_data:
+  postgres_data:

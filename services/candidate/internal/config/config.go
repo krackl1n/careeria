@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"github.com/krackl1n/careeria/services/candidate/internal/worker"
 	"time"
 
 	openfga "github.com/krackl1n/careeria/authz/openfga/grpc"
@@ -15,8 +16,12 @@ import (
 )
 
 type Config struct {
-	CleanupRetry cleanupretry.Config
-	Cleanup      struct {
+	Worker            worker.Config
+	ServiceIdentities string
+	FileTimeout       time.Duration
+	MigrationTimeout  time.Duration
+	CleanupRetry      cleanupretry.Config
+	Cleanup           struct {
 		BatchSize int
 		Lease     time.Duration
 	}
@@ -31,6 +36,18 @@ type Config struct {
 }
 
 func (c Config) Validate() error {
+	if err := c.Worker.Validate(); err != nil {
+		return err
+	}
+	if c.Worker.OperationTimeout >= c.Cleanup.Lease {
+		return fmt.Errorf("candidate worker timeout must be shorter than cleanup lease")
+	}
+	if c.FileTimeout <= 0 {
+		return fmt.Errorf("candidate file timeout must be positive")
+	}
+	if c.MigrationTimeout <= 0 {
+		return fmt.Errorf("migration timeout must be positive")
+	}
 	for _, check := range []struct {
 		name     string
 		validate func() error

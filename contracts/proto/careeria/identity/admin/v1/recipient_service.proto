@@ -1,0 +1,23 @@
+syntax = "proto3";
+package careeria.identity.admin.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "google/api/field_behavior.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/identity/admin/v1;identityadminv1";
+service IdentityRecipientService {
+  rpc GetRecipientEmail(GetRecipientEmailRequest) returns (GetRecipientEmailResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+  }
+}
+message GetRecipientEmailRequest {
+  string identity_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetRecipientEmailResponse {
+  string identity_id = 1;
+  string email = 2;
+}

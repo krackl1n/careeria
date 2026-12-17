@@ -1,0 +1,220 @@
+syntax = "proto3";
+
+package careeria.hiring.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/hiring/v1/hiring.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1;hiringv1";
+
+service OfferService {
+  rpc CreateOffer(CreateOfferRequest) returns (CreateOfferResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/applications/{application_id}/offers"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Offer"
+      summary: "Создать оффер"
+      description: "Создаёт черновик оффера и переводит отклик в этап подготовки оффера."
+      operation_id: "HiringCreateOffer"
+    };
+  }
+  rpc SendOffer(SendOfferRequest) returns (SendOfferResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/offers/{offer_id}/send"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Offer"
+      summary: "Отправить оффер"
+      description: "Проверяет интервью, feedback, состояние и срок предложения."
+      operation_id: "HiringSendOffer"
+    };
+  }
+  rpc AcceptOffer(AcceptOfferRequest) returns (AcceptOfferResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/offers/{offer_id}/accept"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Offer"
+      summary: "Принять оффер"
+      description: "Атомарно фиксирует принятие непросроченного оффера и этап отклика."
+      operation_id: "HiringAcceptOffer"
+    };
+  }
+  rpc DeclineOffer(DeclineOfferRequest) returns (DeclineOfferResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/offers/{offer_id}/decline"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Offer"
+      summary: "Отклонить оффер"
+      description: "Отклоняет предложение и возвращает отклик к интервью."
+      operation_id: "HiringDeclineOffer"
+    };
+  }
+  rpc RevokeOffer(RevokeOfferRequest) returns (RevokeOfferResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/offers/{offer_id}/revoke"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Offer"
+      summary: "Отозвать оффер"
+      description: "Отзывает предложение и возвращает отклик к интервью."
+      operation_id: "HiringRevokeOffer"
+    };
+  }
+  rpc GetOffer(GetOfferRequest) returns (GetOfferResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/hiring/offers/{offer_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Offer"
+      summary: "Получить оффер"
+      description: "Возвращает доступное предложение."
+      operation_id: "HiringGetOffer"
+    };
+  }
+  rpc GetOfferByApplication(GetOfferByApplicationRequest) returns (GetOfferByApplicationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/hiring/applications/{application_id}/offer"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Offer"
+      summary: "Получить последний оффер отклика"
+      description: "Возвращает последнее предложение по доступному отклику."
+      operation_id: "HiringGetOfferByApplication"
+    };
+  }
+}
+
+message CreateOfferRequest {
+  string application_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_application_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 compensation = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string currency = 4 [
+    (validate.rules).string.pattern = "^[A-Z]{3}$",
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string grade = 5 [
+    (validate.rules).string.min_len = 1,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  google.protobuf.Timestamp expires_at = 6 [
+    (validate.rules).timestamp.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message CreateOfferResponse {
+  string offer_id = 1;
+}
+
+message SendOfferRequest {
+  string offer_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message SendOfferResponse {}
+
+message AcceptOfferRequest {
+  string offer_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_application_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message AcceptOfferResponse {}
+
+message DeclineOfferRequest {
+  string offer_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_application_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 4;
+}
+
+message DeclineOfferResponse {}
+
+message RevokeOfferRequest {
+  string offer_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_application_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 4;
+}
+
+message RevokeOfferResponse {}
+
+message GetOfferRequest {
+  string offer_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetOfferResponse {
+  Offer offer = 1;
+}
+
+message GetOfferByApplicationRequest {
+  string application_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetOfferByApplicationResponse {
+  Offer offer = 1;
+}

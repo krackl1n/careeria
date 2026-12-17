@@ -2,8 +2,11 @@ package app
 
 import (
 	"bytes"
+	"github.com/krackl1n/careeria/services/hiring/internal/integrations/meeting"
 	"testing"
 	"time"
+
+	"github.com/krackl1n/careeria/services/hiring/internal/testutil"
 
 	"github.com/krackl1n/careeria/closer"
 	grpcserver "github.com/krackl1n/careeria/grpc/server"
@@ -45,7 +48,14 @@ func TestRuntimesInitialization(t *testing.T) {
 		Closer: closer.New(),
 	}
 
-	app, err := New(dependencies)
+	authorizer := &testutil.Authorization{}
+	app, err := New(
+		dependencies,
+		WithApplicationAuthorizer(authorizer),
+		WithInterviewAuthorizer(authorizer),
+		WithOfferAuthorizer(authorizer),
+		WithMeetingRooms(meeting.Client{Registry: meeting.NewRoomStrategy(meeting.NewOnsiteStrategy(""))}),
+	)
 	require.NoError(t, err)
 
 	runtimes, err := app.Runtimes(t.Context())

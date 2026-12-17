@@ -1,0 +1,226 @@
+syntax = "proto3";
+package careeria.file.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/file/v1/file.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/file/v1;filev1";
+service FileUploadService {
+  rpc BeginUpload(BeginUploadRequest) returns (BeginUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/files/uploads"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Uploads"
+      summary: "Начать загрузку файла"
+      description: "Уполномоченный доменный сервис создаёт файл, сессию и PENDING-привязку. Инициатор определяется доверенным контекстом; operation_id ограничен этим сервисом. Повтор с теми же атрибутами возвращает ту же операцию, а URL выдаётся заново после проверки состояния."
+      operation_id: "FileBeginUpload"
+    };
+  }
+  rpc GetUpload(GetUploadRequest) returns (GetUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/files/uploads/{upload_session_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Uploads"
+      summary: "Получить состояние загрузки"
+      description: "Возвращает файл, сессию и исходную привязку после проверки доступа. Временные URL и внутренние идентификаторы хранилища в наблюдение не входят."
+      operation_id: "FileGetUpload"
+    };
+  }
+  rpc GetUploadOperation(GetUploadOperationRequest) returns (GetUploadOperationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/files/upload-operations/{operation_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Uploads"
+      summary: "Найти операцию загрузки"
+      description: "Позволяет восстановить результат BeginUpload после потери ответа. Операция ищется в пространстве вызывающего сервиса; срок распознавания повтора зависит от хранения записи сессии."
+      operation_id: "FileGetUploadOperation"
+    };
+  }
+  rpc RenewUploadURL(RenewUploadURLRequest) returns (RenewUploadURLResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/files/uploads/{upload_session_id}/upload-url"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Uploads"
+      summary: "Обновить ссылку загрузки части"
+      description: "Выдаёт ограниченное право записи указанной части для действующей UPLOADING-сессии. Срок разрешения сохраняется до ответа; TTL ограничивается серверной политикой и сроком сессии."
+      operation_id: "FileRenewUploadURL"
+    };
+  }
+  rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/files/uploads/{upload_session_id}/complete"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Uploads"
+      summary: "Завершить передачу файла"
+      description: "Запускает завершение загрузки и проверку закреплённой версии байтов. Части обнаруживаются сервисом через хранилище; COMPLETED сессии не означает READY файла. Повтор начатого завершения возвращает текущее состояние, версии применяются к новому переходу."
+      operation_id: "FileCompleteUpload"
+    };
+  }
+  rpc CancelUpload(CancelUploadRequest) returns (CancelUploadResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/files/uploads/{upload_session_id}/cancel"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Uploads"
+      summary: "Отменить загрузку файла"
+      description: "Отменяет незавершённую сессию и планирует безопасную очистку. Повтор отмены возвращает её состояние; завершённую сессию отменить нельзя. Физическое удаление может продолжаться после ответа."
+      operation_id: "FileCancelUpload"
+    };
+  }
+  rpc GetFileStatus(GetFileStatusRequest) returns (GetFileStatusResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/files/{file_id}/status"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "File Uploads"
+      summary: "Получить состояние файла"
+      description: "Возвращает безопасные метаданные после проверки вызывающего сервиса и указанной привязки. Знание идентификатора файла не даёт доступа к нему."
+      operation_id: "FileGetFileStatus"
+    };
+  }
+}
+message BeginUploadRequest {
+  string operation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string owner_identity_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string purpose = 3 [
+    (validate.rules).string = {pattern: "^[a-z][a-z0-9_]{0,127}$"},
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string declared_filename = 4 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 255
+      pattern: "^[^\\x00-\\x1F\\x7F]+$"
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string resource_type = 5 [
+    (validate.rules).string = {
+      min_len: 1
+      max_len: 128
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string resource_id = 6 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  optional int64 declared_size_bytes = 7 [(validate.rules).int64.gt = 0];
+  optional string declared_mime_type = 8 [(validate.rules).string = {
+    min_len: 3
+    max_len: 255
+    pattern: "^[^\\s/;]+/[^\\s/;]+$"
+  }];
+  optional string declared_sha256 = 9 [(validate.rules).string.pattern = "^[a-fA-F0-9]{64}$"];
+}
+message BeginUploadResponse {
+  FileUploadObservation upload = 1;
+  FileUploadPartURL first_part = 2;
+}
+message GetUploadRequest {
+  string upload_session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetUploadResponse {
+  FileUploadObservation upload = 1;
+}
+message GetUploadOperationRequest {
+  string operation_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetUploadOperationResponse {
+  FileUploadObservation upload = 1;
+}
+message RenewUploadURLRequest {
+  string upload_session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int32 part_number = 2 [
+    (validate.rules).int32.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_session_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_file_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message RenewUploadURLResponse {
+  FileUploadObservation upload = 1;
+  FileUploadPartURL part = 2;
+}
+message CompleteUploadRequest {
+  string upload_session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_session_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_file_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message CompleteUploadResponse {
+  FileUploadObservation upload = 1;
+}
+message CancelUploadRequest {
+  string upload_session_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_session_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_file_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message CancelUploadResponse {
+  FileUploadObservation upload = 1;
+}
+message GetFileStatusRequest {
+  string file_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string binding_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetFileStatusResponse {
+  StoredFile file = 1;
+}

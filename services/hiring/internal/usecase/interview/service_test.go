@@ -2,236 +2,399 @@ package interview
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	applicationdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
-	eventdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/event"
-	interviewdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
-	"github.com/krackl1n/careeria/services/hiring/internal/usecase/interview/room"
-	"github.com/stretchr/testify/require"
+	access "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	i "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
+	events "github.com/krackl1n/careeria/services/hiring/internal/integrations/events"
+	f "github.com/krackl1n/careeria/services/hiring/internal/testutil"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-type mockInterviewRepo struct {
-	interviews map[uuid.UUID]*interviewdomain.Interview
+type rooms struct {
+	provisions, teardowns, accesses int
+	failCleanup                     bool
 }
 
-func newMockInterviewRepo() *mockInterviewRepo {
-	return &mockInterviewRepo{interviews: make(map[uuid.UUID]*interviewdomain.Interview)}
-}
-
-func (m *mockInterviewRepo) Create(_ context.Context, it *interviewdomain.Interview) error {
-	m.interviews[it.ID] = it
-	return nil
-}
-
-func (m *mockInterviewRepo) Update(_ context.Context, it *interviewdomain.Interview) error {
-	m.interviews[it.ID] = it
-	return nil
-}
-
-func (m *mockInterviewRepo) GetByID(_ context.Context, id uuid.UUID) (*interviewdomain.Interview, error) {
-	it, ok := m.interviews[id]
-	if !ok {
-		return nil, interviewdomain.ErrNotFound
+func (r *rooms) Provision(
+	ctx context.Context,
+	_ i.MeetingFormat,
+	_, _ uuid.UUID,
+	_ i.InterviewType,
+	_, _ time.Time,
+	_ string,
+) (string, error) {
+	if f.InTransaction(ctx) {
+		return "", errors.New("meeting provision inside SQL transaction")
 	}
-	return it, nil
+	r.provisions++
+	return "Office", nil
 }
 
-func (m *mockInterviewRepo) ListByApplicationID(_ context.Context, appID uuid.UUID) ([]*interviewdomain.Interview, error) {
-	var list []*interviewdomain.Interview
-	for _, it := range m.interviews {
-		if it.ApplicationID == appID {
-			list = append(list, it)
-		}
+func (r *rooms) Access(ctx context.Context, _ i.MeetingFormat, _, _ uuid.UUID, _ i.ParticipantRole, _ string) (i.MeetingAccess, error) {
+	if f.InTransaction(ctx) {
+		return i.MeetingAccess{}, errors.New("access inside SQL transaction")
 	}
-	return list, nil
+	r.accesses++
+	return i.MeetingAccess{JoinURL: "Office"}, nil
 }
 
-type mockAppStageChecker struct {
-	stage applicationdomain.PipelineStage
-}
-
-func (m *mockAppStageChecker) GetStage(_ context.Context, _ uuid.UUID) (applicationdomain.PipelineStage, error) {
-	return m.stage, nil
-}
-
-type mockConferenceClient struct {
-	createdRooms []string
-	endedRooms   []string
-}
-
-func (m *mockConferenceClient) CreateRoom(_ context.Context, roomName string) (string, error) {
-	m.createdRooms = append(m.createdRooms, roomName)
-	return "https://livekit.example/rooms/" + roomName, nil
-}
-
-func (m *mockConferenceClient) EndRoom(_ context.Context, roomName string) error {
-	m.endedRooms = append(m.endedRooms, roomName)
-	return nil
-}
-
-type mockOutboxRepo struct {
-	messages []eventdomain.Message
-}
-
-func (m *mockOutboxRepo) Save(_ context.Context, msg eventdomain.Message) error {
-	m.messages = append(m.messages, msg)
-	return nil
-}
-
-type mockAuthPort struct{}
-
-func (m *mockAuthPort) CanManageInterview(_ context.Context, _, _ uuid.UUID) error {
-	return nil
-}
-
-func (m *mockAuthPort) CanSubmitFeedback(_ context.Context, _, _ uuid.UUID) error {
-	return nil
-}
-
-type mockTxManager struct{}
-
-func (m *mockTxManager) Do(ctx context.Context, fn func(context.Context) error) error {
-	return fn(ctx)
-}
-
-type fixedClock struct {
-	now time.Time
-}
-
-func (c fixedClock) Now() time.Time {
-	return c.now
-}
-
-type sequentialIDGen struct {
-	ids []uuid.UUID
-	idx int
-}
-
-func (g *sequentialIDGen) New() uuid.UUID {
-	if g.idx < len(g.ids) {
-		id := g.ids[g.idx]
-		g.idx++
-		return id
+func (r *rooms) Teardown(ctx context.Context, _ i.MeetingFormat, _ uuid.UUID, _ string) error {
+	if f.InTransaction(ctx) {
+		return errors.New("cleanup inside SQL transaction")
 	}
-	return uuid.New()
+	r.teardowns++
+	if r.failCleanup {
+		return errors.New("cleanup unavailable")
+	}
+	return nil
 }
 
-func TestInterviewService(t *testing.T) {
-	ctx := context.Background()
-	itRepo := newMockInterviewRepo()
-	appChecker := &mockAppStageChecker{stage: applicationdomain.StageInterview}
-	confClient := &mockConferenceClient{}
-
-	roomStrategy := room.NewRoomStrategy(
-		room.NewLiveKitStrategy(confClient),
-		room.NewOnsiteStrategy("Main Office, 4th floor"),
+func fixture(t *testing.T) (*Service, *f.Store, *f.Authorization, *f.Clock, *a.JobApplication, *i.Interview, uuid.UUID, *rooms) {
+	t.Helper()
+	store := f.NewStore()
+	auth := &f.Authorization{}
+	clock := &f.Clock{Time: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	actor := uuid.New()
+	app, err := a.New(uuid.New(), uuid.New(), uuid.New(), actor, clock.Time)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.ChangeStage(a.StageScreening, actor, "", clock.Time); err != nil {
+		t.Fatal(err)
+	}
+	store.Apps[app.ID] = app
+	it, err := i.Schedule(
+		uuid.New(),
+		app.ID,
+		i.TypeTechnical,
+		i.FormatOnsite,
+		clock.Time.Add(time.Hour),
+		clock.Time.Add(2*time.Hour),
+		[]i.Participant{{UserID: actor, Role: i.RoleInterviewer}},
+		"Office",
+		clock.Time,
 	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.Interviews[it.ID] = it
+	ids := f.IDs{}
+	rooms := &rooms{}
+	s, constructorErr := NewService(
+		f.Interviews{S: store},
+		f.Applications{S: store},
+		rooms,
+		f.Outbox{S: store},
+		auth,
+		store,
+		events.NewFactory(ids),
+		clock,
+		ids,
+	)
+	if constructorErr != nil {
+		t.Fatal(constructorErr)
+	}
+	return s, store, auth, clock, app, it, actor, rooms
+}
 
-	outboxRepo := &mockOutboxRepo{}
-	authPort := &mockAuthPort{}
-	txMgr := &mockTxManager{}
+func TestScheduleInterview(t *testing.T) {
+	for _, tc := range []struct {
+		name                    string
+		invalid, outbox, denied bool
+		want                    apperr.Type
+	}{
+		{name: "success"},
+		{name: "invalid dates", invalid: true, want: apperr.TypeInvalidArgument},
+		{name: "denied", denied: true, want: apperr.TypeForbidden},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, auth, clock, app, _, actor, room := fixture(t)
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			store.FailOutbox = tc.outbox
+			start := clock.Time.Add(time.Hour)
+			end := clock.Time.Add(2 * time.Hour)
+			if tc.invalid {
+				end = start
+			}
+			id, err := s.ScheduleInterview(
+				context.Background(),
+				app.ID,
+				actor,
+				i.TypeTechnical,
+				i.FormatOnsite,
+				start,
+				end,
+				[]i.Participant{{UserID: actor, Role: i.RoleInterviewer}},
+				"Office",
+			)
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if len(store.Interviews) != 1 || len(store.Messages) != 0 {
+					t.Fatal("failed schedule committed state")
+				}
+				if tc.invalid && room.provisions != 0 {
+					t.Fatal("invalid request created external room")
+				}
+				if tc.outbox && room.teardowns != 1 {
+					t.Fatal("failed transaction leaked room")
+				}
+				return
+			}
+			if err != nil || store.Interviews[id] == nil || len(store.Messages) != 1 {
+				t.Fatalf("schedule failed: %v", err)
+			}
+		})
+	}
+}
 
-	now := time.Now().UTC()
-	clock := fixedClock{now: now}
-	interviewID1 := uuid.New()
-	interviewID2 := uuid.New()
-	idGen := &sequentialIDGen{ids: []uuid.UUID{interviewID1, interviewID2}}
-	eventFactory := eventdomain.NewFactory(idGen)
+func TestCompleteInterview(t *testing.T) {
+	for _, tc := range []struct {
+		name                    string
+		stale, outbox, observer bool
+		want                    apperr.Type
+	}{
+		{name: "success"},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, _, _, it, actor, room := fixture(t)
+			if tc.observer {
+				it.Participants[0].Role = i.RoleObserver
+			}
+			expected := int64(1)
+			if tc.stale {
+				expected = 2
+			}
+			store.FailOutbox = tc.outbox
+			err := s.CompleteInterview(context.Background(), it.ID, actor, expected)
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Interviews[it.ID].Version != 1 || len(store.Messages) != 0 {
+					t.Fatal("failed operation changed state or outbox")
+				}
+				if room.teardowns != 0 {
+					t.Fatal("failed transaction destroyed active meeting")
+				}
+				return
+			}
+			if err != nil || store.Interviews[it.ID].Status != i.StatusCompleted || len(store.Messages) != 1 {
+				t.Fatalf("operation failed: %v", err)
+			}
+		})
+	}
+}
 
-	svc := NewService(itRepo, appChecker, roomStrategy, outboxRepo, authPort, txMgr, eventFactory, clock, idGen)
+func TestCancelInterview(t *testing.T) {
+	for _, tc := range []struct {
+		name                    string
+		stale, outbox, observer bool
+		want                    apperr.Type
+	}{
+		{name: "success"},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, _, _, it, actor, room := fixture(t)
+			if tc.observer {
+				it.Participants[0].Role = i.RoleObserver
+			}
+			expected := int64(1)
+			if tc.stale {
+				expected = 2
+			}
+			store.FailOutbox = tc.outbox
+			err := s.CancelInterview(context.Background(), it.ID, actor, expected, "reason")
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Interviews[it.ID].Version != 1 || len(store.Messages) != 0 {
+					t.Fatal("failed operation changed state or outbox")
+				}
+				if room.teardowns != 0 {
+					t.Fatal("failed transaction destroyed active meeting")
+				}
+				return
+			}
+			if err != nil || store.Interviews[it.ID].Status != i.StatusCancelled || len(store.Messages) != 1 {
+				t.Fatalf("operation failed: %v", err)
+			}
+			if room.teardowns != 1 {
+				t.Fatal("cancelled meeting not released")
+			}
+		})
+	}
+}
 
-	appID := uuid.New()
-	actorID := uuid.New()
-	interviewerID := uuid.New()
+func TestSubmitFeedback(t *testing.T) {
+	for _, tc := range []struct {
+		name                    string
+		stale, outbox, observer bool
+		want                    apperr.Type
+	}{
+		{name: "success"},
+		{name: "stale", stale: true, want: apperr.TypeAborted},
+		{name: "outbox rollback", outbox: true, want: apperr.TypeUnavailable},
+		{name: "observer", observer: true, want: apperr.TypeForbidden},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, _, _, it, actor, room := fixture(t)
+			if tc.observer {
+				it.Participants[0].Role = i.RoleObserver
+			}
+			expected := int64(1)
+			if tc.stale {
+				expected = 2
+			}
+			store.FailOutbox = tc.outbox
+			err := s.SubmitFeedback(context.Background(), it.ID, actor, expected, 4, "notes")
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if store.Interviews[it.ID].Version != 1 || len(store.Messages) != 0 {
+					t.Fatal("failed operation changed state or outbox")
+				}
+				if room.teardowns != 0 {
+					t.Fatal("failed transaction destroyed active meeting")
+				}
+				return
+			}
+			if err != nil || store.Interviews[it.ID].Status != i.StatusScheduled || len(store.Messages) != 1 {
+				t.Fatalf("operation failed: %v", err)
+			}
+		})
+	}
+}
 
-	startTime := now.Add(2 * time.Hour)
-	endTime := startTime.Add(time.Hour)
+func TestGetMeetingAccess(t *testing.T) {
+	for _, tc := range []struct {
+		name                       string
+		foreign, cancelled, denied bool
+		want                       apperr.Type
+	}{
+		{name: "participant"},
+		{name: "foreign actor", foreign: true, want: apperr.TypeForbidden},
+		{name: "cancelled", cancelled: true, want: apperr.TypeConflict},
+		{name: "denied", denied: true, want: apperr.TypeForbidden},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _, auth, clock, _, it, actor, rooms := fixture(t)
+			if tc.foreign {
+				actor = uuid.New()
+			}
+			if tc.cancelled {
+				if err := it.Cancel("", clock.Time); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			got, err := s.GetMeetingAccess(context.Background(), it.ID, actor)
+			if tc.want != 0 {
+				if !apperr.IsType(err, tc.want) {
+					t.Fatalf("error=%v", err)
+				}
+				if rooms.accesses != 0 {
+					t.Fatal("unauthorized actor obtained meeting credentials")
+				}
+				return
+			}
+			if err != nil || got.JoinURL != "Office" {
+				t.Fatalf("access failed: %v", err)
+			}
+		})
+	}
+}
 
-	pInterviewer, err := interviewdomain.NewParticipant(interviewerID, interviewdomain.RoleInterviewer)
-	require.NoError(t, err)
+func TestCancelInterviewCleanupRetry(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		firstFailure bool
+	}{{"cleanup success", false}, {"retry cleanup after committed cancel", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, store, _, _, _, it, actor, rooms := fixture(t)
+			rooms.failCleanup = tc.firstFailure
+			err := s.CancelInterview(context.Background(), it.ID, actor, 1, "reason")
+			if tc.firstFailure {
+				if !apperr.IsType(err, apperr.TypeUnavailable) || store.Interviews[it.ID].Status != i.StatusCancelled {
+					t.Fatal("cleanup failure reverted cancellation")
+				}
+				rooms.failCleanup = false
+				if err := s.CancelInterview(context.Background(), it.ID, actor, store.Interviews[it.ID].Version, "reason"); err != nil {
+					t.Fatal(err)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+			if len(store.Messages) != 1 {
+				t.Fatal("cleanup retry duplicated cancellation event")
+			}
+		})
+	}
+}
 
-	id1, err := svc.ScheduleInterview(ctx, ScheduleInterviewInput{
-		ApplicationID:      appID,
-		InterviewType:      interviewdomain.TypeTechnical,
-		Format:             interviewdomain.FormatOnlineLiveKit,
-		ScheduledStartTime: startTime,
-		ScheduledEndTime:   endTime,
-		Participants:       []interviewdomain.Participant{pInterviewer},
-		ActorID:            actorID,
-	})
-	require.NoError(t, err)
-	require.Equal(t, interviewID1, id1)
-	require.Len(t, confClient.createdRooms, 1)
-	require.Len(t, outboxRepo.messages, 1)
+func TestGetInterview(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		denied bool
+	}{{"visible", false}, {"denied", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _, auth, _, _, it, actor, _ := fixture(t)
+			_ = it
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			got, err := s.GetInterview(context.Background(), it.ID, actor)
+			if tc.denied {
+				if !apperr.IsType(err, apperr.TypeForbidden) {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err != nil || got == nil {
+				t.Fatalf("query failed: %v", err)
+			}
+		})
+	}
+}
 
-	access, err := svc.GetMeetingAccess(ctx, GetMeetingAccessInput{
-		InterviewID: interviewID1,
-		ActorID:     interviewerID,
-	})
-	require.NoError(t, err)
-	require.NotEmpty(t, access.JoinURL)
-	require.NotEmpty(t, access.Token)
-
-	err = svc.SubmitFeedback(ctx, SubmitFeedbackInput{
-		InterviewID:       interviewID1,
-		InterviewerUserID: interviewerID,
-		Score:             5,
-		Notes:             "Exceeded expectations in algorithms and design",
-	})
-	require.NoError(t, err)
-	require.Len(t, outboxRepo.messages, 2)
-
-	err = svc.CompleteInterview(ctx, CompleteInterviewInput{
-		InterviewID: interviewID1,
-		ActorID:     actorID,
-	})
-	require.NoError(t, err)
-	require.Len(t, outboxRepo.messages, 3)
-
-	it, err := svc.GetInterview(ctx, interviewID1, actorID)
-	require.NoError(t, err)
-	require.Equal(t, interviewdomain.StatusCompleted, it.Status)
-	require.Equal(t, interviewdomain.FormatOnlineLiveKit, it.Format)
-	require.Len(t, it.Feedbacks, 1)
-
-	pHr, err := interviewdomain.NewParticipant(interviewerID, interviewdomain.RoleRecruiter)
-	require.NoError(t, err)
-
-	id2, err := svc.ScheduleInterview(ctx, ScheduleInterviewInput{
-		ApplicationID:      appID,
-		InterviewType:      interviewdomain.TypeBehavioral,
-		Format:             interviewdomain.FormatOnsite,
-		ScheduledStartTime: startTime.Add(24 * time.Hour),
-		ScheduledEndTime:   endTime.Add(24 * time.Hour),
-		Location:           "Room 302, Green Wing",
-		Participants:       []interviewdomain.Participant{pHr},
-		ActorID:            actorID,
-	})
-	require.NoError(t, err)
-	require.NotEqual(t, uuid.Nil, id2)
-
-	onsiteIt, err := svc.GetInterview(ctx, id2, actorID)
-	require.NoError(t, err)
-	require.Equal(t, interviewdomain.FormatOnsite, onsiteIt.Format)
-	require.Equal(t, "Room 302, Green Wing", onsiteIt.MeetingRoomURL)
-
-	onsiteAccess, err := svc.GetMeetingAccess(ctx, GetMeetingAccessInput{
-		InterviewID: id2,
-		ActorID:     interviewerID,
-	})
-	require.NoError(t, err)
-	require.Contains(t, onsiteAccess.Instructions, "Room 302, Green Wing")
-
-	err = svc.CancelInterview(ctx, CancelInterviewInput{
-		InterviewID: id2,
-		Reason:      "Rescheduled by recruiter",
-		ActorID:     actorID,
-	})
-	require.NoError(t, err)
-	cancelledIt, err := svc.GetInterview(ctx, id2, actorID)
-	require.NoError(t, err)
-	require.Equal(t, interviewdomain.StatusCancelled, cancelledIt.Status)
+func TestListInterviewsByApplication(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		denied bool
+	}{{"visible", false}, {"denied", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, _, auth, _, app, it, actor, _ := fixture(t)
+			_ = it
+			if tc.denied {
+				auth.Err = access.ErrDenied
+			}
+			got, err := s.ListInterviewsByApplication(context.Background(), app.ID, actor)
+			if tc.denied {
+				if !apperr.IsType(err, apperr.TypeForbidden) {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err != nil || got == nil {
+				t.Fatalf("query failed: %v", err)
+			}
+		})
+	}
 }

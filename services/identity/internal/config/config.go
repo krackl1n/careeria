@@ -20,6 +20,8 @@ import (
 )
 
 type Config struct {
+	DirectoryServiceToken     string
+	RecipientServiceToken     string
 	Logger                    sharedlogger.Config
 	Metrics                   sharedmetrics.Config
 	Tracing                   sharedtracing.Config
@@ -51,6 +53,12 @@ func (c RedisConfig) Validate() error {
 }
 
 func (c Config) Validate() error {
+	if strings.ContainsAny(c.DirectoryServiceToken, " \t\r\n") {
+		return fmt.Errorf("directory service token must not contain whitespace")
+	}
+	if strings.ContainsAny(c.RecipientServiceToken, " \t\r\n") {
+		return fmt.Errorf("recipient service token must not contain whitespace")
+	}
 	if err := c.Logger.Validate(); err != nil {
 		return fmt.Errorf("validate logger config: %w", err)
 	}

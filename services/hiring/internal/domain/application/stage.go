@@ -84,7 +84,9 @@ func (s PipelineStage) CanTransitionTo(target PipelineStage) bool {
 func ParseStage(value string) (PipelineStage, error) {
 	stage := PipelineStage(value)
 	if !stage.Valid() {
-		return "", fmt.Errorf("invalid pipeline stage: %q", value)
+		return "", fmt.Errorf("%w: %q", ErrInvalidStage, value)
 	}
 	return stage, nil
 }
+
+func (s PipelineStage) CanScheduleInterview() bool { return s == StageInterview || s == StageScreening }

@@ -7,122 +7,133 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/krackl1n/careeria/services/hiring/internal/domain/apperr"
-	applicationdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
-	interviewdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
-	"github.com/krackl1n/careeria/services/hiring/internal/usecase/interview/room"
+	accessdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
+	i "github.com/krackl1n/careeria/services/hiring/internal/domain/interview"
+	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-type ScheduleInterviewInput struct {
-	ApplicationID      uuid.UUID
-	InterviewType      interviewdomain.InterviewType
-	Format             interviewdomain.MeetingFormat
-	ScheduledStartTime time.Time
-	ScheduledEndTime   time.Time
-	Participants       []interviewdomain.Participant
-	Location           string
-	ActorID            uuid.UUID
-}
-
-func (s *Service) ScheduleInterview(ctx context.Context, input ScheduleInterviewInput) (uuid.UUID, error) {
-	if input.ApplicationID == uuid.Nil {
-		return uuid.Nil, apperr.InvalidArgument("empty_application_id", "application ID is required", nil)
+func (s *Service) ScheduleInterview(
+	ctx context.Context,
+	applicationID, actorID uuid.UUID,
+	kind i.InterviewType,
+	format i.MeetingFormat,
+	start, end time.Time,
+	participants []i.Participant,
+	location string,
+) (result uuid.UUID, resultErr error) {
+	if actorID == uuid.Nil {
+		return uuid.Nil, apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
 	}
-	if input.ActorID == uuid.Nil {
-		return uuid.Nil, apperr.InvalidArgument("empty_actor_id", "actor ID is required", nil)
+	if err := s.authorizer.CanManageInterview(ctx, actorID, applicationID); err != nil {
+		if errors.Is(err, accessdomain.ErrDenied) {
+			return uuid.Nil, apperr.Forbidden("interview_forbidden", "actor cannot perform this action", err)
+		}
+		return uuid.Nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
 	}
-	if input.Format == "" {
-		input.Format = interviewdomain.FormatOnlineLiveKit
-	}
-
-	if err := s.authPort.CanManageInterview(ctx, input.ActorID, input.ApplicationID); err != nil {
-		return uuid.Nil, err
-	}
-
-	stage, err := s.appChecker.GetStage(ctx, input.ApplicationID)
+	now := s.clock.Now().UTC()
+	id := s.idGen.New()
+	it, err := i.Schedule(id, applicationID, kind, format, start, end, participants, location, now)
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("check application stage: %w", err)
+		return uuid.Nil, apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", err)
 	}
-
-	if stage != applicationdomain.StageInterview && stage != applicationdomain.StageScreening {
+	stage, err := s.appChecker.GetStage(ctx, applicationID)
+	if err != nil {
+		if errors.Is(err, a.ErrNotFound) {
+			return uuid.Nil, apperr.NotFound("application_not_found", "application was not found", err)
+		}
+		if errors.Is(err, a.ErrVersionConflict) {
+			return uuid.Nil, apperr.New(apperr.TypeAborted, "application_version_conflict", "resource version changed", err)
+		}
+		if errors.Is(err, a.ErrActiveApplicationExists) {
+			return uuid.Nil, apperr.Conflict("application_already_active", "an active resource already exists", err)
+		}
+		return uuid.Nil, apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
+	}
+	if !stage.CanScheduleInterview() {
 		return uuid.Nil, apperr.Conflict(
-			"invalid_stage",
-			fmt.Sprintf("cannot schedule interview for application in stage %s", stage),
-			nil,
+			"interview_invalid_state",
+			"operation is not allowed in the current state",
+			a.ErrInvalidStageTransition,
 		)
 	}
-
-	now := s.clock.Now().UTC()
-	interviewID := s.idGen.New()
-
-	roomURL := input.Location
-	if s.roomStrategy != nil {
-		res, err := s.roomStrategy.Provision(ctx, input.Format, room.ProvisionRequest{
-			InterviewID:   interviewID,
-			ApplicationID: input.ApplicationID,
-			InterviewType: input.InterviewType,
-			StartTime:     input.ScheduledStartTime,
-			EndTime:       input.ScheduledEndTime,
-			Location:      input.Location,
-		})
+	url, err := s.roomStrategy.Provision(ctx, format, id, applicationID, kind, start, end, location)
+	if err != nil {
+		return uuid.Nil, apperr.Unavailable("meeting_provision_failed", "meeting provider is unavailable", err)
+	}
+	it, err = i.Schedule(id, applicationID, kind, format, start, end, participants, url, now)
+	if err != nil {
+		return uuid.Nil, apperr.InvalidArgument(
+			"interview_invalid_input",
+			"invalid hiring data",
+			errors.Join(err, s.roomStrategy.Teardown(ctx, format, id, url)),
+		)
+	}
+	resultErr = s.txManager.Do(ctx, func(txCtx context.Context) error {
+		stage, err := s.appChecker.LockStage(txCtx, applicationID)
 		if err != nil {
-			if errors.Is(err, room.ErrUnsupportedFormat) {
-				return uuid.Nil, apperr.InvalidArgument("unsupported_format", err.Error(), err)
+			if errors.Is(err, a.ErrNotFound) {
+				return apperr.NotFound("application_not_found", "application was not found", err)
 			}
-			return uuid.Nil, fmt.Errorf("provision meeting room: %w", err)
+			if errors.Is(err, a.ErrVersionConflict) {
+				return apperr.New(apperr.TypeAborted, "application_version_conflict", "resource version changed", err)
+			}
+			if errors.Is(err, a.ErrActiveApplicationExists) {
+				return apperr.Conflict("application_already_active", "an active resource already exists", err)
+			}
+			return apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
 		}
-		roomURL = res.MeetingURL
-	}
-
-	it, err := interviewdomain.Schedule(
-		interviewID,
-		input.ApplicationID,
-		input.InterviewType,
-		input.Format,
-		input.ScheduledStartTime,
-		input.ScheduledEndTime,
-		input.Participants,
-		roomURL,
-		now,
-	)
-	if err != nil {
-		return uuid.Nil, apperr.InvalidArgument("invalid_interview_params", err.Error(), err)
-	}
-
-	payload := interviewdomain.InterviewScheduledPayload{
-		InterviewID:   interviewID,
-		ApplicationID: input.ApplicationID,
-		InterviewType: it.InterviewType,
-		StartTime:     it.ScheduledStartTime,
-		EndTime:       it.ScheduledEndTime,
-		Participants:  it.Participants,
-	}
-
-	version := it.Version
-	eventMsg, err := s.eventFactory.Create(
-		interviewdomain.EventTypeInterviewScheduled,
-		interviewdomain.AggregateTypeInterview,
-		interviewID,
-		&version,
-		payload,
-		now,
-	)
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("create interview scheduled event: %w", err)
-	}
-
-	err = s.txManager.Do(ctx, func(txCtx context.Context) error {
+		if !stage.CanScheduleInterview() {
+			return apperr.Conflict(
+				"interview_invalid_state",
+				"operation is not allowed in the current state",
+				a.ErrInvalidStageTransition,
+			)
+		}
 		if err := s.interviewRepo.Create(txCtx, it); err != nil {
-			return fmt.Errorf("save interview: %w", err)
+			if errors.Is(err, i.ErrNotFound) {
+				return apperr.NotFound("interview_not_found", "interview was not found", err)
+			}
+			if errors.Is(err, i.ErrVersionConflict) {
+				return apperr.New(apperr.TypeAborted, "interview_version_conflict", "resource version changed", err)
+			}
+			return apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
 		}
-		if err := s.outboxRepo.Save(txCtx, eventMsg); err != nil {
-			return fmt.Errorf("save outbox event: %w", err)
+		{
+			message, eventErr := s.eventFactory.Create(
+				i.EventTypeInterviewScheduled,
+				i.AggregateTypeInterview,
+				it.ID,
+				&it.Version,
+				i.InterviewScheduledPayload{
+					InterviewID:   it.ID,
+					ApplicationID: applicationID,
+					InterviewType: kind,
+					StartTime:     start,
+					EndTime:       end,
+					Participants:  it.Participants,
+				},
+				now,
+			)
+			if eventErr != nil {
+				return apperr.Internal("interview_event_failed", "could not prepare hiring event", eventErr)
+			}
+			if err := s.outboxRepo.Save(txCtx, message); err != nil {
+				return apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
+			}
 		}
 		return nil
 	})
-	if err != nil {
-		return uuid.Nil, err
+	if resultErr != nil {
+		cleanupErr := s.roomStrategy.Teardown(ctx, format, id, url)
+		if cleanupErr != nil {
+			resultErr = errors.Join(resultErr, fmt.Errorf("release uncommitted meeting: %w", cleanupErr))
+		}
+		var applicationError *apperr.Error
+		if !errors.As(resultErr, &applicationError) {
+			resultErr = apperr.Unavailable("interview_transaction_failed", "could not save hiring changes", resultErr)
+		}
+		return uuid.Nil, resultErr
 	}
-
-	return interviewID, nil
+	return id, nil
 }

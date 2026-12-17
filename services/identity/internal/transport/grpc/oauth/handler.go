@@ -14,6 +14,8 @@ type Handler struct {
 }
 
 type Service interface {
+	RevokeToken(context.Context, oauthusecase.RevokeTokenInput) error
+	GetUserInfo(context.Context, oauthusecase.GetUserInfoInput) (oauthusecase.GetUserInfoOutput, error)
 	StartAuthorization(context.Context, oauthusecase.StartAuthorizationInput) (oauthusecase.StartAuthorizationOutput, error)
 	ContinueAuthorization(context.Context, oauthusecase.ContinueAuthorizationInput) (oauthusecase.ContinueAuthorizationOutput, error)
 	ExchangeAuthorizationCode(context.Context, oauthusecase.ExchangeAuthorizationCodeInput) (oauthusecase.ExchangeAuthorizationCodeOutput, error)

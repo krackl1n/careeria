@@ -1,6 +1,8 @@
 package app
 
 import (
+	companypb "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
+	companyadapter "github.com/krackl1n/careeria/services/vacancy/internal/integrations/company"
 	"github.com/krackl1n/careeria/services/vacancy/internal/integrations/events"
 	"github.com/krackl1n/careeria/services/vacancy/internal/integrations/fingerprint"
 	"github.com/krackl1n/careeria/services/vacancy/internal/service/creation"
@@ -19,7 +21,7 @@ func (a *App) Vacancy() (*commands.Service, error) {
 	}, a.Transactions(), a.clock, a.ids, creation.Reader{
 		Index:     a.CreationRequests(),
 		Vacancies: a.Vacancies(),
-	}, fingerprint.Fingerprints{})
+	}, fingerprint.Fingerprints{}, companyadapter.New(companypb.NewCompanyServiceClient(a.dependencies.CompanyConnection)))
 	if err != nil {
 		return nil, err
 	}

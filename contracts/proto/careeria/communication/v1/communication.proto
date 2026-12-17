@@ -1,0 +1,126 @@
+syntax = "proto3";
+package careeria.communication.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/communication/v1;communicationv1";
+enum ConversationType {
+  CONVERSATION_TYPE_UNSPECIFIED = 0;
+  CONVERSATION_TYPE_DIRECT = 1;
+  CONVERSATION_TYPE_APPLICATION = 2;
+  CONVERSATION_TYPE_INTERVIEW = 3;
+}
+enum ConversationStatus {
+  CONVERSATION_STATUS_UNSPECIFIED = 0;
+  CONVERSATION_STATUS_ACTIVE = 1;
+  CONVERSATION_STATUS_READ_ONLY = 2;
+  CONVERSATION_STATUS_ARCHIVED = 3;
+}
+enum ConversationRole {
+  CONVERSATION_ROLE_UNSPECIFIED = 0;
+  CONVERSATION_ROLE_OWNER = 1;
+  CONVERSATION_ROLE_MEMBER = 2;
+}
+enum ConversationMembershipStatus {
+  CONVERSATION_MEMBERSHIP_STATUS_UNSPECIFIED = 0;
+  CONVERSATION_MEMBERSHIP_STATUS_ACTIVE = 1;
+  CONVERSATION_MEMBERSHIP_STATUS_REMOVED = 2;
+}
+enum ConversationMessageStatus {
+  CONVERSATION_MESSAGE_STATUS_UNSPECIFIED = 0;
+  CONVERSATION_MESSAGE_STATUS_SENT = 1;
+  CONVERSATION_MESSAGE_STATUS_EDITED = 2;
+  CONVERSATION_MESSAGE_STATUS_SOFT_DELETED = 3;
+}
+enum MessageSendStatus {
+  MESSAGE_SEND_STATUS_UNSPECIFIED = 0;
+  MESSAGE_SEND_STATUS_PREPARING = 1;
+  MESSAGE_SEND_STATUS_READY = 2;
+  MESSAGE_SEND_STATUS_SENT = 3;
+  MESSAGE_SEND_STATUS_FAILED = 4;
+}
+
+message Conversation {
+  string id = 1;
+  ConversationType type = 2;
+  optional string context_id = 3;
+  ConversationStatus status = 4;
+  int64 last_message_sequence = 5;
+  int64 version = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+message ConversationParticipant {
+  string conversation_id = 1;
+  string identity_id = 2;
+  ConversationRole role = 3;
+  ConversationMembershipStatus status = 4;
+  int64 visible_from_sequence = 5;
+  google.protobuf.Timestamp joined_at = 6;
+  google.protobuf.Timestamp removed_at = 7;
+  google.protobuf.Timestamp archived_at = 8;
+  bool is_muted = 9;
+}
+message ConversationSummary {
+  Conversation conversation = 1;
+  int64 visible_from_sequence = 2;
+  optional int64 last_read_sequence = 3;
+  google.protobuf.Timestamp archived_at = 4;
+}
+message MessageAttachment {
+  string id = 1;
+  string file_id = 2;
+  string file_name = 3;
+  int64 size_bytes = 4;
+  string mime_type = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+message ConversationMessage {
+  string id = 1;
+  string conversation_id = 2;
+  int64 sequence = 3;
+  string sender_id = 4;
+  optional string reply_to_message_id = 5;
+  string content = 6;
+  ConversationMessageStatus status = 7;
+  repeated MessageAttachment attachments = 8;
+  int64 version = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  google.protobuf.Timestamp edited_at = 12;
+  google.protobuf.Timestamp deleted_at = 13;
+}
+message ReactionSummary {
+  string emoji_code = 1;
+  int64 count = 2;
+  bool reacted_by_me = 3;
+}
+message ConversationMessageView {
+  ConversationMessage message = 1;
+  repeated ReactionSummary reactions = 2;
+  int64 thread_reply_count = 3;
+}
+message ConversationReadReceipt {
+  string conversation_id = 1;
+  string identity_id = 2;
+  optional int64 last_read_sequence = 3;
+  google.protobuf.Timestamp updated_at = 4;
+}
+message MessageReaction {
+  string message_id = 1;
+  string identity_id = 2;
+  string emoji_code = 3;
+  google.protobuf.Timestamp created_at = 4;
+}
+message MessageSendOperation {
+  string id = 1;
+  string conversation_id = 2;
+  string message_id = 3;
+  MessageSendStatus status = 4;
+  string failure_code = 5;
+  bool attachment_cleanup_pending = 6;
+  optional int64 message_sequence = 7;
+  int64 version = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}

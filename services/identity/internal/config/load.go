@@ -29,7 +29,7 @@ func load(file string) (Config, error) {
 	if err := sharedconfig.Load(sharedconfig.Options{
 		File:        file,
 		EnvPrefix:   envPrefix,
-		EnvOnly:     []string{"postgres.connection.password", "kafka_producer.connection.sasl.password"},
+		EnvOnly:     []string{"postgres.connection.password", "kafka_producer.connection.sasl.password", "recipient_service_token", "directory_service_token"},
 		RequiredEnv: []string{"postgres.connection.password"},
 	}, &cfg); err != nil {
 		return Config{}, fmt.Errorf("load identity config: %w", err)

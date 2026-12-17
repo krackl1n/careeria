@@ -12,3 +12,9 @@ var (
 	ErrTerminalStage          = errors.New("application is in terminal stage")
 	ErrInvalidStage           = errors.New("invalid pipeline stage")
 )
+
+var ErrVersionConflict = errors.New("aggregate version changed")
+var ErrInvalidTime = errors.New("invalid aggregate modification time")
+var ErrActiveApplicationExists = errors.New("active application already exists")
+
+var ErrIneligible = errors.New("candidate or vacancy is not eligible for an application")

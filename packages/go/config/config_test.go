@@ -248,17 +248,18 @@ kafka:
 
 func TestSnakeCase(t *testing.T) {
 	cases := map[string]string{
-		"Address":         "address",
-		"HTTPAddress":     "http_address",
-		"GRPCPort":        "grpc_port",
-		"OTLPEndpoint":    "otlp_endpoint",
-		"SASLPassword":    "sasl_password",
-		"OAuthClientID":   "oauth_client_id",
-		"JWKSCache":       "jwks_cache",
-		"CacheTTL":        "cache_ttl",
-		"HTTP2Enabled":    "http2_enabled",
-		"TLSConfig":       "tls_config",
-		"ShutdownTimeout": "shutdown_timeout",
+		"Address":          "address",
+		"HTTPAddress":      "http_address",
+		"AllowedMIMETypes": "allowed_mime_types",
+		"GRPCPort":         "grpc_port",
+		"OTLPEndpoint":     "otlp_endpoint",
+		"SASLPassword":     "sasl_password",
+		"OAuthClientID":    "oauth_client_id",
+		"JWKSCache":        "jwks_cache",
+		"CacheTTL":         "cache_ttl",
+		"HTTP2Enabled":     "http2_enabled",
+		"TLSConfig":        "tls_config",
+		"ShutdownTimeout":  "shutdown_timeout",
 	}
 
 	for input, expected := range cases {

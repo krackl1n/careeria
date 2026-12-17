@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"time"
 
 	openfgagrpc "github.com/krackl1n/careeria/authz/openfga/grpc"
 	grpcclient "github.com/krackl1n/careeria/grpc/client"
@@ -12,6 +13,10 @@ import (
 )
 
 type Config struct {
+	IntegrationTimeout time.Duration
+	CompanyClient      grpcclient.Config
+
+	MigrationTimeout    time.Duration
 	Logger              logger.Config
 	GRPCServer          grpcserver.Config
 	Shutdown            shutdown.Config
@@ -21,6 +26,16 @@ type Config struct {
 }
 
 func (c Config) Validate() error {
+	if c.IntegrationTimeout <= 0 {
+		return fmt.Errorf("integration timeout must be positive")
+	}
+	if err := c.CompanyClient.Validate(); err != nil {
+		return fmt.Errorf("validate company client: %w", err)
+	}
+
+	if c.MigrationTimeout <= 0 {
+		return fmt.Errorf("migration timeout must be positive")
+	}
 	if err := c.Logger.Validate(); err != nil {
 		return fmt.Errorf("validate logger config: %w", err)
 	}

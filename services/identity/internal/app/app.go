@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+
 	sharedclock "github.com/krackl1n/careeria/clock"
 	grpcinterceptor "github.com/krackl1n/careeria/grpc/interceptor"
 	grpcserver "github.com/krackl1n/careeria/grpc/server"
@@ -40,6 +41,7 @@ import (
 	metadatatransport "github.com/krackl1n/careeria/services/identity/internal/transport/grpc/metadata"
 	oauthtransport "github.com/krackl1n/careeria/services/identity/internal/transport/grpc/oauth"
 	oauthclientadmintransport "github.com/krackl1n/careeria/services/identity/internal/transport/grpc/oauthclientadmin"
+	recipienthandler "github.com/krackl1n/careeria/services/identity/internal/transport/grpc/recipient"
 	registrationtransport "github.com/krackl1n/careeria/services/identity/internal/transport/grpc/registration"
 	signingkeyadmintransport "github.com/krackl1n/careeria/services/identity/internal/transport/grpc/signingkeyadmin"
 	authenticationusecase "github.com/krackl1n/careeria/services/identity/internal/usecase/authentication"
@@ -51,6 +53,7 @@ import (
 )
 
 type App struct {
+	recipientHandler   *recipienthandler.Handler
 	dependencies       *Dependencies
 	transactionManager *txmanager.Manager[pgx.Tx]
 	clock              sharedclock.Clock

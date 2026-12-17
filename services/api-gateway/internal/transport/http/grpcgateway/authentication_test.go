@@ -103,3 +103,20 @@ func TestOptionalAuthenticationDoesNotTreatBasicCredentialsAsBearer(t *testing.T
 	require.True(t, called)
 	require.Zero(t, authenticator.calls)
 }
+
+func TestOptionalAuthenticationRejectsDuplicateAuthorization(t *testing.T) {
+	for _, headers := range [][]string{{"Bearer valid", "Bearer invalid"}, {"Basic credentials", "Bearer token"}} {
+		t.Run(headers[0], func(t *testing.T) {
+			authenticator := &authenticatorStub{principal: ctxmeta.Principal{SubjectID: "user-1"}}
+			next := optionalAuthentication(authenticator, handler.NewErrorHandler(nil))(func(http.ResponseWriter, *http.Request, map[string]string) { t.Fatal("handler must not be called") })
+			request := httptest.NewRequest(http.MethodGet, "/", nil)
+			for _, header := range headers {
+				request.Header.Add("Authorization", header)
+			}
+			recorder := httptest.NewRecorder()
+			next(recorder, request, nil)
+			require.Equal(t, http.StatusUnauthorized, recorder.Code)
+			require.Zero(t, authenticator.calls)
+		})
+	}
+}

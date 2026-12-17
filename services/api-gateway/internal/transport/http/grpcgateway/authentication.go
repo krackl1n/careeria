@@ -28,6 +28,10 @@ func optionalAuthentication(
 		}
 
 		return func(writer http.ResponseWriter, request *http.Request, pathParams map[string]string) {
+			if len(request.Header.Values("Authorization")) > 1 {
+				errorHandler.Handle(writer, request, httperror.New(http.StatusUnauthorized, "unauthorized", http.StatusText(http.StatusUnauthorized)))
+				return
+			}
 			authorization := strings.Fields(request.Header.Get("Authorization"))
 			if len(authorization) == 0 || !strings.EqualFold(authorization[0], "Bearer") {
 				next(writer, request, pathParams)

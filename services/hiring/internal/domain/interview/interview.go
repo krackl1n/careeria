@@ -2,6 +2,7 @@ package interview
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -35,6 +36,9 @@ func Schedule(
 	meetingRoomURL string,
 	now time.Time,
 ) (*Interview, error) {
+	if now.IsZero() || scheduledStartTime.IsZero() || scheduledEndTime.IsZero() {
+		return nil, ErrInvalidTime
+	}
 	if id == uuid.Nil {
 		return nil, ErrEmptyID
 	}
@@ -57,7 +61,12 @@ func Schedule(
 		return nil, ErrEmptyParticipants
 	}
 
+	seen := make(map[uuid.UUID]bool, len(participants))
 	for _, p := range participants {
+		if seen[p.UserID] {
+			return nil, ErrDuplicateParticipant
+		}
+		seen[p.UserID] = true
 		if p.UserID == uuid.Nil {
 			return nil, ErrInvalidParticipant
 		}
@@ -86,13 +95,21 @@ func Schedule(
 	}, nil
 }
 
-func (i *Interview) SetMeetingRoomURL(url string, now time.Time) {
+func (i *Interview) SetMeetingRoomURL(url string, now time.Time) error {
+	if err := i.checkTime(now); err != nil {
+		return err
+	}
 	i.MeetingRoomURL = strings.TrimSpace(url)
 	i.Version++
 	i.UpdatedAt = now
+	return nil
 }
 
 func (i *Interview) Complete(now time.Time) error {
+	if err := i.checkTime(now); err != nil {
+		return err
+	}
+
 	if i.Status != StatusScheduled {
 		return fmt.Errorf("%w: cannot complete interview in status %s", ErrInvalidStatus, i.Status)
 	}
@@ -104,6 +121,13 @@ func (i *Interview) Complete(now time.Time) error {
 }
 
 func (i *Interview) Cancel(reason string, now time.Time) error {
+	if err := i.checkTime(now); err != nil {
+		return err
+	}
+
+	if i.Status == StatusCancelled {
+		return nil
+	}
 	if i.Status != StatusScheduled {
 		return fmt.Errorf("%w: cannot cancel interview in status %s", ErrInvalidStatus, i.Status)
 	}
@@ -115,6 +139,10 @@ func (i *Interview) Cancel(reason string, now time.Time) error {
 }
 
 func (i *Interview) SubmitFeedback(feedback Feedback, now time.Time) error {
+	if err := i.checkTime(now); err != nil {
+		return err
+	}
+
 	if err := feedback.Validate(); err != nil {
 		return err
 	}
@@ -148,4 +176,36 @@ func (i *Interview) SubmitFeedback(feedback Feedback, now time.Time) error {
 	i.Version++
 	i.UpdatedAt = now
 	return nil
+}
+
+func (a *Interview) ExpectVersion(expected int64) error {
+	if expected < 1 || a.Version != expected {
+		return fmt.Errorf("%w: expected %d, actual %d", ErrVersionConflict, expected, a.Version)
+	}
+	return nil
+}
+
+func (a *Interview) checkTime(now time.Time) error {
+	if now.IsZero() || now.Before(a.UpdatedAt) || a.Version < 1 || a.Version == math.MaxInt64 {
+		return ErrInvalidTime
+	}
+	return nil
+}
+
+func (i *Interview) RoleFor(actor uuid.UUID) (ParticipantRole, error) {
+	if i.Status != StatusScheduled {
+		return "", ErrInvalidStatus
+	}
+	for _, p := range i.Participants {
+		if p.UserID == actor && actor != uuid.Nil {
+			return p.Role, nil
+		}
+	}
+	return "", ErrNotParticipant
+}
+
+type MeetingAccess struct {
+	JoinURL      string
+	Token        string
+	Instructions string
 }

@@ -1,0 +1,244 @@
+syntax = "proto3";
+
+package careeria.hiring.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "buf/validate/validate.proto";
+import "careeria/hiring/v1/hiring.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1;hiringv1";
+
+service InterviewService {
+  rpc ScheduleInterview(ScheduleInterviewRequest) returns (ScheduleInterviewResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/applications/{application_id}/interviews"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Interview"
+      summary: "Назначить интервью"
+      description: "Планирует интервью и его участников в допустимом этапе отклика."
+      operation_id: "HiringScheduleInterview"
+    };
+  }
+  rpc CompleteInterview(CompleteInterviewRequest) returns (CompleteInterviewResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/interviews/{interview_id}/complete"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Interview"
+      summary: "Завершить интервью"
+      description: "Завершает запланированное интервью с проверкой версии."
+      operation_id: "HiringCompleteInterview"
+    };
+  }
+  rpc CancelInterview(CancelInterviewRequest) returns (CancelInterviewResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/interviews/{interview_id}/cancel"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Interview"
+      summary: "Отменить интервью"
+      description: "Отменяет интервью и освобождает комнату встречи."
+      operation_id: "HiringCancelInterview"
+    };
+  }
+  rpc SubmitFeedback(SubmitFeedbackRequest) returns (SubmitFeedbackResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/interviews/{interview_id}/feedback"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Interview"
+      summary: "Оставить оценку интервью"
+      description: "Назначенный участник с правом оценки оставляет feedback."
+      operation_id: "HiringSubmitFeedback"
+    };
+  }
+  rpc GetInterview(GetInterviewRequest) returns (GetInterviewResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/hiring/interviews/{interview_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Interview"
+      summary: "Получить сведения об интервью"
+      description: "Возвращает интервью и feedback после проверки права управления."
+      operation_id: "HiringGetInterview"
+    };
+  }
+  rpc ListInterviewsByApplication(ListInterviewsByApplicationRequest) returns (ListInterviewsByApplicationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/hiring/applications/{application_id}/interviews"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Interview"
+      summary: "Получить интервью отклика"
+      description: "Возвращает интервью доступного отклика."
+      operation_id: "HiringListInterviewsByApplication"
+    };
+  }
+  rpc GetMeetingAccess(GetMeetingAccessRequest) returns (GetMeetingAccessResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/hiring/interviews/{interview_id}/access"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Interview"
+      summary: "Получить доступ к встрече"
+      description: "Выдаёт назначенному участнику параметры входа в запланированную встречу."
+      operation_id: "HiringGetMeetingAccess"
+    };
+  }
+}
+
+message InterviewParticipantInput {
+  string identity_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  ParticipantRole role = 2 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message ScheduleInterviewRequest {
+  option (buf.validate.message).cel = {
+    id: "hiring.interview.interval"
+    message: "interview end must be after its start"
+    expression: "has(this.scheduled_start_at) && has(this.scheduled_end_at) && this.scheduled_end_at > this.scheduled_start_at"
+  };
+  option (buf.validate.message).cel = {
+    id: "hiring.interview.participants"
+    message: "participant identities must be unique"
+    expression: "this.participants.all(p, this.participants.filter(q, q.identity_id == p.identity_id).size() == 1)"
+  };
+  string application_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  InterviewType interview_type = 2 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  MeetingFormat format = 3 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [0]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  google.protobuf.Timestamp scheduled_start_at = 4 [
+    (validate.rules).timestamp.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  google.protobuf.Timestamp scheduled_end_at = 5 [
+    (validate.rules).timestamp.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  repeated InterviewParticipantInput participants = 6 [
+    (validate.rules).repeated.min_items = 1,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string location = 7;
+}
+
+message ScheduleInterviewResponse {
+  string interview_id = 1;
+}
+
+message CompleteInterviewRequest {
+  string interview_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message CompleteInterviewResponse {}
+
+message CancelInterviewRequest {
+  string interview_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 3;
+}
+
+message CancelInterviewResponse {}
+
+message SubmitFeedbackRequest {
+  string interview_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int32 score = 3 [
+    (validate.rules).int32 = {
+      gte: 1
+      lte: 5
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string notes = 4;
+}
+
+message SubmitFeedbackResponse {}
+
+message GetInterviewRequest {
+  string interview_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetInterviewResponse {
+  Interview interview = 1;
+}
+
+message ListInterviewsByApplicationRequest {
+  string application_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message ListInterviewsByApplicationResponse {
+  repeated Interview interviews = 1;
+}
+
+message GetMeetingAccessRequest {
+  string interview_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetMeetingAccessResponse {
+  string join_url = 1;
+  string token = 2;
+  string instructions = 3;
+}

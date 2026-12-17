@@ -15,25 +15,59 @@ const (
 )
 
 func Load() (Config, error) {
+	var cfg Config
+	if err := load(&cfg); err != nil {
+		return Config{}, err
+	}
+	return cfg, nil
+}
+
+func LoadMigration() (Config, error) {
+	var cfg migrationConfig
+	if err := load(&cfg); err != nil {
+		return Config{}, err
+	}
+	return Config(cfg), nil
+}
+
+func load(target sharedconfig.Validatable) error {
 	file := strings.TrimSpace(os.Getenv(configFileEnv))
 	if file == "" {
 		file = defaultFile
 	}
+	if err := sharedconfig.Load(sharedconfig.Options{
+		File:      file,
+		EnvPrefix: envPrefix,
+		EnvOnly: []string{
+			"live_kit.api_url", "live_kit.public_url", "live_kit.api_key", "live_kit.api_secret",
+			"candidate_client.target",
+			"vacancy_client.target",
 
-	return load(file)
+			"postgres.connection.host",
+			"postgres.connection.user",
+			"postgres.connection.password",
+			"tracing.endpoint",
+			"authorization_client.target",
+			"authorization.store_id",
+			"authorization.authorization_model_id",
+		},
+	}, target); err != nil {
+		return fmt.Errorf("load hiring config: %w", err)
+	}
+	return nil
 }
 
-func load(file string) (Config, error) {
-	var cfg Config
+type migrationConfig Config
 
-	if err := sharedconfig.Load(sharedconfig.Options{
-		File:        file,
-		EnvPrefix:   envPrefix,
-		EnvOnly:     []string{"postgres.connection.password"},
-		RequiredEnv: []string{"postgres.connection.password"},
-	}, &cfg); err != nil {
-		return Config{}, fmt.Errorf("load hiring config: %w", err)
+func (c migrationConfig) Validate() error {
+	if err := c.Logger.Validate(); err != nil {
+		return fmt.Errorf("validate migration logger config: %w", err)
 	}
-
-	return cfg, nil
+	if err := c.Postgres.Validate(); err != nil {
+		return fmt.Errorf("validate migration postgres config: %w", err)
+	}
+	if c.MigrationTimeout <= 0 {
+		return fmt.Errorf("migration timeout must be positive")
+	}
+	return nil
 }

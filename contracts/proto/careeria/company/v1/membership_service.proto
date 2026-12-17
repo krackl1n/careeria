@@ -1,0 +1,487 @@
+syntax = "proto3";
+
+package careeria.company.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/company/v1/company.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1;companyv1";
+
+service MembershipService {
+  rpc InviteMember(InviteMemberRequest) returns (InviteMemberResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/invitations"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Пригласить участника"
+      description: "Создаёт приглашение существующей identity на указанную роль и срок; OWNER назначается отдельной командой, уведомление доставляется асинхронно."
+      operation_id: "CompanyInviteMember"
+    };
+  }
+  rpc GetInvitation(GetInvitationRequest) returns (GetInvitationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/companies/{company_id}/invitations/{invitation_id}"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Получить приглашение"
+      description: "Возвращает конкретное приглашение его получателю или уполномоченному представителю и текущую версию компании для последующей команды."
+      operation_id: "CompanyGetInvitation"
+    };
+  }
+  rpc RevokeInvitation(RevokeInvitationRequest) returns (RevokeInvitationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/invitations/{invitation_id}/revoke"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Отозвать приглашение"
+      description: "Отзывает PENDING-приглашение с проверкой версии; уже принятое приглашение не удаляет членство."
+      operation_id: "CompanyRevokeInvitation"
+    };
+  }
+  rpc AcceptInvitation(AcceptInvitationRequest) returns (AcceptInvitationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/invitations/{invitation_id}/accept"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Принять приглашение"
+      description: "Получатель принимает действующее приглашение и создаёт членство или реактивирует REMOVED; повтор принятия не восстанавливает впоследствии удалённого участника."
+      operation_id: "CompanyAcceptInvitation"
+    };
+  }
+  rpc ChangeRole(ChangeRoleRequest) returns (ChangeRoleResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      put: "/api/v1/companies/{company_id}/members/{member_id}/role"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Изменить роль участника"
+      description: "Меняет роль ACTIVE-участника; понижение последнего ACTIVE OWNER запрещено, назначение OWNER требует GrantOwnership."
+      operation_id: "CompanyChangeRole"
+    };
+  }
+  rpc GrantOwnership(GrantOwnershipRequest) returns (GrantOwnershipResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/members/{member_id}/ownership"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Назначить владельца"
+      description: "По отдельному полномочию назначает OWNER уже активному участнику; операция не выполняется через приглашение."
+      operation_id: "CompanyGrantOwnership"
+    };
+  }
+  rpc SuspendMember(SuspendMemberRequest) returns (SuspendMemberResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/members/{member_id}/suspend"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Приостановить членство"
+      description: "Переводит ACTIVE-членство в SUSPENDED, сохраняя роль; последнего ACTIVE OWNER приостановить нельзя."
+      operation_id: "CompanySuspendMember"
+    };
+  }
+  rpc RestoreMember(RestoreMemberRequest) returns (RestoreMemberResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/members/{member_id}/restore"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Восстановить приостановленное членство"
+      description: "Возвращает SUSPENDED в ACTIVE с прежней ролью; REMOVED восстанавливается только новым приглашением."
+      operation_id: "CompanyRestoreMember"
+    };
+  }
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/members/{member_id}/remove"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Исключить участника"
+      description: "Переводит членство в REMOVED и сохраняет историю; последний ACTIVE OWNER защищён от исключения."
+      operation_id: "CompanyRemoveMember"
+    };
+  }
+  rpc LeaveCompany(LeaveCompanyRequest) returns (LeaveCompanyResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/companies/{company_id}/members/me/leave"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Покинуть компанию"
+      description: "Инициатор из доверенного контекста прекращает собственное членство; выход последнего ACTIVE OWNER запрещён."
+      operation_id: "CompanyLeaveCompany"
+    };
+  }
+  rpc ListMembers(ListMembersRequest) returns (ListMembersResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/companies/{company_id}/members"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Получить участников компании"
+      description: "Возвращает страницу участников с указанными состояниями в порядке created_at и id; контакты Identity не раскрываются."
+      operation_id: "CompanyListMembers"
+    };
+  }
+  rpc ListInvitations(ListInvitationsRequest) returns (ListInvitationsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/companies/{company_id}/invitations"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Company Membership"
+      summary: "Получить приглашения компании"
+      description: "Уполномоченный представитель получает страницу приглашений с указанными состояниями в порядке created_at и id."
+      operation_id: "CompanyListInvitations"
+    };
+  }
+}
+
+message InviteMemberRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string create_request_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string invitee_identity_id = 4 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  MemberRole proposed_role = 5 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [
+        0,
+        1
+      ]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  google.protobuf.Timestamp expires_at = 6 [
+    (validate.rules).timestamp.required = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message InviteMemberResponse {
+  Invitation invitation = 1;
+  int64 company_version = 2;
+}
+
+message GetInvitationRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string invitation_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GetInvitationResponse {
+  Invitation invitation = 1;
+  int64 company_version = 2;
+}
+
+message RevokeInvitationRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string invitation_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message RevokeInvitationResponse {
+  Invitation invitation = 1;
+  int64 company_version = 2;
+}
+
+message AcceptInvitationRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string invitation_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message AcceptInvitationResponse {
+  Invitation invitation = 1;
+  Member member = 2;
+  int64 company_version = 3;
+}
+
+message ChangeRoleRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string member_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  MemberRole role = 5 [
+    (validate.rules).enum = {
+      defined_only: true
+      not_in: [
+        0,
+        1
+      ]
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message ChangeRoleResponse {
+  Member member = 1;
+  int64 company_version = 2;
+}
+
+message GrantOwnershipRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string member_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message GrantOwnershipResponse {
+  Member member = 1;
+  int64 company_version = 2;
+}
+
+message SuspendMemberRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string member_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 5;
+}
+
+message SuspendMemberResponse {
+  Member member = 1;
+  int64 company_version = 2;
+}
+
+message RestoreMemberRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string member_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+
+message RestoreMemberResponse {
+  Member member = 1;
+  int64 company_version = 2;
+}
+
+message RemoveMemberRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string member_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 4 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 5;
+}
+
+message RemoveMemberResponse {
+  Member member = 1;
+  int64 company_version = 2;
+}
+
+message LeaveCompanyRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_company_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_member_version = 3 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string reason = 4;
+}
+
+message LeaveCompanyResponse {
+  Member member = 1;
+  int64 company_version = 2;
+}
+
+message ListMembersRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  repeated MemberStatus statuses = 2 [
+    (validate.rules).repeated = {
+      min_items: 1
+      unique: true
+      items: {
+        enum: {
+          defined_only: true
+          not_in: [0]
+        }
+      }
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int32 page_size = 3 [
+    (validate.rules).int32 = {
+      gte: 1
+      lte: 100
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string page_token = 4;
+}
+
+message ListMembersResponse {
+  repeated Member members = 1;
+  string next_page_token = 2;
+  int64 company_version = 3;
+}
+
+message ListInvitationsRequest {
+  string company_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  repeated InvitationStatus statuses = 2 [
+    (validate.rules).repeated = {
+      min_items: 1
+      unique: true
+      items: {
+        enum: {
+          defined_only: true
+          not_in: [0]
+        }
+      }
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int32 page_size = 3 [
+    (validate.rules).int32 = {
+      gte: 1
+      lte: 100
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string page_token = 4;
+}
+
+message ListInvitationsResponse {
+  repeated Invitation invitations = 1;
+  string next_page_token = 2;
+  int64 company_version = 3;
+}

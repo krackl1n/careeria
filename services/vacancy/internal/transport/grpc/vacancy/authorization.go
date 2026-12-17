@@ -76,6 +76,8 @@ func (s *AuthorizedService) require(ctx context.Context, companyID uuid.UUID, ki
 		Permission: permission,
 	})
 	switch {
+	case errors.Is(err, domain.ErrPermissionDenied):
+		return apperr.New(apperr.TypeForbidden, "vacancy_permission_denied", "actor cannot perform this action", err)
 	case apperr.IsType(err, apperr.TypeForbidden):
 		return apperr.Wrap("vacancy.require", err)
 	case err != nil:
