@@ -1,63 +1,42 @@
-import { NextRequest, NextResponse } from "next/server";
-import {
-  calculateVacancyMatchScore,
-  maskCandidateContacts,
-} from "@/domain/policies";
-import { getServerSession } from "@/server/session";
-import { getStore } from "@/server/store";
+import { session } from "@/server/auth";
+import { gateway, route } from "@/server/gateway";
+import { grant } from "@/server/access";
+import { entries } from "@/server/index-db";
+import type { Card } from "@/server/candidates";
 
-export async function GET(request: NextRequest) {
-  const store = getStore();
-  const session = getServerSession();
-  const viewerCompanyId = session?.user?.companyId || "comp-careeria";
+export const dynamic = "force-dynamic";
 
-  const { searchParams } = new URL(request.url);
-  const q = (searchParams.get("q") || "").trim().toLowerCase();
-  const status = searchParams.get("searchStatus") || "";
-  const vacancyId = searchParams.get("vacancyId") || "vac-go-senior";
-
-  const targetVacancy =
-    store.vacancies.find((v) => v.vacancyId === vacancyId) ?? store.vacancies[0];
-
-  let list = store.candidates.filter(
-    (c) => c.visibility === "PROFILE_VISIBILITY_RECRUITERS"
+export const GET = route(async (req) => {
+  const { user, accessToken } = await session(
+    "RECRUITER",
+    "HIRING_MANAGER",
+    "COMPANY_ADMIN",
   );
-
-  if (q) {
-    list = list.filter(
-      (c) =>
-        c.displayName.toLowerCase().includes(q) ||
-        c.headline.toLowerCase().includes(q) ||
-        c.location.toLowerCase().includes(q) ||
-        c.skills.some((s) => s.displayName.toLowerCase().includes(q))
+  const q = req.nextUrl.searchParams.get("q")?.trim().toLowerCase() || "";
+  for (const candidate of entries<string>("discoverable"))
+    await grant(user.id, "candidate:" + candidate, ["view_candidate_profile"]);
+  const cards: Card[] = [];
+  let cursor = "";
+  do {
+    const query = new URLSearchParams({ pageSize: "50" });
+    if (cursor) query.set("pageToken", cursor);
+    const page = await gateway<{ candidates: Card[]; nextPageToken?: string }>(
+      "/candidates?" + query,
+      accessToken,
     );
-  }
-
-  if (status) {
-    list = list.filter((c) => c.searchStatus === status);
-  }
-
-  const items = list.map((c) => {
-    const masked = maskCandidateContacts(c, viewerCompanyId, false);
-    const matchScore = targetVacancy
-      ? calculateVacancyMatchScore(c, targetVacancy)
-      : 90;
-    return {
-      ...c,
-      phone: masked.phone,
-      email: masked.email,
-      telegram: masked.telegram,
-      github: masked.github,
-      contactsUnlocked: masked.unlocked,
-      matchScore,
-      matchedVacancyTitle: targetVacancy?.title,
-    };
-  });
-
-  return NextResponse.json({
-    candidates: items,
-    vacancies: store.vacancies.filter(
-      (v) => v.status === "VACANCY_STATUS_PUBLISHED"
-    ),
-  });
-}
+    cards.push(...page.candidates);
+    cursor = page.nextPageToken || "";
+  } while (cursor);
+  const candidates = cards.filter((c) =>
+    [
+      c.details.displayName,
+      c.details.headline,
+      c.details.location,
+      ...c.skills.map((s) => s.displayName),
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(q),
+  );
+  return { candidates };
+});

@@ -1,6 +1,33 @@
 name: careeria-local
 
 services:
+  web:
+    profiles: [site]
+    build:
+      context: ./web
+    image: careeria-web:${IMAGE_TAG:-local}
+    environment:
+      API_GATEWAY_URL: http://api-gateway:8080
+      BFF_SESSION_SECRET: ${BFF_SESSION_SECRET:-}
+      BFF_SECURE_COOKIES: "false"
+      OAUTH_CLIENT_ID: careeria-web-${WEB_PORT:-3000}
+      OAUTH_REDIRECT_URI: http://localhost:${WEB_PORT:-3000}/api/bff/auth/callback
+      LOCAL_OPENFGA_URL: http://openfga:8080
+      OPENFGA_STORE_ID: ${OPENFGA_STORE_ID:-}
+      OPENFGA_AUTHORIZATION_MODEL_ID: ${OPENFGA_AUTHORIZATION_MODEL_ID:-}
+    volumes:
+      - web_data:/app/.data
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      api-gateway:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/bff/session').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   postgres:
     extends:
       file: docker-compose.server.yaml
@@ -127,6 +154,8 @@ services:
       NOTIFICATION_GRPC_SERVER_ENABLE_REFLECTION: ${NOTIFICATION_GRPC_SERVER_ENABLE_REFLECTION:-true}
       NOTIFICATION_IDENTITY_ENABLED: "true"
       NOTIFICATION_IDENTITY_CLIENT_TARGET: ${IDENTITY_GRPC_TARGET:-identity:50052}
+      NOTIFICATION_EVENTS_VERIFICATION_TOPIC: identity.events
+      NOTIFICATION_EVENTS_CONSUMER_TOPICS: careeria.company.v1,identity.events
       NOTIFICATION_SMTP_ENABLED: "true"
       NOTIFICATION_SMTP_HOST: mailpit
       NOTIFICATION_SMTP_PORT: "1025"
@@ -412,6 +441,7 @@ configs:
     file: ./services/candidate/configs/config.yaml
 
 volumes:
+  web_data:
   redis_data:
   kafka_data:
   minio_data:

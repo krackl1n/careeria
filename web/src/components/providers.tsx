@@ -72,15 +72,20 @@ export function usePersonaSwitch() {
     mutationFn: (role: UserRole | "GUEST") =>
       bffFetch<{ authenticated: boolean; user: BffSessionResponse["user"] }>(
         "/api/bff/auth/persona",
-        { method: "POST", json: { role } }
+        { method: "POST", json: { role } },
       ),
+    onError: () =>
+      notify("Войдите под учётной записью с нужными правами", "error"),
     onSuccess: async (res, role) => {
-      await qc.invalidateQueries({ queryKey: ["bff"] });
+      qc.clear();
       if (role === "GUEST" || !res.user) {
         notify("Вы вышли в публичный режим гостя", "info");
         router.push("/");
       } else {
-        notify(`Активировано рабочее место: ${res.user.displayName}`, "success");
+        notify(
+          `Активировано рабочее место: ${res.user.displayName}`,
+          "success",
+        );
         router.push(getRoleDefaultPath(res.user.role));
       }
     },
@@ -97,21 +102,27 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             retry: 1,
           },
         },
-      })
+      }),
   );
 
   const [theme, setTheme] = useState<ThemeMode>("light");
   const [lang, setLang] = useState<LangCode>("ru");
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authDefaultSide, setAuthDefaultSide] = useState<"CANDIDATE" | "EMPLOYER">(
-    "CANDIDATE"
+  const [authDefaultSide, setAuthDefaultSide] = useState<
+    "CANDIDATE" | "EMPLOYER"
+  >("CANDIDATE");
+  const [pendingRedirectUrl, setPendingRedirectUrl] = useState<string | null>(
+    null,
   );
-  const [pendingRedirectUrl, setPendingRedirectUrl] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   useEffect(() => {
-    const savedTheme = window.localStorage.getItem("careeria_theme") as ThemeMode | null;
-    const savedLang = window.localStorage.getItem("careeria_lang") as LangCode | null;
+    const savedTheme = window.localStorage.getItem(
+      "careeria_theme",
+    ) as ThemeMode | null;
+    const savedLang = window.localStorage.getItem(
+      "careeria_lang",
+    ) as LangCode | null;
     if (savedTheme === "dark" || savedTheme === "light") {
       setTheme(savedTheme);
       document.documentElement.classList.toggle("dark", savedTheme === "dark");
@@ -140,7 +151,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   const t = useCallback(
     (ru: string, en: string) => (lang === "en" ? en : ru),
-    [lang]
+    [lang],
   );
 
   const openAuthModal = useCallback(
@@ -149,7 +160,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       setPendingRedirectUrl(nextUrl ?? null);
       setAuthModalOpen(true);
     },
-    []
+    [],
   );
 
   const closeAuthModal = useCallback(() => {
@@ -165,7 +176,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         setToasts((prev) => prev.filter((item) => item.id !== id));
       }, 4200);
     },
-    []
+    [],
   );
 
   const value = useMemo<AppUiContextValue>(
@@ -194,7 +205,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       closeAuthModal,
       pendingRedirectUrl,
       notify,
-    ]
+    ],
   );
 
   return (
@@ -225,7 +236,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() =>
-                    setToasts((prev) => prev.filter((tItem) => tItem.id !== item.id))
+                    setToasts((prev) =>
+                      prev.filter((tItem) => tItem.id !== item.id),
+                    )
                   }
                   className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 >

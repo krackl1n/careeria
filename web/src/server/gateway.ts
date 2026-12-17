@@ -1,110 +1,118 @@
-import crypto from "crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { ZodError, z } from "zod";
+import { verifyCsrfRequest } from "./session";
 
-export interface GatewayCallOptions {
-  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  path: string;
-  body?: unknown;
-  accessToken?: string;
-  timeoutMs?: number;
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public requestId?: string,
+  ) {
+    super(message);
+  }
 }
 
-export interface GatewayCallResult<T> {
-  ok: boolean;
-  reachable: boolean;
-  status: number;
-  data?: T;
-  errorMessage?: string;
-  requestId: string;
+export function id(value: unknown): string {
+  return z.string().uuid().parse(value);
 }
 
-export function getBffMode(): "auto" | "gateway" | "demo" {
-  const raw = (process.env.BFF_MODE || "auto").toLowerCase();
-  if (raw === "gateway" || raw === "demo") return raw;
-  return "auto";
-}
-
-export function getApiGatewayUrl(): string {
-  return (process.env.API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
-}
-
-export async function callApiGateway<T>(
-  options: GatewayCallOptions
-): Promise<GatewayCallResult<T>> {
+export async function gateway<T>(
+  path: string,
+  token?: string,
+  data?: unknown,
+  verb?: string,
+): Promise<T> {
   const requestId = crypto.randomUUID();
-  const mode = getBffMode();
-  if (mode === "demo") {
-    return {
-      ok: false,
-      reachable: false,
-      status: 0,
-      requestId,
-    };
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 1200);
-
+  const url = (process.env.API_GATEWAY_URL || "http://127.0.0.1:8080").replace(
+    /\/+$/,
+    "",
+  );
+  const headers = new Headers({
+    Accept: "application/json",
+    "X-Request-ID": requestId,
+  });
+  if (token) headers.set("Authorization", "Bearer " + token);
+  if (data !== undefined) headers.set("Content-Type", "application/json");
   try {
-    const headers: Record<string, string> = {
-      Accept: "application/json",
-      "X-Request-ID": requestId,
-    };
-    if (options.body !== undefined) {
-      headers["Content-Type"] = "application/json";
-    }
-    if (options.accessToken) {
-      headers["Authorization"] = `Bearer ${options.accessToken}`;
-    }
-
-    const res = await fetch(`${getApiGatewayUrl()}${options.path}`, {
-      method: options.method ?? "GET",
-      headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-      signal: controller.signal,
-      cache: "no-store",
-    });
-
-    const respReqId = res.headers.get("x-request-id") || requestId;
+    const res = await fetch(
+      url +
+        (path.startsWith("/oauth2/") || path.startsWith("/.")
+          ? ""
+          : "/api/v1") +
+        path,
+      {
+        method: verb || (data === undefined ? "GET" : "POST"),
+        headers,
+        body: JSON.stringify(data),
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(20000),
+      },
+    );
     const text = await res.text();
-    const parsed = text ? (JSON.parse(text) as T & { error?: { message?: string } }) : undefined;
-
-    if (!res.ok) {
-      return {
-        ok: false,
-        reachable: true,
-        status: res.status,
-        errorMessage:
-          (parsed as { error?: { message?: string } } | undefined)?.error?.message ||
-          `API Gateway returned HTTP ${res.status}`,
-        requestId: respReqId,
-      };
+    const body = text ? JSON.parse(text) : {};
+    if (
+      !res.ok &&
+      !(res.status === 302 && path.startsWith("/oauth2/authorize"))
+    ) {
+      const reason = body?.error?.message || body?.message;
+      throw new ApiError(
+        res.status,
+        res.status >= 500
+          ? "Сервис временно недоступен. Повторите попытку."
+          : reason || "Не удалось выполнить запрос",
+        res.headers.get("x-request-id") || requestId,
+      );
     }
-
-    return {
-      ok: true,
-      reachable: true,
-      status: res.status,
-      data: parsed as T,
-      requestId: respReqId,
-    };
-  } catch {
-    return {
-      ok: false,
-      reachable: false,
-      status: 0,
-      errorMessage: "API Gateway unreachable",
-      requestId,
-    };
-  } finally {
-    clearTimeout(timer);
+    return body as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(503, "Нет ответа от API Gateway", requestId);
   }
 }
 
-export async function checkGatewayHealth(): Promise<boolean> {
-  if (getBffMode() === "demo") return false;
-  const res = await callApiGateway<unknown>({
-    path: "/.well-known/openid-configuration",
-    timeoutMs: 600,
-  });
-  return res.reachable;
+export async function optional<T>(promise: Promise<T>) {
+  try {
+    return await promise;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+type Handler = (
+  request: NextRequest,
+  context: { params: { id: string } },
+) => Promise<unknown>;
+
+export function route(handler: Handler) {
+  return async (request: NextRequest, context: { params: { id: string } }) => {
+    const denied = verifyCsrfRequest(request);
+    if (denied) return denied;
+    try {
+      const result = await handler(request, context);
+      const response =
+        result instanceof NextResponse ? result : NextResponse.json(result);
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
+    } catch (e) {
+      let status = 500,
+        message = "Ошибка приложения",
+        requestId;
+      if (e instanceof ApiError) ({ status, message, requestId } = e);
+      else if (e instanceof ZodError) {
+        status = 400;
+        message = e.issues[0].message;
+      } else if (e instanceof SyntaxError) {
+        status = 400;
+        message = "Некорректный запрос";
+      } else
+        console.error(
+          "BFF request failed",
+          request.nextUrl.pathname,
+          e instanceof Error ? e.name : "unknown",
+        );
+      return NextResponse.json({ error: { message }, requestId }, { status });
+    }
+  };
 }

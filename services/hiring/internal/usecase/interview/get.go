@@ -44,7 +44,12 @@ func (s *Service) ListInterviewsByApplication(ctx context.Context, id, actor uui
 	if actor == uuid.Nil {
 		return nil, apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
 	}
-	if err := s.authorizer.CanManageInterview(ctx, actor, id); err != nil {
+	permission := s.authorizer.CanManageInterview(ctx, actor, id)
+	participantOnly := errors.Is(permission, accessdomain.ErrDenied)
+	if participantOnly {
+		permission = s.authorizer.CanViewApplication(ctx, actor, id)
+	}
+	if err := permission; err != nil {
 		if errors.Is(err, accessdomain.ErrDenied) {
 			return nil, apperr.Forbidden("interview_forbidden", "actor cannot perform this action", err)
 		}
@@ -56,6 +61,15 @@ func (s *Service) ListInterviewsByApplication(ctx context.Context, id, actor uui
 			return nil, apperr.NotFound("interview_not_found", "interview was not found", err)
 		}
 		return nil, apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
+	}
+	if participantOnly {
+		visible := make([]*d.Interview, 0, len(value))
+		for _, interview := range value {
+			if summary := interview.ParticipantSchedule(actor); summary != nil {
+				visible = append(visible, summary)
+			}
+		}
+		return visible, nil
 	}
 	return value, nil
 }

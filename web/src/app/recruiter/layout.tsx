@@ -24,7 +24,7 @@ const RECRUITER_NAV: SidebarNavItem[] = [
   { href: "/recruiter/calendar", label: "Календарь встреч", icon: Calendar },
   { href: "/recruiter/messages", label: "Сообщения", icon: MessageSquare },
   { href: "/recruiter/analytics", label: "Аналитика", icon: BarChart3 },
-  { href: "/candidate/settings", label: "Настройки", icon: Settings },
+  { href: "/recruiter/settings", label: "Настройки", icon: Settings },
 ];
 
 export default function RecruiterWorkspaceLayout({
@@ -36,14 +36,11 @@ export default function RecruiterWorkspaceLayout({
     <WorkspaceShell
       portalSubtitle="ENTERPRISE HR"
       navItems={RECRUITER_NAV}
-      defaultUserName="Елена Романова"
-      defaultUserRole="Рекрутер"
-      defaultInitials="ЕР"
       topBreadcrumb={
         <span>
           Рабочее место подбора <span className="mx-1 text-slate-400">›</span>{" "}
           <strong className="text-slate-800 dark:text-slate-100">
-            ООО «Карерия Технологии»
+            Вакансии и отклики
           </strong>
         </span>
       }

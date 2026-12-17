@@ -14,11 +14,7 @@ import {
 } from "lucide-react";
 import type { Vacancy, VacancyStatus } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
-import {
-  cn,
-  formatCompensation,
-  VACANCY_STATUS_LABELS,
-} from "@/lib/utils";
+import { cn, formatCompensation, VACANCY_STATUS_LABELS } from "@/lib/utils";
 import { useAppUi } from "@/components/providers";
 
 export default function RecruiterVacanciesPage() {
@@ -26,11 +22,11 @@ export default function RecruiterVacanciesPage() {
   const { notify } = useAppUi();
   const [statusFilter, setStatusFilter] = useState<string>("");
 
-  const { data, isLoading } = useQuery<{ vacancies: Vacancy[] }>({
+  const { data, isLoading, error } = useQuery<{ vacancies: Vacancy[] }>({
     queryKey: ["bff", "vacancies", "company", statusFilter],
     queryFn: () =>
       bffFetch(
-        `/api/bff/vacancies?view=company${statusFilter ? `&status=${statusFilter}` : ""}`
+        `/api/bff/vacancies?view=company${statusFilter ? `&status=${statusFilter}` : ""}`,
       ),
   });
 
@@ -44,11 +40,15 @@ export default function RecruiterVacanciesPage() {
     }) =>
       bffFetch(`/api/bff/vacancies/${id}`, {
         method: "PATCH",
-        json: { lifecycleAction },
+        json: {
+          lifecycleAction,
+          version: data?.vacancies.find((v) => v.vacancyId === id)?.version,
+        },
       }),
+    onError: (err) => notify(err.message, "error"),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["bff", "vacancies"] });
-      notify("Статус вакансии обновлён (Vacancy Service)", "success");
+      notify("Статус вакансии обновлён", "success");
     },
   });
 
@@ -62,7 +62,8 @@ export default function RecruiterVacanciesPage() {
             Управление вакансиями компании
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Реестр активных, черновых и архивных позиций с контролем готовности перед публикацией.
+            Реестр активных, черновых и архивных позиций с контролем готовности
+            перед публикацией.
           </p>
         </div>
 
@@ -92,7 +93,7 @@ export default function RecruiterVacanciesPage() {
               "rounded-xl px-3.5 py-1.5 text-xs font-semibold transition",
               statusFilter === tab.value
                 ? "bg-brand-600 text-white"
-                : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
+                : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300",
             )}
           >
             {tab.label}
@@ -100,10 +101,15 @@ export default function RecruiterVacanciesPage() {
         ))}
       </div>
 
-      {isLoading ? (
+      {error ? (
+        <p role="alert">{error.message}</p>
+      ) : isLoading ? (
         <div className="h-64 animate-pulse rounded-2xl bg-white dark:bg-slate-900" />
       ) : (
         <div className="space-y-3.5">
+          {!vacancies.length && (
+            <div className="panel">Здесь пока нет вакансий.</div>
+          )}
           {vacancies.map((v) => {
             const comp = formatCompensation(v.compensation);
             const statusColor: Record<VacancyStatus, string> = {
@@ -128,7 +134,7 @@ export default function RecruiterVacanciesPage() {
                     <span
                       className={cn(
                         "rounded-full px-2.5 py-0.5 text-[11px] font-bold",
-                        statusColor[v.status]
+                        statusColor[v.status],
                       )}
                     >
                       {VACANCY_STATUS_LABELS[v.status]}
@@ -145,7 +151,8 @@ export default function RecruiterVacanciesPage() {
                     <strong className="text-slate-800 dark:text-slate-200">
                       {v.applicationsCount}
                     </strong>{" "}
-                    • В работе {v.daysInWork} из {v.targetDaysToFill} дн.
+                    • Создана{" "}
+                    {new Date(v.createdAt).toLocaleDateString("ru-RU")}
                   </div>
                 </div>
 
@@ -157,13 +164,15 @@ export default function RecruiterVacanciesPage() {
                     <Kanban className="h-3.5 w-3.5" />
                     Воронка
                   </Link>
-                  <Link
-                    href={`/recruiter/vacancies/${v.vacancyId}/edit`}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Конструктор
-                  </Link>
+                  {v.status !== "VACANCY_STATUS_CLOSED" && (
+                    <Link
+                      href={`/recruiter/vacancies/${v.vacancyId}/edit`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Конструктор
+                    </Link>
+                  )}
 
                   {v.status === "VACANCY_STATUS_DRAFT" && (
                     <button
@@ -212,8 +221,7 @@ export default function RecruiterVacanciesPage() {
                     </>
                   )}
 
-                  {(v.status === "VACANCY_STATUS_CLOSED" ||
-                    v.status === "VACANCY_STATUS_ARCHIVED") && (
+                  {v.status === "VACANCY_STATUS_ARCHIVED" && (
                     <button
                       type="button"
                       onClick={() =>

@@ -1,14 +1,8 @@
 export type UserRole =
-  | "CANDIDATE"
-  | "RECRUITER"
-  | "HIRING_MANAGER"
-  | "COMPANY_ADMIN";
+  "CANDIDATE" | "RECRUITER" | "HIRING_MANAGER" | "COMPANY_ADMIN";
 
 export type CompanyMemberRole =
-  | "OWNER"
-  | "ADMIN"
-  | "RECRUITER"
-  | "HIRING_MANAGER";
+  "OWNER" | "ADMIN" | "RECRUITER" | "HIRING_MANAGER";
 
 export type WorkFormat =
   | "WORK_FORMAT_UNSPECIFIED"
@@ -62,9 +56,7 @@ export type VacancyStatus =
   | "VACANCY_STATUS_CLOSED";
 
 export type TaxBasis =
-  | "TAX_BASIS_UNSPECIFIED"
-  | "TAX_BASIS_GROSS"
-  | "TAX_BASIS_NET";
+  "TAX_BASIS_UNSPECIFIED" | "TAX_BASIS_GROSS" | "TAX_BASIS_NET";
 
 export type CompensationPeriod =
   | "COMPENSATION_PERIOD_UNSPECIFIED"
@@ -109,32 +101,17 @@ export type InterviewType =
   | "BAR_RAISER"
   | "EXECUTIVE";
 
-export type MeetingFormat =
-  | "ONLINE_LIVEKIT"
-  | "ONSITE"
-  | "EXTERNAL_LINK";
+export type MeetingFormat = "ONLINE_LIVEKIT" | "ONSITE" | "EXTERNAL_LINK";
 
 export type InterviewStatus =
-  | "SCHEDULED"
-  | "IN_PROGRESS"
-  | "COMPLETED"
-  | "CANCELLED";
+  "SCHEDULED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 
 export type OfferStatus =
-  | "DRAFT"
-  | "SENT"
-  | "ACCEPTED"
-  | "DECLINED"
-  | "REVOKED"
-  | "EXPIRED";
+  "DRAFT" | "SENT" | "ACCEPTED" | "DECLINED" | "REVOKED" | "EXPIRED";
 
 export type AssessmentType = "QUIZ" | "PRACTICAL_CODE" | "LIVE_CODING";
 export type AssessmentSessionStatus =
-  | "SCHEDULED"
-  | "IN_PROGRESS"
-  | "SUBMITTED"
-  | "EVALUATED"
-  | "EXPIRED";
+  "SCHEDULED" | "IN_PROGRESS" | "SUBMITTED" | "EVALUATED" | "EXPIRED";
 
 export type ScoringStrategyType = "STRICT_AUTO" | "WEIGHTED" | "RUBRIC";
 
@@ -161,14 +138,16 @@ export interface SessionUser {
   candidateId?: string;
   department?: string;
   emailVerified: boolean;
-  assuranceLevel: "SELF_DECLARED" | "ORGANIZATION_ASSERTED" | "IDENTITY_VERIFIED";
+  assuranceLevel:
+    "SELF_DECLARED" | "ORGANIZATION_ASSERTED" | "IDENTITY_VERIFIED";
 }
 
 export interface BffSessionResponse {
   authenticated: boolean;
   user: SessionUser | null;
   csrfToken: string;
-  gatewayMode: "gateway" | "demo" | "auto-fallback";
+  roles: UserRole[];
+  gatewayMode: "gateway";
   gatewayConnected: boolean;
 }
 
@@ -199,7 +178,8 @@ export interface Vacancy {
   status: VacancyStatus;
   version: number;
   title: string;
-  specialization: "SOFTWARE_DEV" | "ANALYTICS" | "QA" | "DESIGN_UX" | "MANAGEMENT";
+  specialization:
+    "SOFTWARE_DEV" | "ANALYTICS" | "QA" | "DESIGN_UX" | "MANAGEMENT";
   seniority: SeniorityLevel;
   description: string;
   responsibilities: string[];
@@ -211,7 +191,6 @@ export interface Vacancy {
   compensation: Compensation;
   skills: VacancySkill[];
   badges: string[];
-  checklistId?: string;
   checklistName?: string;
   checklistCriteriaCount?: number;
   pipelineStages: string[];
@@ -492,7 +471,12 @@ export interface EvaluationChecklistTemplate {
   autoWeightPercent: number;
   manualWeightPercent: number;
   passingScore: number;
-  criteria: { id: string; title: string; description: string; weight: number }[];
+  criteria: {
+    id: string;
+    title: string;
+    description: string;
+    weight: number;
+  }[];
   taskTitle: string;
   taskType: AssessmentType;
   timeLimitMinutes: number;
@@ -584,7 +568,13 @@ export interface AuditEventRecord {
   actorName: string;
   actorInitials: string;
   actorRole: UserRole;
-  category: "STAGE_CHANGE" | "APPROVAL" | "PUBLICATION" | "SECURITY" | "HRIS_SYNC" | "ROLE_CHANGE";
+  category:
+    | "STAGE_CHANGE"
+    | "APPROVAL"
+    | "PUBLICATION"
+    | "SECURITY"
+    | "HRIS_SYNC"
+    | "ROLE_CHANGE";
   badgeLabel: string;
   summary: string;
   targetId?: string;

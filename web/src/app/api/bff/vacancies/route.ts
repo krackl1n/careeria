@@ -1,12 +1,15 @@
-import crypto from "crypto";
-import { NextRequest, NextResponse } from "next/server";
-import { vacancyBuilderSchema } from "@/domain/schemas";
-import { callApiGateway } from "@/server/gateway";
-import { getServerSession, verifyCsrfRequest } from "@/server/session";
-import { getPersonaUser, getStore, upsertStoreVacancy } from "@/server/store";
+import { route, id } from "@/server/gateway";
+import { session } from "@/server/auth";
+import { entries } from "@/server/index-db";
+import {
+  listCompany,
+  companyInfo,
+  writeVacancy,
+  type CompanyIndex,
+} from "@/server/vacancies";
 
-export async function GET(request: NextRequest) {
-  const store = getStore();
+export const dynamic = "force-dynamic";
+export const GET = route(async (request) => {
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get("q") || "").trim().toLowerCase();
   const location = (searchParams.get("location") || "").trim().toLowerCase();
@@ -19,8 +22,16 @@ export async function GET(request: NextRequest) {
   const view = searchParams.get("view") || "public";
   const statusFilter = searchParams.get("status") || "";
 
-  let items = [...store.vacancies];
-
+  const s =
+    view === "company"
+      ? await session("RECRUITER", "HIRING_MANAGER", "COMPANY_ADMIN")
+      : undefined;
+  const companies = entries<CompanyIndex>("company");
+  let items = s
+    ? await listCompany(id(s.user.companyId), s.accessToken)
+    : (
+        await Promise.all(companies.map((c) => listCompany(c.companyId)))
+      ).flat();
   if (view === "public") {
     items = items.filter((v) => v.status === "VACANCY_STATUS_PUBLISHED");
   } else if (statusFilter) {
@@ -33,7 +44,7 @@ export async function GET(request: NextRequest) {
         v.title.toLowerCase().includes(q) ||
         v.companyName.toLowerCase().includes(q) ||
         v.description.toLowerCase().includes(q) ||
-        v.skills.some((s) => s.displayName.toLowerCase().includes(q))
+        v.skills.some((s) => s.displayName.toLowerCase().includes(q)),
     );
   }
 
@@ -47,8 +58,8 @@ export async function GET(request: NextRequest) {
         tokens.some(
           (tok) =>
             v.location.toLowerCase().includes(tok) ||
-            (tok.includes("удален") && v.workFormat === "WORK_FORMAT_REMOTE")
-        )
+            (tok.includes("удален") && v.workFormat === "WORK_FORMAT_REMOTE"),
+        ),
       );
     }
   }
@@ -66,99 +77,41 @@ export async function GET(request: NextRequest) {
   }
 
   if (withSalaryOnly) {
-    items = items.filter(
-      (v) => Boolean(v.compensation.minimum || v.compensation.maximum)
+    items = items.filter((v) =>
+      Boolean(v.compensation.minimum || v.compensation.maximum),
     );
   }
 
   if (minSalary > 0) {
     items = items.filter(
-      (v) => (v.compensation.maximum ?? v.compensation.minimum ?? 0) >= minSalary
+      (v) =>
+        (v.compensation.maximum ?? v.compensation.minimum ?? 0) >= minSalary,
     );
   }
 
   if (sort === "date") {
     items.sort((a, b) =>
-      (b.publishedAt || b.createdAt).localeCompare(a.publishedAt || a.createdAt)
+      (b.publishedAt || b.createdAt).localeCompare(
+        a.publishedAt || a.createdAt,
+      ),
     );
   } else if (sort === "salary") {
     items.sort(
       (a, b) =>
         (b.compensation.maximum ?? b.compensation.minimum ?? 0) -
-        (a.compensation.maximum ?? a.compensation.minimum ?? 0)
+        (a.compensation.maximum ?? a.compensation.minimum ?? 0),
     );
   }
 
-  return NextResponse.json({
+  return {
     vacancies: items,
     totalCount: items.length,
-    checklists: store.checklists,
-    companies: store.companies,
-  });
-}
-
-export async function POST(request: NextRequest) {
-  const csrfError = verifyCsrfRequest(request);
-  if (csrfError) return csrfError;
-
-  const session = getServerSession();
-  const actor = session?.user ?? getPersonaUser("RECRUITER");
-  const raw = await request.json().catch(() => null);
-  const publish = Boolean(raw?.publish);
-
-  const parsed = vacancyBuilderSchema.safeParse(raw);
-  if (!parsed.success) {
-    return NextResponse.json(
-      {
-        error: {
-          code: "INVALID_ARGUMENT",
-          message:
-            parsed.error.issues[0]?.message || "Проверьте обязательные поля вакансии",
-        },
-      },
-      { status: 400 }
-    );
-  }
-
-  // Forward to Go API Gateway VacancyService when connected
-  if (session?.accessToken && actor.companyId) {
-    await callApiGateway({
-      method: "POST",
-      path: `/api/v1/companies/${actor.companyId}/vacancies`,
-      accessToken: session.accessToken,
-      body: {
-        createRequestId: crypto.randomUUID(),
-        details: {
-          title: parsed.data.title,
-          description: parsed.data.description,
-          location: parsed.data.location,
-          workFormat: parsed.data.workFormat,
-          employmentType: parsed.data.employmentType,
-          skills: parsed.data.skills,
-          compensation: {
-            minimum: parsed.data.salaryMin,
-            maximum: parsed.data.salaryMax,
-            currency: "RUB",
-            period: "COMPENSATION_PERIOD_MONTH",
-            taxBasis: parsed.data.taxBasis,
-          },
-        },
-      },
-    });
-  }
-
-  const res = upsertStoreVacancy({
-    actor,
-    publish,
-    input: parsed.data,
-  });
-
-  if (!res.ok) {
-    return NextResponse.json(
-      { error: { code: "FAILED_PRECONDITION", message: res.error } },
-      { status: 400 }
-    );
-  }
-
-  return NextResponse.json({ vacancy: res.vacancy }, { status: 201 });
-}
+    companies: companies
+      .filter((c) => items.some((v) => v.companyId === c.companyId))
+      .map(companyInfo),
+  };
+});
+export const POST = route(async (req) => {
+  const { user, accessToken } = await session("RECRUITER", "COMPANY_ADMIN");
+  return writeVacancy(user, accessToken, await req.json());
+});

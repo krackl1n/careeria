@@ -22,7 +22,7 @@ const ADMIN_NAV: SidebarNavItem[] = [
     icon: ArrowLeftRight,
   },
   { href: "/admin/audit", label: "Журнал действий", icon: History },
-  { href: "/candidate/settings", label: "Настройки", icon: Settings },
+  { href: "/admin/settings", label: "Настройки", icon: Settings },
 ];
 
 export default function AdminWorkspaceLayout({
@@ -34,13 +34,10 @@ export default function AdminWorkspaceLayout({
     <WorkspaceShell
       portalSubtitle="УПРАВЛЕНИЕ"
       navItems={ADMIN_NAV}
-      defaultUserName="Виктор Орлов"
-      defaultUserRole="Администратор"
-      defaultInitials="ВО"
       topBreadcrumb={
         <span className="inline-flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
           <Building2 className="h-4 w-4 text-slate-500" />
-          Организация: ООО «Карерия Технологии»
+          Моя компания
         </span>
       }
     >

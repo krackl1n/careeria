@@ -3,26 +3,14 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Briefcase,
-  Moon,
-  Sun,
-  UserCircle2,
-  ChevronRight,
-} from "lucide-react";
+import { Briefcase, Moon, Sun, UserCircle2, ChevronRight } from "lucide-react";
 import { cn, getRoleDefaultPath, ROLE_LABELS } from "@/lib/utils";
-import {
-  useAppUi,
-  usePersonaSwitch,
-  useSessionQuery,
-} from "@/components/providers";
-import type { UserRole } from "@/domain/types";
+import { useAppUi, useSessionQuery } from "@/components/providers";
 
 export function PublicHeader() {
   const pathname = usePathname();
   const { theme, toggleTheme, lang, toggleLang, t, openAuthModal } = useAppUi();
   const { data: session } = useSessionQuery();
-  const personaSwitch = usePersonaSwitch();
 
   const navItems = [
     { href: "/", label: t("Каталог вакансий", "Vacancies") },
@@ -63,7 +51,7 @@ export function PublicHeader() {
                     "text-sm font-medium transition",
                     active
                       ? "text-brand-600 dark:text-brand-400 font-semibold"
-                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white",
                   )}
                 >
                   {item.label}
@@ -74,22 +62,6 @@ export function PublicHeader() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          {/* Quick Role Switcher dropdown for effortless inspection of all 4 role workspaces */}
-          <select
-            aria-label="Переключатель ролевой витрины"
-            value={session?.user?.role || "GUEST"}
-            onChange={(e) =>
-              personaSwitch.mutate(e.target.value as UserRole | "GUEST")
-            }
-            className="hidden lg:block rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 focus:border-brand-600 focus:outline-none"
-          >
-            <option value="GUEST">Витрина: Гость (До входа)</option>
-            <option value="CANDIDATE">АРМ: Соискатель (Д. Соколов)</option>
-            <option value="RECRUITER">АРМ: Рекрутер (Е. Романова)</option>
-            <option value="HIRING_MANAGER">АРМ: Руководитель (А. Волков)</option>
-            <option value="COMPANY_ADMIN">АРМ: Админ (В. Орлов)</option>
-          </select>
-
           <button
             type="button"
             onClick={toggleTheme}

@@ -29,7 +29,7 @@ def main():
     defaults = read(ROOT / '.env.example')
     for key, value in defaults.items():
         values.setdefault(key, value)
-    for key in ['POSTGRES_PASSWORD', 'S3_SECRET_KEY', 'IDENTITY_DIRECTORY_SERVICE_TOKEN', 'IDENTITY_RECIPIENT_SERVICE_TOKEN', 'LIVEKIT_API_SECRET']:
+    for key in ['BFF_SESSION_SECRET', 'POSTGRES_PASSWORD', 'S3_SECRET_KEY', 'IDENTITY_DIRECTORY_SERVICE_TOKEN', 'IDENTITY_RECIPIENT_SERVICE_TOKEN', 'LIVEKIT_API_SECRET']:
         if not values.get(key):
             values[key] = secrets.token_hex(32)
     local_targets = {'OPENFGA_GRPC_TARGET': 'openfga:8081', 'FILE_GRPC_TARGET': 'file:50056', 'HIRING_GRPC_TARGET': 'hiring:50053', 'IDENTITY_GRPC_TARGET': 'identity:50052'}

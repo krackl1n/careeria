@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { lookup, put, remove } from "./index-db";
 import type { SessionUser } from "@/domain/types";
 
 export const SESSION_COOKIE_NAME = "careeria_session";
@@ -14,13 +15,15 @@ export interface ServerSessionPayload {
   refreshToken?: string;
   accessTokenExpiresAt?: number;
   issuedAt: number;
+  expiresAt?: number;
 }
 
 function getSessionSecret(): string {
-  return (
-    process.env.BFF_SESSION_SECRET ||
-    "careeria-local-dev-session-secret-change-in-prod-2026"
-  );
+  const key = process.env.BFF_SESSION_SECRET;
+  if (key && key.length >= 32) return key;
+  if (process.env.NODE_ENV === "test")
+    return "test-only-session-signing-key-not-for-production";
+  throw new Error("BFF_SESSION_SECRET must contain at least 32 characters");
 }
 
 function signPayload(encodedPayload: string): string {
@@ -31,13 +34,16 @@ function signPayload(encodedPayload: string): string {
 }
 
 export function encodeSignedSession(payload: ServerSessionPayload): string {
-  const json = JSON.stringify(payload);
+  const json = JSON.stringify({ sessionId: payload.sessionId });
+
   const encoded = Buffer.from(json, "utf8").toString("base64url");
   const signature = signPayload(encoded);
   return `${encoded}.${signature}`;
 }
 
-export function decodeSignedSession(token: string | undefined): ServerSessionPayload | null {
+export function decodeSignedSession(
+  token: string | undefined,
+): ServerSessionPayload | null {
   if (!token) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
@@ -46,13 +52,17 @@ export function decodeSignedSession(token: string | undefined): ServerSessionPay
 
   const sigBuf = Buffer.from(signature);
   const expBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+  if (
+    sigBuf.length !== expBuf.length ||
+    !crypto.timingSafeEqual(sigBuf, expBuf)
+  ) {
     return null;
   }
 
   try {
     const json = Buffer.from(encoded, "base64url").toString("utf8");
-    return JSON.parse(json) as ServerSessionPayload;
+    const { sessionId } = JSON.parse(json);
+    return lookup<ServerSessionPayload>("session", sessionId) ?? null;
   } catch {
     return null;
   }
@@ -76,6 +86,19 @@ export function generatePkcePair(): {
   return { codeVerifier, codeChallenge, state };
 }
 
+export function saveSession(session: ServerSessionPayload) {
+  put(
+    "session",
+    session.sessionId,
+    session,
+    session.expiresAt || Date.now() + 86400000,
+  );
+}
+
+export function forgetSession(id: string) {
+  remove("session", id);
+}
+
 export function getServerSession(): ServerSessionPayload | null {
   const cookieStore = cookies();
   const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
@@ -90,13 +113,15 @@ export function getOrCreateCsrfToken(): string {
 export function attachSessionCookies(
   response: NextResponse,
   session: ServerSessionPayload,
-  rememberMe = true
+  rememberMe = true,
 ): string {
-  const signed = encodeSignedSession(session);
   const csrfToken = generateCsrfToken();
-  const isProd = process.env.NODE_ENV === "production";
+  const isProd = process.env.BFF_SECURE_COOKIES !== "false";
   const maxAge = rememberMe ? 60 * 60 * 24 * 7 : 60 * 60 * 8;
 
+  session.expiresAt = Date.now() + maxAge * 1000;
+  const signed = encodeSignedSession(session);
+  saveSession(session);
   response.cookies.set(SESSION_COOKIE_NAME, signed, {
     httpOnly: true,
     secure: isProd,
@@ -141,7 +166,7 @@ export function verifyCsrfRequest(request: NextRequest): NextResponse | null {
         },
         request_id: crypto.randomUUID(),
       },
-      { status: 403 }
+      { status: 403 },
     );
   }
   return null;

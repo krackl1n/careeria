@@ -10,7 +10,11 @@ import {
   maskCandidateContacts,
 } from "./policies";
 import { vacancyBuilderSchema, loginFormSchema } from "./schemas";
-import type { CandidateProfile, CompanyMember, InterviewSession } from "./types";
+import type {
+  CandidateProfile,
+  CompanyMember,
+  InterviewSession,
+} from "./types";
 
 describe("Hiring Pipeline FSM Policy", () => {
   it("allows valid forward transitions along the pipeline", () => {
@@ -62,7 +66,9 @@ describe("OfferEligibilityPolicy", () => {
       interviewId: "iv-1",
       reviewerId: "mgr-1",
       reviewerName: "Алексей Волков",
-      criteria: [{ criterionId: "c1", title: "Архитектура", weight: 1, score: 5 }],
+      criteria: [
+        { criterionId: "c1", title: "Архитектура", weight: 1, score: 5 },
+      ],
       averageScore: 4.7,
       recommended: true,
       summaryNote: "Отличное решение",
@@ -75,10 +81,16 @@ describe("OfferEligibilityPolicy", () => {
   };
 
   it("permits offer only in INTERVIEW stage with completed passing feedback", () => {
-    expect(checkOfferEligibility("INTERVIEW", [baseInterview]).eligible).toBe(true);
-    expect(checkOfferEligibility("SCREENING", [baseInterview]).eligible).toBe(false);
+    expect(checkOfferEligibility("INTERVIEW", [baseInterview]).eligible).toBe(
+      true,
+    );
+    expect(checkOfferEligibility("SCREENING", [baseInterview]).eligible).toBe(
+      false,
+    );
     expect(
-      checkOfferEligibility("INTERVIEW", [{ ...baseInterview, feedback: undefined }]).eligible
+      checkOfferEligibility("INTERVIEW", [
+        { ...baseInterview, feedback: undefined },
+      ]).eligible,
     ).toBe(false);
   });
 });
@@ -92,11 +104,9 @@ describe("Vacancy Readiness & Zod Validation", () => {
       salaryMax: 450000,
       description: "Коротко",
       skillsCount: 1,
-      stagesCount: 5,
-      hasChecklist: false,
     });
     expect(incomplete.ready).toBe(false);
-    expect(incomplete.passedCount).toBe(0);
+    expect(incomplete.passedCount).toBe(1);
 
     const ready = evaluateVacancyReadiness({
       title: "Старший разработчик программного обеспечения",
@@ -106,8 +116,6 @@ describe("Vacancy Readiness & Zod Validation", () => {
       description:
         "Разработка высоконагруженных серверных компонентов, проектирование архитектуры транзакционных хранилищ PostgreSQL и gRPC сервисов.",
       skillsCount: 4,
-      stagesCount: 5,
-      hasChecklist: true,
     });
     expect(ready.ready).toBe(true);
     expect(ready.passedCount).toBe(4);
@@ -131,29 +139,22 @@ describe("Vacancy Readiness & Zod Validation", () => {
       ],
       description:
         "Разработка распределённых микросервисов на Go, работа с PostgreSQL, Kafka и OpenFGA.",
-      checklistId: "chk-1",
     });
     expect(parsed.success).toBe(false);
   });
 
-  it("accepts valid email or E.164 phone in loginFormSchema", () => {
+  it.each([
+    ["person@example.invalid", true],
+    ["+79991234542", false],
+    ["not-an-email", false],
+  ])("validates the email used by Identity for %s", (identifier, valid) => {
     expect(
       loginFormSchema.safeParse({
         portalSide: "CANDIDATE",
-        identifier: "dmitry.sokolov@mail.ru",
+        identifier,
         password: "StrongPassword2026!",
-        rememberMe: true,
-      }).success
-    ).toBe(true);
-
-    expect(
-      loginFormSchema.safeParse({
-        portalSide: "EMPLOYER",
-        identifier: "+79991234542",
-        password: "StrongPassword2026!",
-        rememberMe: false,
-      }).success
-    ).toBe(true);
+      }).success,
+    ).toBe(valid);
   });
 });
 
@@ -210,8 +211,8 @@ describe("Assessment Scoring, 152-FZ Contact Masking & Company Owner Invariant",
         joinedAt: "2026-09-01T00:00:00Z",
       },
     ];
-    expect(canChangeCompanyMemberRole(members, "m-1", "ADMIN", "ACTIVE").allowed).toBe(
-      false
-    );
+    expect(
+      canChangeCompanyMemberRole(members, "m-1", "ADMIN", "ACTIVE").allowed,
+    ).toBe(false);
   });
 });

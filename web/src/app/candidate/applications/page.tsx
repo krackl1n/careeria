@@ -3,19 +3,17 @@
 import React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  Building2,
-  FileText,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, Building2, FileText, Sparkles } from "lucide-react";
 import type { JobApplication } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
 import { cn, PIPELINE_STAGE_LABELS } from "@/lib/utils";
 
 export default function CandidateApplicationsListPage() {
-  const { data, isLoading } = useQuery<{ applications: JobApplication[] }>({
+  const { data, isLoading, error } = useQuery<{
+    applications: JobApplication[];
+  }>({
     queryKey: ["bff", "applications", "candidate"],
+    refetchInterval: 10000,
     queryFn: () => bffFetch("/api/bff/applications?scope=candidate"),
   });
 
@@ -28,14 +26,25 @@ export default function CandidateApplicationsListPage() {
           Мои отклики и этапы отбора
         </h1>
         <p className="mt-1 text-xs text-slate-500">
-          Отслеживайте статус каждой заявки в реальном времени, переписывайтесь с рекрутером и переходите в комнату собеседования.
+          Отслеживайте статус каждой заявки в реальном времени, переписывайтесь
+          с рекрутером и переходите в комнату собеседования.
         </p>
       </div>
 
-      {isLoading ? (
+      {error ? (
+        <p role="alert">{error.message}</p>
+      ) : isLoading ? (
         <div className="h-48 animate-pulse rounded-2xl bg-white dark:bg-slate-900" />
       ) : (
         <div className="space-y-4">
+          {!applications.length && (
+            <div className="panel">
+              Вы ещё не откликались на вакансии.{" "}
+              <Link className="text-brand-600" href="/">
+                Открыть каталог
+              </Link>
+            </div>
+          )}
           {applications.map((app) => {
             const hasOffer =
               app.currentStage === "OFFER_PENDING" ||
@@ -58,7 +67,7 @@ export default function CandidateApplicationsListPage() {
                           "rounded-full px-2.5 py-0.5 text-xs font-semibold",
                           hasOffer
                             ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                            : "bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300"
+                            : "bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300",
                         )}
                       >
                         {hasOffer && (

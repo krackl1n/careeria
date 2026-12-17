@@ -5,7 +5,7 @@ import { AppProviders } from "@/components/providers";
 export const metadata: Metadata = {
   title: "Careeria — Платформа подбора, оценки и найма персонала полного цикла",
   description:
-    "Цифровая рекрутинговая платформа полного цикла Careeria: каталог вакансий, профили и резюме с защитой 152-ФЗ, воронка найма FSM, чаты реального времени, WebRTC видеособеседования и Live Coding.",
+    "Вакансии, резюме, переписка, собеседования и предложения о работе на одной платформе.",
 };
 
 export default function RootLayout({

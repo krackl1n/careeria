@@ -1033,6 +1033,25 @@
           }
         }
       }
+    },
+    {
+      "type": "resume_version",
+      "relations": {
+        "download_candidate_resume": {
+          "this": {}
+        }
+      },
+      "metadata": {
+        "relations": {
+          "download_candidate_resume": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          }
+        }
+      }
     }
   ]
 }

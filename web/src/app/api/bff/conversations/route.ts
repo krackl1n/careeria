@@ -1,68 +1,84 @@
-import { NextRequest, NextResponse } from "next/server";
-import { chatMessageSchema } from "@/domain/schemas";
-import { getServerSession, verifyCsrfRequest } from "@/server/session";
-import {
-  appendStoreChatMessage,
-  getPersonaUser,
-  getStore,
-} from "@/server/store";
+import { z } from "zod";
+import { session } from "@/server/auth";
+import { route, gateway, id } from "@/server/gateway";
+import { links } from "@/server/hiring";
 
+type Chat = {
+  id: string;
+  contextId: string;
+  updatedAt: string;
+  status: string;
+  version: string;
+  lastMessageSequence: string;
+};
+type Message = {
+  id: string;
+  content: string;
+  senderId: string;
+  createdAt: string;
+};
+const path = "/communication/conversations";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const store = getStore();
-  return NextResponse.json({ conversations: store.conversations });
-}
-
-export async function POST(request: NextRequest) {
-  const csrfError = verifyCsrfRequest(request);
-  if (csrfError) return csrfError;
-
-  const session = getServerSession();
-  const sender = session?.user ?? getPersonaUser("CANDIDATE");
-  const raw = await request.json().catch(() => ({}));
-
-  if (raw?.action === "react") {
-    const store = getStore();
-    const conv = store.conversations.find(
-      (c) => c.conversationId === raw.conversationId
-    );
-    const msg = conv?.messages.find((m) => m.messageId === raw.messageId);
-    if (msg) {
-      const emoji = String(raw.emoji || "👍");
-      const found = msg.reactions.find((r) => r.emoji === emoji);
-      if (found) found.count += 1;
-      else msg.reactions.push({ emoji, count: 1 });
-    }
-    return NextResponse.json({ conversations: store.conversations });
-  }
-
-  const parsed = chatMessageSchema.safeParse({ body: raw?.body });
-  if (!parsed.success) {
-    return NextResponse.json(
-      {
-        error: {
-          code: "INVALID_MESSAGE",
-          message: parsed.error.issues[0]?.message || "Введите сообщение",
-        },
-      },
-      { status: 400 }
-    );
-  }
-
-  const res = appendStoreChatMessage({
-    conversationId: String(raw?.conversationId || "conv-481"),
-    sender,
-    body: parsed.data.body,
-    attachmentName: raw?.attachmentName ? String(raw.attachmentName) : undefined,
+export const GET = route(async (req) => {
+  const { user, accessToken } = await session();
+  const chats = await gateway<{
+    conversations: { conversation: Chat; lastReadSequence: string }[];
+  }>(path + "?pageSize=50", accessToken);
+  const index = links(user);
+  const key = req.nextUrl.searchParams.get("id");
+  const list = (chats.conversations || []).map(
+    ({ conversation: c, lastReadSequence }) => {
+      const ref = index.find((a) => a.conversationId === c.id);
+      return {
+        conversationId: c.id,
+        participantName: ref
+          ? user.id === ref.actor
+            ? ref.companyName
+            : ref.candidateName
+          : "Диалог",
+        vacancyTitle: ref?.vacancyTitle,
+        readOnly: c.status !== "CONVERSATION_STATUS_ACTIVE",
+        unreadCount:
+          Number(c.lastMessageSequence) - Number(lastReadSequence || 0),
+      };
+    },
+  );
+  const selected = key ? list.find((c) => c.conversationId === key) : list[0];
+  const page = selected
+    ? await gateway<{ messages: { message: Message }[] }>(
+        path + "/" + id(selected.conversationId) + "/messages?pageSize=50",
+        accessToken,
+      )
+    : undefined;
+  const messages = (page?.messages || [])
+    .map(({ message: m }) => ({
+      id: m.id,
+      body: m.content,
+      own: m.senderId === user.id,
+      createdAt: m.createdAt,
+    }))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return { conversations: list, selected, messages };
+});
+export const POST = route(async (req) => {
+  const { accessToken } = await session();
+  const input = z
+    .object({
+      conversationId: z.string().uuid(),
+      body: z.string().trim().min(1).max(4000),
+      operationId: z.string().uuid(),
+    })
+    .parse(await req.json());
+  const url = path + "/" + input.conversationId;
+  const { conversation } = await gateway<{ conversation: Chat }>(
+    url,
+    accessToken,
+  );
+  await gateway(url + "/messages", accessToken, {
+    operationId: input.operationId,
+    content: input.body,
+    expectedConversationVersion: conversation.version,
   });
-
-  if (!res.ok) {
-    return NextResponse.json(
-      { error: { code: "CHAT_READ_ONLY", message: res.error } },
-      { status: 409 }
-    );
-  }
-
-  return NextResponse.json({ message: res.message }, { status: 201 });
-}
+  return { ok: true };
+});

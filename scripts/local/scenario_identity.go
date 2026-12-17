@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/google/uuid"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -49,9 +50,8 @@ func scenarioIdentity() {
 		scenarioRPC(auth, "GetAuthenticationMethods", object{}, "")
 		scenarioRPC(auth, "GetAuthenticationContext", object{"authorization_transaction_id": txn}, "")
 	})
-	scenarioCheck("identity", "ID04", "VerifyEmail и VerifyPhone через HTTP; код извлекается из тестового outbox, доставки пользователю нет", func() {
-		code := scenarioSQL("identity", fmt.Sprintf("SELECT payload->>'code' FROM public.outbox_messages WHERE event_type='EmailVerificationChallengeIssued' AND payload->>'email'='%s' ORDER BY occurred_at DESC LIMIT 1", email))
-		scenarioAssert(len(code) == 6, "email challenge не создан")
+	scenarioCheck("identity", "ID04", "VerifyEmail с кодом из Mailpit и VerifyPhone с тестовым кодом из outbox", func() {
+		code := scenarioVerificationCode(email)
 		context = field(scenarioRPC(auth, "VerifyEmail", object{"authorization_transaction_id": txn, "code": code}, ""), "context")
 		phoneTxn := begin()
 		phone := fmt.Sprintf("+7%010d", time.Now().UnixNano()%10000000000)
@@ -60,9 +60,6 @@ func scenarioIdentity() {
 		scenarioAssert(len(code) == 6, "phone challenge не создан")
 		scenarioRPC(auth, "VerifyPhone", object{"authorization_transaction_id": phoneTxn, "code": code}, "")
 	})
-	if scenario("identity", "ID04").Status == "PASS" {
-		scenarioNote("identity", "ID04", "PARTIAL", "VerifyEmail и VerifyPhone принимают коды из тестового outbox. Доставка OTP при регистрации не подключена. Отправка email по событиям Company проверена отдельно в N05.")
-	}
 	scenarioCheck("identity", "ID05", "Пропуск необязательного MFA enrollment", func() {
 		context = field(scenarioRPC(auth, "SkipMFAEnrollment", object{"authorization_transaction_id": txn}, ""), "context")
 	})
@@ -112,4 +109,22 @@ func scenarioIdentity() {
 		scenarioRPC(oauth, "GetUserInfo", object{}, subject, 401)
 	})
 	scenarioNote("identity", "ID13", "NOT_IMPLEMENTED", "FederatedOidcLogin: отсутствуют зарегистрированные RPC/полный внешний OIDC adapter; наличие модели external accounts не является рабочим входом")
+}
+
+func scenarioVerificationCode(address string) string {
+	pattern := regexp.MustCompile(`\b[0-9]{6}\b`)
+	for i := 0; i < 35; i++ {
+		messages := scenarioArray(scenarioMailpit("search?query="+url.QueryEscape("to:"+address)), "messages")
+		for _, raw := range messages {
+			mail := scenarioObject(raw)
+			to := scenarioArray(mail, "To")
+			if len(to) == 1 && scenarioObject(to[0])["Address"] == address {
+				if code := pattern.FindString(text(mail, "Snippet")); code != "" {
+					return code
+				}
+			}
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	panic("код подтверждения не доставлен в Mailpit")
 }

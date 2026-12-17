@@ -1,5 +1,6 @@
 "use client";
 
+import { uploadResume } from "@/lib/resume";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -9,7 +10,6 @@ import {
   Briefcase,
   CloudUpload,
   Download,
-  Eye,
   FileText,
   GraduationCap,
   Lock,
@@ -36,6 +36,7 @@ import {
   cn,
   formatBytes,
   formatRubles,
+  WORK_FORMAT_LABELS,
   SKILL_LEVEL_LABELS,
 } from "@/lib/utils";
 import { useAppUi } from "@/components/providers";
@@ -50,7 +51,7 @@ export default function CandidateProfilePage() {
   const [expModalOpen, setExpModalOpen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
-  const { data, isLoading } = useQuery<{ profile: CandidateProfile }>({
+  const { data, isLoading, error } = useQuery<{ profile: CandidateProfile }>({
     queryKey: ["bff", "candidates", "me"],
     queryFn: () => bffFetch("/api/bff/candidates/me"),
   });
@@ -60,10 +61,11 @@ export default function CandidateProfilePage() {
   const form = useForm<CandidateProfileUpdateValues>({
     resolver: zodResolver(candidateProfileUpdateSchema),
     defaultValues: {
-      displayName: "Соколов Дмитрий Андреевич",
-      headline: "Старший разработчик программного обеспечения",
-      location: "г. Москва",
-      expectedSalaryNet: 400000,
+      displayName: "",
+      headline: "",
+      location: "",
+      preferredFormats: [],
+      expectedSalaryNet: 0,
       about: "",
       searchStatus: "JOB_SEARCH_STATUS_OPEN_TO_WORK",
       visibility: "PROFILE_VISIBILITY_RECRUITERS",
@@ -77,6 +79,9 @@ export default function CandidateProfilePage() {
         displayName: profile.displayName,
         headline: profile.headline,
         location: profile.location,
+        preferredFormats: profile.preferredFormats.filter(
+          (f) => f !== "WORK_FORMAT_UNSPECIFIED",
+        ),
         expectedSalaryNet: profile.expectedSalaryNet,
         about: profile.about,
         searchStatus:
@@ -120,8 +125,13 @@ export default function CandidateProfilePage() {
     mutationFn: (values: CandidateProfileUpdateValues) =>
       bffFetch<{ profile: CandidateProfile }>("/api/bff/candidates/me", {
         method: "PATCH",
-        json: values,
+        json: {
+          ...values,
+          detailsChanged: editingHeader,
+          version: profile?.version,
+        },
       }),
+    onError: (err) => notify(err.message, "error"),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["bff", "candidates"] });
       setEditingHeader(false);
@@ -130,24 +140,25 @@ export default function CandidateProfilePage() {
   });
 
   const profileActionMutation = useMutation({
-    mutationFn: (payload: Record<string, unknown>) =>
-      bffFetch<{ profile: CandidateProfile }>("/api/bff/candidates/me", {
-        method: "POST",
-        json: payload,
-      }),
+    mutationFn: async (payload: Record<string, unknown>) =>
+      payload.file instanceof File
+        ? uploadResume(payload.file)
+        : bffFetch<void>("/api/bff/candidates/me", {
+            method: "POST",
+            json: payload,
+          }),
     onSuccess: async (_res, vars) => {
       await qc.invalidateQueries({ queryKey: ["bff", "candidates"] });
       if (vars.action === "upload_resume") {
-        notify(
-          "Файл резюме загружен в MinIO, антивирусная проверка пройдена (READY)",
-          "success"
-        );
+        notify("Резюме загружено и проверено", "success");
       } else if (vars.action === "set_primary_resume") {
         notify("Основное резюме по умолчанию обновлено", "success");
       } else if (vars.action === "add_skill") {
         setSkillModalOpen(false);
         skillForm.reset();
         notify("Навык добавлен в профиль", "success");
+      } else if (vars.action === "add_education") {
+        notify("Образование добавлено", "success");
       } else if (vars.action === "add_experience") {
         setExpModalOpen(false);
         expForm.reset();
@@ -164,12 +175,14 @@ export default function CandidateProfilePage() {
     const f = files[0];
     profileActionMutation.mutate({
       action: "upload_resume",
+      file: f,
       filename: f.name,
       mimeType: f.type,
       sizeBytes: f.size,
     });
   };
 
+  if (error) return <p role="alert">{error.message}</p>;
   if (isLoading || !profile) {
     return (
       <div className="h-96 animate-pulse rounded-2xl bg-white dark:bg-slate-900" />
@@ -195,26 +208,35 @@ export default function CandidateProfilePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href={`/recruiter/talents/${profile.candidateId}`}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
-          >
-            <Eye className="h-4 w-4 text-slate-500" />
-            Как видит работодатель
+          <Link className="secondary" href="/candidate/settings">
+            Настройки
           </Link>
 
           <button
             type="button"
-            onClick={form.handleSubmit((vals) =>
-              saveProfileMutation.mutate(vals)
-            )}
+            onClick={() => {
+              if (!editingHeader) {
+                setEditingHeader(true);
+                return;
+              }
+              void form.handleSubmit(
+                (vals) => saveProfileMutation.mutate(vals),
+                (err) =>
+                  notify(
+                    Object.values(err)[0]?.message || "Проверьте поля профиля",
+                    "error",
+                  ),
+              )();
+            }}
             disabled={saveProfileMutation.isPending}
             className="inline-flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition"
           >
             <Save className="h-4 w-4" />
             {saveProfileMutation.isPending
               ? "Сохранение..."
-              : "Сохранить изменения"}
+              : editingHeader
+                ? "Сохранить изменения"
+                : "Редактировать профиль"}
           </button>
         </div>
       </div>
@@ -242,10 +264,13 @@ export default function CandidateProfilePage() {
                     </span>
                   </div>
                   <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                    {profile.headline} • {profile.location}
+                    {[profile.headline, profile.location]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                   <p className="text-xs text-slate-400">
-                    Опыт работы: {profile.totalExperienceYears} лет • Версия профиля v{profile.version}
+                    Опыт работы: {profile.totalExperienceYears} лет • Версия
+                    профиля v{profile.version}
                   </p>
                 </div>
               </div>
@@ -263,7 +288,9 @@ export default function CandidateProfilePage() {
             {editingHeader && (
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">ФИО</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    ФИО
+                  </label>
                   <input
                     {...form.register("displayName")}
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs"
@@ -279,7 +306,9 @@ export default function CandidateProfilePage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Город</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    Город
+                  </label>
                   <input
                     {...form.register("location")}
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs"
@@ -296,16 +325,62 @@ export default function CandidateProfilePage() {
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs"
                   />
                 </div>
+                <fieldset className="sm:col-span-2 flex flex-wrap gap-4 text-sm">
+                  <legend className="mb-2 text-xs font-semibold">
+                    Предпочтительный формат работы
+                  </legend>
+                  {(
+                    [
+                      "WORK_FORMAT_OFFICE",
+                      "WORK_FORMAT_HYBRID",
+                      "WORK_FORMAT_REMOTE",
+                    ] as const
+                  ).map((f) => (
+                    <label key={f} className="inline-flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        value={f}
+                        {...form.register("preferredFormats")}
+                      />
+                      {WORK_FORMAT_LABELS[f]}
+                    </label>
+                  ))}
+                </fieldset>
+                <label className="sm:col-span-2 text-xs font-semibold">
+                  О себе
+                  <textarea
+                    rows={4}
+                    maxLength={2000}
+                    className="field mt-2 w-full font-normal"
+                    {...form.register("about")}
+                  />
+                </label>
               </div>
             )}
 
             <div className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-50/80 dark:bg-brand-950/50 px-4 py-2.5 text-xs font-semibold text-brand-700 dark:text-brand-300">
               <span>
-                Ожидаемый доход: от {formatRubles(profile.expectedSalaryNet)} в месяц • Удаленно / Гибрид
+                {profile.expectedSalaryNet
+                  ? "Ожидаемый доход от " +
+                    formatRubles(profile.expectedSalaryNet) +
+                    " в месяц"
+                  : "Желаемый доход не указан"}
               </span>
             </div>
 
-            {/* Job Search Status 3-option selector */}
+            {!editingHeader && (
+              <div className="mt-4 space-y-3 text-sm">
+                <p>
+                  {profile.preferredFormats
+                    .map((f) => WORK_FORMAT_LABELS[f])
+                    .join(" · ")}
+                </p>
+                <p className="whitespace-pre-wrap break-words">
+                  {profile.about}
+                </p>
+              </div>
+            )}
+
             <div className="mt-5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -342,20 +417,29 @@ export default function CandidateProfilePage() {
                       key={item.value}
                       type="button"
                       onClick={() => {
-                        form.setValue("searchStatus", item.value as CandidateProfileUpdateValues["searchStatus"]);
+                        form.setValue(
+                          "searchStatus",
+                          item.value as CandidateProfileUpdateValues["searchStatus"],
+                        );
                         saveProfileMutation.mutate({
                           ...form.getValues(),
-                          searchStatus: item.value as CandidateProfileUpdateValues["searchStatus"],
+                          searchStatus:
+                            item.value as CandidateProfileUpdateValues["searchStatus"],
                         });
                       }}
                       className={cn(
                         "flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition",
                         selected
                           ? "border-brand-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
-                          : "border-transparent bg-transparent text-slate-500 hover:bg-white/60 dark:hover:bg-slate-900/50"
+                          : "border-transparent bg-transparent text-slate-500 hover:bg-white/60 dark:hover:bg-slate-900/50",
                       )}
                     >
-                      <span className={cn("h-2 w-2 rounded-full shrink-0", item.dot)} />
+                      <span
+                        className={cn(
+                          "h-2 w-2 rounded-full shrink-0",
+                          item.dot,
+                        )}
+                      />
                       {item.label}
                     </button>
                   );
@@ -448,10 +532,61 @@ export default function CandidateProfilePage() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-brand-50 dark:bg-brand-950 px-3 py-1.5 text-xs font-semibold text-brand-600 dark:text-brand-300 hover:bg-brand-100"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Добавить место
+                Добавить опыт
               </button>
             </div>
 
+            <details className="mt-4 rounded-xl border p-3 dark:border-slate-700">
+              <summary className="cursor-pointer text-sm font-semibold text-brand-600">
+                Добавить образование
+              </summary>
+              <form
+                className="grid gap-3 mt-4 sm:grid-cols-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const target = e.currentTarget;
+                  profileActionMutation.mutate(
+                    {
+                      action: "add_education",
+                      ...Object.fromEntries(new FormData(target)),
+                    },
+                    { onSuccess: () => target.reset() },
+                  );
+                }}
+              >
+                <input
+                  className="field"
+                  placeholder="Учебное заведение"
+                  name="institution"
+                  maxLength={300}
+                  required
+                />
+                <input
+                  className="field"
+                  placeholder="Специальность"
+                  name="fieldOfStudy"
+                  maxLength={300}
+                />
+                <input
+                  className="field"
+                  placeholder="Степень"
+                  name="degree"
+                  maxLength={200}
+                />
+                <input
+                  className="field"
+                  placeholder="Программа"
+                  name="program"
+                  maxLength={300}
+                />
+                <button
+                  className="primary"
+                  disabled={profileActionMutation.isPending}
+                >
+                  Сохранить образование
+                </button>
+              </form>
+            </details>
             <div className="mt-5 space-y-6">
               {profile.experiences.map((exp) => (
                 <div
@@ -473,6 +608,20 @@ export default function CandidateProfilePage() {
                   <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                     {exp.description}
                   </p>
+                  <button
+                    type="button"
+                    className="text-xs text-rose-600"
+                    disabled={profileActionMutation.isPending}
+                    onClick={() => {
+                      if (window.confirm("Удалить запись о работе?"))
+                        profileActionMutation.mutate({
+                          action: "remove_experience",
+                          id: exp.experienceId,
+                        });
+                    }}
+                  >
+                    Удалить место работы
+                  </button>
                   {exp.tags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {exp.tags.map((tItem) => (
@@ -496,7 +645,9 @@ export default function CandidateProfilePage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
                       <GraduationCap className="h-4 w-4 text-slate-500" />
-                      {edu.institution} — {edu.degree}
+                      {[edu.institution, edu.degree]
+                        .filter(Boolean)
+                        .join(" — ")}
                     </h3>
                     {edu.endedOn && (
                       <span className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
@@ -505,8 +656,24 @@ export default function CandidateProfilePage() {
                     )}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400">
-                    {edu.fieldOfStudy}. {edu.program}
+                    {[edu.fieldOfStudy, edu.program]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
+                  <button
+                    type="button"
+                    className="text-xs text-rose-600"
+                    disabled={profileActionMutation.isPending}
+                    onClick={() => {
+                      if (window.confirm("Удалить запись об образовании?"))
+                        profileActionMutation.mutate({
+                          action: "remove_education",
+                          id: edu.educationId,
+                        });
+                    }}
+                  >
+                    Удалить образование
+                  </button>
                 </div>
               ))}
             </div>
@@ -524,14 +691,18 @@ export default function CandidateProfilePage() {
               </h2>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Управляйте тем, как компании находят и просматривают ваши персональные данные.
+              Управляйте тем, как компании находят и просматривают ваши
+              персональные данные.
             </p>
 
             <div className="space-y-2.5">
               <button
                 type="button"
                 onClick={() => {
-                  form.setValue("contactVisibility", "CONTACT_VISIBILITY_HIDDEN");
+                  form.setValue(
+                    "contactVisibility",
+                    "CONTACT_VISIBILITY_HIDDEN",
+                  );
                   form.setValue("visibility", "PROFILE_VISIBILITY_RECRUITERS");
                   saveProfileMutation.mutate({
                     ...form.getValues(),
@@ -544,17 +715,18 @@ export default function CandidateProfilePage() {
                   currentContactVisibility === "CONTACT_VISIBILITY_HIDDEN" &&
                     currentVisibility === "PROFILE_VISIBILITY_RECRUITERS"
                     ? "border-brand-500 bg-brand-50/50 dark:bg-brand-950/30"
-                    : "border-slate-200 dark:border-slate-800"
+                    : "border-slate-200 dark:border-slate-800",
                 )}
               >
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
-                  Скрывать телефон и почту
+                  Показывать профиль рекрутерам
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  От сторонних компаний до моего личного отклика или согласия на инвайт.
+                  Телефон и почта скрыты. Резюме передаётся при выборе файла в
+                  отклике.
                 </p>
                 <span className="mt-2 inline-block rounded-md bg-brand-100 dark:bg-brand-900 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:text-brand-200">
-                  Рекомендуется (152-ФЗ)
+                  Контакты скрыты
                 </span>
               </button>
 
@@ -575,23 +747,22 @@ export default function CandidateProfilePage() {
                   "w-full rounded-xl border p-3.5 text-left transition",
                   currentVisibility === "PROFILE_VISIBILITY_PRIVATE"
                     ? "border-brand-500 bg-brand-50/50 dark:bg-brand-950/30"
-                    : "border-slate-200 dark:border-slate-800"
+                    : "border-slate-200 dark:border-slate-800",
                 )}
               >
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
                   Скрыть резюме из общего поиска
                 </div>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Профиль будет доступен только компаниям, куда вы отправите отклик лично.
+                  Профиль будет доступен только компаниям, куда вы отправите
+                  отклик лично.
                 </p>
               </button>
             </div>
 
             <div className="flex items-start gap-2 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 p-3 text-[11px] text-emerald-800 dark:text-emerald-300">
               <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
-              <span>
-                Ваши личные контакты откроются рекрутеру только после вашего отклика или согласия на приглашение.
-              </span>
+              <span>Обсудить вакансию можно в чате отклика.</span>
             </div>
           </section>
 
@@ -633,7 +804,7 @@ export default function CandidateProfilePage() {
                 "cursor-pointer rounded-xl border-2 border-dashed p-5 text-center transition",
                 dragActive
                   ? "border-brand-500 bg-brand-50/60 dark:bg-brand-950/40"
-                  : "border-slate-200 dark:border-slate-700 hover:border-brand-400"
+                  : "border-slate-200 dark:border-slate-700 hover:border-brand-400",
               )}
             >
               <CloudUpload className="mx-auto h-6 w-6 text-brand-600" />
@@ -660,7 +831,7 @@ export default function CandidateProfilePage() {
                           "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold",
                           isPdf
                             ? "bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-300"
-                            : "bg-brand-50 text-brand-600 dark:bg-brand-950 dark:text-brand-300"
+                            : "bg-brand-50 text-brand-600 dark:bg-brand-950 dark:text-brand-300",
                         )}
                       >
                         {isPdf ? "PDF" : "DOCX"}
@@ -670,7 +841,10 @@ export default function CandidateProfilePage() {
                           {res.title}
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          {ver ? formatBytes(ver.sizeBytes) : "1.2 МБ"} • v{res.version}
+                          {ver
+                            ? formatBytes(ver.sizeBytes)
+                            : "Ожидает загрузки"}{" "}
+                          • v{res.version}
                         </div>
                       </div>
                     </div>
@@ -688,24 +862,42 @@ export default function CandidateProfilePage() {
                           "rounded-md px-2 py-0.5 text-[10px] font-semibold transition",
                           res.isPrimary
                             ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                            : "bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300 hover:bg-brand-100"
+                            : "bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300 hover:bg-brand-100",
                         )}
                       >
-                        {res.isPrimary
-                          ? "• Готово • Основное резюме"
-                          : "Готово • Сделать основным"}
+                        {!res.activeVersionId
+                          ? "Обработка"
+                          : res.isPrimary
+                            ? "• Готово • Основное резюме"
+                            : "Готово • Сделать основным"}
                       </button>
 
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() =>
-                            notify(
-                              `Сгенерирована подписанная ссылка скачивания MinIO (TTL 5 мин) для ${res.title}`,
-                              "info"
-                            )
-                          }
-                          title="Скачать по Presigned URL"
+                          disabled={!res.activeVersionId}
+                          onClick={async () => {
+                            try {
+                              const { url } = await bffFetch<{ url: string }>(
+                                "/api/bff/candidates/me",
+                                {
+                                  json: {
+                                    action: "download",
+                                    resumeId: res.resumeId,
+                                  },
+                                },
+                              );
+                              window.location.assign(url);
+                            } catch (e) {
+                              notify(
+                                e instanceof Error
+                                  ? e.message
+                                  : "Не удалось скачать резюме",
+                                "error",
+                              );
+                            }
+                          }}
+                          title="Скачать резюме"
                           className="rounded p-1 text-slate-400 hover:text-brand-600"
                         >
                           <Download className="h-3.5 w-3.5" />
@@ -766,7 +958,7 @@ export default function CandidateProfilePage() {
             </div>
             <form
               onSubmit={skillForm.handleSubmit((vals) =>
-                profileActionMutation.mutate({ action: "add_skill", ...vals })
+                profileActionMutation.mutate({ action: "add_skill", ...vals }),
               )}
               className="mt-4 space-y-3"
             >
@@ -782,7 +974,9 @@ export default function CandidateProfilePage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Уровень</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    Уровень
+                  </label>
                   <select
                     {...skillForm.register("selfAssessedLevel")}
                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
@@ -794,7 +988,9 @@ export default function CandidateProfilePage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Лет опыта</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    Лет опыта
+                  </label>
                   <input
                     type="number"
                     step={0.5}
@@ -852,12 +1048,14 @@ export default function CandidateProfilePage() {
                 profileActionMutation.mutate({
                   action: "add_experience",
                   ...vals,
-                })
+                }),
               )}
               className="mt-4 space-y-3"
             >
               <div>
-                <label className="block text-xs font-semibold mb-1">Должность</label>
+                <label className="block text-xs font-semibold mb-1">
+                  Должность
+                </label>
                 <input
                   {...expForm.register("title")}
                   placeholder="Senior Backend Developer"
@@ -865,7 +1063,9 @@ export default function CandidateProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Компания</label>
+                <label className="block text-xs font-semibold mb-1">
+                  Компания
+                </label>
                 <input
                   {...expForm.register("companyName")}
                   placeholder="ООО «Технологии»"
@@ -874,7 +1074,9 @@ export default function CandidateProfilePage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Год начала</label>
+                  <label className="block text-xs font-semibold mb-1">
+                    Год начала
+                  </label>
                   <input
                     type="number"
                     {...expForm.register("startYear")}

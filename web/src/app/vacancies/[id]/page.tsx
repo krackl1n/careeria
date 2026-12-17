@@ -50,6 +50,7 @@ export default function VacancyDetailsPage() {
   const { data: meData } = useQuery<{ profile: CandidateProfile }>({
     queryKey: ["bff", "candidates", "me"],
     queryFn: () => bffFetch("/api/bff/candidates/me"),
+    enabled: session?.user?.role === "CANDIDATE",
   });
 
   const applyMutation = useMutation({
@@ -63,15 +64,16 @@ export default function VacancyDetailsPage() {
             resumeId: selectedResumeId || undefined,
             coverLetter,
           },
-        }
+        },
       ),
+    onError: (e) => notify(e.message, "error"),
     onSuccess: async (res) => {
       await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
       notify(
         res.alreadyApplied
           ? "Открываем ваш существующий отклик по этой вакансии"
-          : "Отклик успешно отправлен со снимком выбранного резюме!",
-        "success"
+          : "Отклик отправлен",
+        "success",
       );
       router.push(`/candidate/applications/${res.application.applicationId}`);
     },
@@ -124,11 +126,12 @@ export default function VacancyDetailsPage() {
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-4 w-4" />
-                    {vacancy.location} ({WORK_FORMAT_LABELS[vacancy.workFormat]})
+                    {vacancy.location} ({WORK_FORMAT_LABELS[vacancy.workFormat]}
+                    )
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-4 w-4" />
-                    Опыт от {vacancy.requiredExperienceYears} лет
+                    {vacancy.department}
                   </span>
                 </div>
 
@@ -207,7 +210,7 @@ export default function VacancyDetailsPage() {
               {/* Pipeline transparency block */}
               <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-card">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Прозрачный маршрут отбора в Careeria (плановый срок: {vacancy.targetDaysToFill} дн.)
+                  Этапы найма
                 </h2>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {vacancy.pipelineStages.map((st, idx) => (
@@ -230,30 +233,36 @@ export default function VacancyDetailsPage() {
                   Подать отклик на вакансию
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  К отклику привязывается неизменяемый снимок выбранной версии вашего резюме. Первый ответ рекрутера — не позднее 24 часов.
+                  Можно прикрепить готовое резюме, если профиль открыт для
+                  рекрутеров. Доступ к файлу сохранится, пока профиль открыт и
+                  резюме активно.
                 </p>
 
-                {meData?.profile?.resumes && meData.profile.resumes.length > 0 && (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Версия резюме для отправки
-                    </label>
-                    <div className="relative">
-                      <FileText className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-600" />
-                      <select
-                        value={selectedResumeId}
-                        onChange={(e) => setSelectedResumeId(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-2 pl-9 pr-3 text-xs font-medium"
-                      >
-                        {meData.profile.resumes.map((r) => (
-                          <option key={r.resumeId} value={r.resumeId}>
-                            {r.title} {r.isPrimary ? "(Основное)" : ""}
-                          </option>
-                        ))}
-                      </select>
+                {meData?.profile?.resumes &&
+                  meData.profile.resumes.length > 0 && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                        Версия резюме для отправки
+                      </label>
+                      <div className="relative">
+                        <FileText className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-600" />
+                        <select
+                          value={selectedResumeId}
+                          onChange={(e) => setSelectedResumeId(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-2 pl-9 pr-3 text-xs font-medium"
+                        >
+                          <option value="">Без файла</option>
+                          {meData.profile.resumes
+                            .filter((r) => r.activeVersionId)
+                            .map((r) => (
+                              <option key={r.resumeId} value={r.resumeId}>
+                                {r.title} {r.isPrimary ? "(Основное)" : ""}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -272,7 +281,10 @@ export default function VacancyDetailsPage() {
                   type="button"
                   onClick={() => {
                     if (!session?.authenticated) {
-                      openAuthModal("CANDIDATE", `/vacancies/${vacancy.vacancyId}`);
+                      openAuthModal(
+                        "CANDIDATE",
+                        `/vacancies/${vacancy.vacancyId}`,
+                      );
                       return;
                     }
                     applyMutation.mutate();
@@ -287,9 +299,7 @@ export default function VacancyDetailsPage() {
 
                 <div className="flex items-start gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-[11px] text-slate-500 dark:text-slate-400">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
-                  <span>
-                    Защита 152-ФЗ: ваши прямые контакты откроются только верифицированному рекрутеру компании {vacancy.companyName}.
-                  </span>
+                  <span>После отклика появится чат с работодателем.</span>
                 </div>
               </div>
             </aside>

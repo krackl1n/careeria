@@ -5,12 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   CheckCircle2,
   Circle,
-  ClipboardCheck,
   Globe,
   Info,
   MapPin,
@@ -26,9 +25,9 @@ import {
   vacancyBuilderSchema,
   type VacancyBuilderValues,
 } from "@/domain/schemas";
-import type { EvaluationChecklistTemplate, Vacancy } from "@/domain/types";
+import type { Vacancy } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
-import { cn } from "@/lib/utils";
+import { cn, VACANCY_STATUS_LABELS } from "@/lib/utils";
 import { useAppUi } from "@/components/providers";
 
 export function VacancyBuilderForm({
@@ -44,36 +43,31 @@ export function VacancyBuilderForm({
     "draft" | "publish" | null
   >(null);
 
-  const { data: metaData } = useQuery<{
-    checklists: EvaluationChecklistTemplate[];
-  }>({
-    queryKey: ["bff", "vacancies-meta"],
-    queryFn: () => bffFetch("/api/bff/vacancies?view=company"),
-  });
-
-  const checklists = metaData?.checklists ?? [];
-
+  const status = existingVacancy?.status ?? "VACANCY_STATUS_DRAFT";
+  const draft = status === "VACANCY_STATUS_DRAFT";
+  const archived = status === "VACANCY_STATUS_ARCHIVED";
+  const requestId = React.useRef(crypto.randomUUID());
   const normalizeSeniority = (
-    val?: Vacancy["seniority"]
+    val?: Vacancy["seniority"],
   ): VacancyBuilderValues["seniority"] =>
     !val || val === "SENIORITY_LEVEL_UNSPECIFIED"
       ? "SENIORITY_LEVEL_SENIOR"
       : val;
 
   const normalizeWorkFormat = (
-    val?: Vacancy["workFormat"]
+    val?: Vacancy["workFormat"],
   ): VacancyBuilderValues["workFormat"] =>
     !val || val === "WORK_FORMAT_UNSPECIFIED" ? "WORK_FORMAT_REMOTE" : val;
 
   const normalizeEmploymentType = (
-    val?: Vacancy["employmentType"]
+    val?: Vacancy["employmentType"],
   ): VacancyBuilderValues["employmentType"] =>
     !val || val === "EMPLOYMENT_TYPE_UNSPECIFIED"
       ? "EMPLOYMENT_TYPE_FULL_TIME"
       : val;
 
   const normalizeTaxBasis = (
-    val?: Vacancy["compensation"]["taxBasis"]
+    val?: Vacancy["compensation"]["taxBasis"],
   ): VacancyBuilderValues["taxBasis"] =>
     !val || val === "TAX_BASIS_UNSPECIFIED" ? "TAX_BASIS_NET" : val;
 
@@ -101,7 +95,6 @@ export function VacancyBuilderForm({
       description:
         existingVacancy?.description ||
         `Обязанности и задачи:\n• Разработка высоконагруженных серверных компонентов и сервисов обработки данных.\n• Проектирование надежной архитектуры решений и оптимизация работы с базами данных.\n• Участие в код-ревью и менторинг младших специалистов команды.\n\nУсловия и преимущества:\n• Полностью удаленный формат работы с гибким началом рабочего дня.\n• ДМС со стоматологией с первого месяца, компенсация техники и рабочего места.\n• Прозрачная система профессионального роста и регулярный пересмотр дохода.`,
-      checklistId: existingVacancy?.checklistId || "chk-go-senior",
     },
   });
 
@@ -120,7 +113,6 @@ export function VacancyBuilderForm({
         taxBasis: normalizeTaxBasis(existingVacancy.compensation.taxBasis),
         skills: existingVacancy.skills,
         description: existingVacancy.description,
-        checklistId: existingVacancy.checklistId || "chk-go-senior",
       });
     }
   }, [existingVacancy, form]);
@@ -133,13 +125,7 @@ export function VacancyBuilderForm({
     salaryMax: Number(watched.salaryMax),
     description: watched.description,
     skillsCount: watched.skills.length,
-    stagesCount: 5,
-    hasChecklist: Boolean(watched.checklistId),
   });
-
-  const selectedChecklist = checklists.find(
-    (c) => c.checklistId === watched.checklistId
-  );
 
   const addSkillTag = () => {
     const trimmed = skillInput.trim();
@@ -149,7 +135,7 @@ export function VacancyBuilderForm({
       form.setValue(
         "skills",
         [...watched.skills, { skillKey: key, displayName: trimmed }],
-        { shouldValidate: true }
+        { shouldValidate: true },
       );
     }
     setSkillInput("");
@@ -159,43 +145,62 @@ export function VacancyBuilderForm({
     form.setValue(
       "skills",
       watched.skills.filter((s) => s.skillKey !== skillKey),
-      { shouldValidate: true }
+      { shouldValidate: true },
     );
   };
 
   const submitWithMode = (publish: boolean) =>
-    form.handleSubmit(async (values) => {
-      setSubmittingMode(publish ? "publish" : "draft");
-      try {
-        if (existingVacancy) {
-          await bffFetch(`/api/bff/vacancies/${existingVacancy.vacancyId}`, {
-            method: "PATCH",
-            json: { ...values, publish },
-          });
-        } else {
-          await bffFetch("/api/bff/vacancies", {
-            method: "POST",
-            json: { ...values, publish },
-          });
+    form.handleSubmit(
+      async (values) => {
+        setSubmittingMode(publish ? "publish" : "draft");
+        try {
+          if (existingVacancy) {
+            await bffFetch(`/api/bff/vacancies/${existingVacancy.vacancyId}`, {
+              method: "PATCH",
+              json: { ...values, publish, version: existingVacancy.version },
+            });
+          } else {
+            await bffFetch("/api/bff/vacancies", {
+              method: "POST",
+              json: { ...values, publish, requestId: requestId.current },
+            });
+          }
+          await qc.invalidateQueries({ queryKey: ["bff", "vacancies"] });
+          await qc.invalidateQueries({ queryKey: ["bff", "vacancy"] });
+          notify(
+            publish
+              ? "Вакансия успешно опубликована в открытом каталоге!"
+              : draft
+                ? "Черновик вакансии сохранён"
+                : "Изменения вакансии сохранены",
+            "success",
+          );
+          router.push("/recruiter/vacancies");
+        } catch (err) {
+          notify(
+            err instanceof Error ? err.message : "Ошибка сохранения вакансии",
+            "error",
+          );
+        } finally {
+          setSubmittingMode(null);
         }
-        await qc.invalidateQueries({ queryKey: ["bff", "vacancies"] });
+      },
+      (errors) =>
         notify(
-          publish
-            ? "Вакансия успешно опубликована в открытом каталоге!"
-            : "Черновик вакансии сохранён",
-          "success"
-        );
-        router.push("/recruiter/vacancies");
-      } catch (err) {
-        notify(
-          err instanceof Error ? err.message : "Ошибка сохранения вакансии",
-          "error"
-        );
-      } finally {
-        setSubmittingMode(null);
-      }
-    })();
+          Object.values(errors)[0]?.message || "Проверьте поля вакансии",
+          "error",
+        ),
+    )();
 
+  if (status === "VACANCY_STATUS_CLOSED")
+    return (
+      <section className="panel space-y-3">
+        <p>Вакансия закрыта. Редактирование завершено.</p>
+        <Link className="secondary" href="/recruiter/vacancies">
+          К вакансиям
+        </Link>
+      </section>
+    );
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       {/* Top Action Header (Fig 4.17) */}
@@ -208,10 +213,12 @@ export function VacancyBuilderForm({
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <h1 className="text-lg font-extrabold text-slate-900 dark:text-white">
-            Создание и публикация вакансии
+            {existingVacancy
+              ? "Редактирование вакансии"
+              : "Создание и публикация вакансии"}
           </h1>
           <span className="rounded-full bg-amber-50 dark:bg-amber-950 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
-            • {existingVacancy?.status === "VACANCY_STATUS_PUBLISHED" ? "Опубликована" : "Черновик"}
+            • {VACANCY_STATUS_LABELS[status]}
           </span>
           <span className="text-xs text-slate-400">
             • Автопроверка полноты включена
@@ -226,18 +233,20 @@ export function VacancyBuilderForm({
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 transition"
           >
             <Save className="h-3.5 w-3.5" />
-            Сохранить черновик
+            {draft ? "Сохранить черновик" : "Сохранить изменения"}
           </button>
 
-          <button
-            type="button"
-            onClick={() => submitWithMode(true)}
-            disabled={!readiness.ready || submittingMode !== null}
-            className="inline-flex items-center gap-2 rounded-xl bg-emeraldAction hover:bg-emeraldAction-hover disabled:opacity-50 px-4 py-2 text-xs font-bold text-white shadow-sm transition"
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            Опубликовать вакансию
-          </button>
+          {draft && (
+            <button
+              type="button"
+              onClick={() => submitWithMode(true)}
+              disabled={!readiness.ready || submittingMode !== null}
+              className="inline-flex items-center gap-2 rounded-xl bg-emeraldAction hover:bg-emeraldAction-hover disabled:opacity-50 px-4 py-2 text-xs font-bold text-white shadow-sm transition"
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              Опубликовать вакансию
+            </button>
+          )}
         </div>
       </div>
 
@@ -286,10 +295,18 @@ export function VacancyBuilderForm({
                 {...form.register("seniority")}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2.5 text-xs font-medium"
               >
-                <option value="SENIORITY_LEVEL_JUNIOR">Младший специалист</option>
-                <option value="SENIORITY_LEVEL_MIDDLE">Средний специалист</option>
-                <option value="SENIORITY_LEVEL_SENIOR">Старший специалист</option>
-                <option value="SENIORITY_LEVEL_LEAD">Ведущий / Руководитель</option>
+                <option value="SENIORITY_LEVEL_JUNIOR">
+                  Младший специалист
+                </option>
+                <option value="SENIORITY_LEVEL_MIDDLE">
+                  Средний специалист
+                </option>
+                <option value="SENIORITY_LEVEL_SENIOR">
+                  Старший специалист
+                </option>
+                <option value="SENIORITY_LEVEL_LEAD">
+                  Ведущий / Руководитель
+                </option>
               </select>
             </div>
 
@@ -333,7 +350,9 @@ export function VacancyBuilderForm({
                 {...form.register("taxBasis")}
                 className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-slate-300"
               >
-                <option value="TAX_BASIS_NET">Сумма после вычета налогов (на руки)</option>
+                <option value="TAX_BASIS_NET">
+                  Сумма после вычета налогов (на руки)
+                </option>
                 <option value="TAX_BASIS_GROSS">До вычета НДФЛ (gross)</option>
               </select>
             </div>
@@ -447,15 +466,14 @@ export function VacancyBuilderForm({
           {/* Pipeline stages & Attached Manager Checklist (Fig 4.17) */}
           <div className="space-y-3">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Этапы отбора и оценочный лист
+              Этапы найма
             </label>
 
             <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3.5 text-xs font-semibold">
               {[
                 "1. Новый отклик",
                 "2. Первичный отбор",
-                "3. Тестовое задание",
-                "4. Собеседование",
+                "3. Собеседование",
               ].map((st) => (
                 <React.Fragment key={st}>
                   <span className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1">
@@ -465,36 +483,8 @@ export function VacancyBuilderForm({
                 </React.Fragment>
               ))}
               <span className="rounded-lg bg-emerald-100 dark:bg-emerald-950 px-2.5 py-1 text-emerald-800 dark:text-emerald-300">
-                5. Оффер
+                4. Оффер
               </span>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/60 dark:bg-emerald-950/30 p-4">
-              <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emeraldAction text-white">
-                  <ClipboardCheck className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white">
-                    Прикреплен чек-лист оценки от руководителя отдела ✓
-                  </div>
-                  <div className="text-[11px] text-slate-500">
-                    {selectedChecklist?.title ||
-                      "12 критериев оценки технических компетенций и соответствия уровню"}
-                  </div>
-                </div>
-              </div>
-
-              <select
-                {...form.register("checklistId")}
-                className="rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-brand-600"
-              >
-                {checklists.map((chk) => (
-                  <option key={chk.checklistId} value={chk.checklistId}>
-                    {chk.title}
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
         </div>
@@ -509,7 +499,7 @@ export function VacancyBuilderForm({
               <span
                 className={cn(
                   "h-2.5 w-2.5 rounded-full",
-                  readiness.ready ? "bg-emerald-500" : "bg-amber-500"
+                  readiness.ready ? "bg-emerald-500" : "bg-amber-500",
                 )}
               />
             </div>
@@ -519,14 +509,14 @@ export function VacancyBuilderForm({
                 "rounded-xl p-4",
                 readiness.ready
                   ? "bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-200"
-                  : "bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200"
+                  : "bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200",
               )}
             >
               <div className="flex items-start gap-3">
                 <div
                   className={cn(
                     "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white",
-                    readiness.ready ? "bg-emeraldAction" : "bg-amber-600"
+                    readiness.ready ? "bg-emeraldAction" : "bg-amber-600",
                   )}
                 >
                   <ShieldCheck className="h-4 w-4" />
@@ -573,36 +563,34 @@ export function VacancyBuilderForm({
             <div className="flex items-start gap-2.5 rounded-xl bg-brand-50/60 dark:bg-brand-950/40 p-3.5 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
               <Info className="h-4 w-4 shrink-0 text-brand-600 mt-0.5" />
               <span>
-                После нажатия кнопки «Опубликовать вакансию» объявление сразу появится в открытом каталоге для соискателей.
+                {draft
+                  ? "После публикации вакансия появится в открытом каталоге."
+                  : archived
+                    ? "Изменения сохранятся в архиве. Чтобы вернуть вакансию в каталог, нажмите «Восстановить» в списке вакансий."
+                    : "Изменения сразу появятся в открытом каталоге."}
               </span>
             </div>
 
             <div className="space-y-2 border-t border-slate-100 dark:border-slate-800 pt-3 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-400">Автор:</span>
-                <span className="font-bold">Елена Романова</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Дата создания:</span>
-                <span className="font-bold">Сегодня</span>
-              </div>
-              <div className="flex justify-between">
                 <span className="text-slate-400">Видимость:</span>
                 <span className="inline-flex items-center gap-1 font-bold text-emerald-700 dark:text-emerald-400">
                   <Globe className="h-3.5 w-3.5" />
-                  Открытый каталог и поиск
+                  {status === "VACANCY_STATUS_PUBLISHED"
+                    ? "Открытый каталог и поиск"
+                    : "Только компания"}
                 </span>
               </div>
             </div>
 
             <button
               type="button"
-              onClick={() => submitWithMode(true)}
+              onClick={() => submitWithMode(draft)}
               disabled={!readiness.ready || submittingMode !== null}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-emeraldAction hover:bg-emeraldAction-hover disabled:opacity-50 py-3 text-xs font-bold text-white shadow-sm transition"
             >
               <Send className="h-3.5 w-3.5" />
-              Опубликовать вакансию
+              {draft ? "Опубликовать вакансию" : "Сохранить изменения"}
             </button>
           </div>
         </aside>

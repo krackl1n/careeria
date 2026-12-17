@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -14,7 +15,10 @@ import (
 
 	"github.com/krackl1n/careeria/kafka"
 	"github.com/krackl1n/careeria/services/notification/internal/domain/content"
+	"github.com/krackl1n/careeria/services/notification/internal/domain/recipient"
 )
+
+var verificationCode = regexp.MustCompile(`^[0-9]{6}$`)
 
 type Route struct {
 	Topic          string
@@ -26,6 +30,7 @@ type Route struct {
 }
 
 type Config struct {
+	VerificationTopic string
 	Enabled           bool
 	Consumer          kafka.ConsumerConfig
 	MaxMessageBytes   int
@@ -93,6 +98,7 @@ func (c Config) Validate() error {
 }
 
 type Service interface {
+	SendVerification(context.Context, string, uuid.UUID, string, recipient.Email, string, time.Time) error
 	ProcessEvent(context.Context, string, uuid.UUID, string, []uuid.UUID, []uuid.UUID, content.Parameters, time.Time) error
 	IgnoreEvent(context.Context, string, uuid.UUID, string) error
 	QuarantineEvent(context.Context, string, string, int32, int64, string, string) error
@@ -135,6 +141,22 @@ func (c *Consumer) Handle(parent context.Context, message kafka.ConsumedMessage)
 		return quarantine("INVALID_PAYLOAD")
 	}
 
+	if c.config.VerificationTopic != "" && message.Topic == c.config.VerificationTopic && envelope.EventType == "EmailVerificationChallengeIssued" {
+		var payload struct {
+			EmailID uuid.UUID `json:"email_id"`
+			Email   string    `json:"email"`
+			Code    string    `json:"code"`
+			Expires time.Time `json:"expires_at"`
+		}
+		if json.Unmarshal(envelope.Payload, &payload) != nil || !verificationCode.MatchString(payload.Code) || payload.Expires.IsZero() {
+			return quarantine("INVALID_CHALLENGE")
+		}
+		address, err := recipient.NewEmail(payload.EmailID, payload.Email)
+		if err != nil {
+			return quarantine("INVALID_RECIPIENT")
+		}
+		return c.service.SendVerification(ctx, consumer, envelope.EventID, eventFingerprint, address, payload.Code, payload.Expires)
+	}
 	var route *Route
 	for i := range c.config.Routes {
 		r := &c.config.Routes[i]

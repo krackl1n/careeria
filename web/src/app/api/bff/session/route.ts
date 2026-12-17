@@ -1,65 +1,48 @@
-import { NextRequest, NextResponse } from "next/server";
-import type { BffSessionResponse } from "@/domain/types";
-import { checkGatewayHealth, callApiGateway, getBffMode } from "@/server/gateway";
+import { NextResponse } from "next/server";
 import {
   CSRF_COOKIE_NAME,
   clearSessionCookies,
   generateCsrfToken,
   getServerSession,
-  verifyCsrfRequest,
 } from "@/server/session";
+import { session, logout } from "@/server/auth";
+import { roles } from "@/server/access";
+import { ApiError, gateway, route } from "@/server/gateway";
 
-export async function GET(request: NextRequest) {
-  const session = getServerSession();
-  const gatewayConnected = await checkGatewayHealth();
-  const mode = getBffMode();
+export const dynamic = "force-dynamic";
 
-  let csrfToken = request.cookies.get(CSRF_COOKIE_NAME)?.value;
-  const shouldSetCookie = !csrfToken;
-  if (!csrfToken) {
-    csrfToken = generateCsrfToken();
+export const GET = route(async (req) => {
+  let user = null;
+  try {
+    if (getServerSession()) {
+      const current = await session();
+      await gateway("/session", current.accessToken);
+      user = current.user;
+    } else await gateway("/.well-known/openid-configuration");
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status !== 401) throw e;
   }
-
-  const payload: BffSessionResponse = {
-    authenticated: Boolean(session?.user),
-    user: session?.user ?? null,
-    csrfToken,
-    gatewayMode:
-      mode === "demo"
-        ? "demo"
-        : gatewayConnected
-          ? "gateway"
-          : "auto-fallback",
-    gatewayConnected,
-  };
-
-  const response = NextResponse.json(payload);
-  if (shouldSetCookie) {
-    response.cookies.set(CSRF_COOKIE_NAME, csrfToken, {
-      httpOnly: false,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-  }
-  return response;
-}
-
-export async function DELETE(request: NextRequest) {
-  const csrfError = verifyCsrfRequest(request);
-  if (csrfError) return csrfError;
-
-  const session = getServerSession();
-  if (session?.accessToken) {
-    await callApiGateway({
-      method: "POST",
-      path: "/api/v1/session/logout",
-      accessToken: session.accessToken,
-    });
-  }
-
-  const response = NextResponse.json({ ok: true });
-  clearSessionCookies(response);
-  return response;
-}
+  const token = req.cookies.get(CSRF_COOKIE_NAME)?.value || generateCsrfToken();
+  const res = NextResponse.json({
+    authenticated: !!user,
+    user,
+    roles: user ? roles(user) : [],
+    csrfToken: token,
+    gatewayMode: "gateway",
+    gatewayConnected: true,
+  });
+  if (!user && getServerSession()) clearSessionCookies(res);
+  res.cookies.set(CSRF_COOKIE_NAME, token, {
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.BFF_SECURE_COOKIES !== "false",
+    maxAge: 604800,
+  });
+  return res;
+});
+export const DELETE = route(async () => {
+  await logout();
+  const res = NextResponse.json({ ok: true });
+  clearSessionCookies(res);
+  return res;
+});

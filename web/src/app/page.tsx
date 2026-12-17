@@ -38,30 +38,24 @@ const SPECIALIZATION_FILTERS: {
 const SENIORITY_OPTIONS: {
   value: SeniorityLevel;
   label: string;
-  count: number;
 }[] = [
-  { value: "SENIORITY_LEVEL_JUNIOR", label: "Младший (Junior)", count: 18 },
-  { value: "SENIORITY_LEVEL_MIDDLE", label: "Средний (Middle)", count: 54 },
-  { value: "SENIORITY_LEVEL_SENIOR", label: "Старший (Senior)", count: 62 },
-  { value: "SENIORITY_LEVEL_LEAD", label: "Ведущий (Lead / Principal)", count: 26 },
+  { value: "SENIORITY_LEVEL_JUNIOR", label: "Младший (Junior)" },
+  { value: "SENIORITY_LEVEL_MIDDLE", label: "Средний (Middle)" },
+  { value: "SENIORITY_LEVEL_SENIOR", label: "Старший (Senior)" },
+  {
+    value: "SENIORITY_LEVEL_LEAD",
+    label: "Ведущий (Lead / Principal)",
+  },
 ];
 
 const FORMAT_OPTIONS: {
   value: WorkFormat;
   label: string;
-  count: number;
 }[] = [
-  { value: "WORK_FORMAT_REMOTE", label: "Удаленно по РФ / СНГ", count: 88 },
-  { value: "WORK_FORMAT_HYBRID", label: "Гибридный формат", count: 41 },
-  { value: "WORK_FORMAT_OFFICE", label: "В офисе компании", count: 13 },
+  { value: "WORK_FORMAT_REMOTE", label: "Удаленно по РФ / СНГ" },
+  { value: "WORK_FORMAT_HYBRID", label: "Гибридный формат" },
+  { value: "WORK_FORMAT_OFFICE", label: "В офисе компании" },
 ];
-
-const LOGO_COLORS: Record<string, string> = {
-  CT: "bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300",
-  FP: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
-  CS: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-  DS: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-};
 
 export default function PublicVacancyCatalogPage() {
   const router = useRouter();
@@ -73,17 +67,39 @@ export default function PublicVacancyCatalogPage() {
   const [appliedQuery, setAppliedQuery] = useState("");
   const [locationFilter, setLocationFilter] = useState("Москва, СПб, Удаленно");
   const [specialization, setSpecialization] = useState<string>("");
-  const [selectedSeniorities, setSelectedSeniorities] = useState<SeniorityLevel[]>([]);
+  const [selectedSeniorities, setSelectedSeniorities] = useState<
+    SeniorityLevel[]
+  >([]);
   const [selectedFormats, setSelectedFormats] = useState<WorkFormat[]>([]);
   const [minSalaryInput, setMinSalaryInput] = useState<string>("");
-  const [withSalaryOnly, setWithSalaryOnly] = useState(true);
-  const [sortBy, setSortBy] = useState<"relevance" | "date" | "salary">("relevance");
+  const [withSalaryOnly, setWithSalaryOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<"relevance" | "date" | "salary">(
+    "relevance",
+  );
   const [bookmarked, setBookmarked] = useState<Record<string, boolean>>({});
+  const bookmarksKey = "careeria:bookmarks:" + (session?.user?.id || "guest");
+  React.useEffect(() => {
+    try {
+      setBookmarked(
+        JSON.parse(localStorage.getItem(bookmarksKey) || "{}") || {},
+      );
+    } catch {
+      setBookmarked({});
+    }
+  }, [bookmarksKey]);
+  const [visibleCount, setVisibleCount] = useState(12);
 
+  React.useEffect(() => {
+    const q = new URLSearchParams(location.search).get("q") || "";
+    setAppliedQuery(q);
+    setSearchInput(q);
+  }, []);
   const queryString = useMemo(() => {
     const sp = new URLSearchParams();
     sp.set("view", "public");
     sp.set("sort", sortBy);
+    if (locationFilter !== "Москва, СПб, Удаленно")
+      sp.set("location", locationFilter);
     if (appliedQuery.trim()) sp.set("q", appliedQuery.trim());
     if (specialization) sp.set("specialization", specialization);
     if (minSalaryInput && Number(minSalaryInput) > 0) {
@@ -94,6 +110,7 @@ export default function PublicVacancyCatalogPage() {
     selectedFormats.forEach((f) => sp.append("workFormat", f));
     return sp.toString();
   }, [
+    locationFilter,
     appliedQuery,
     minSalaryInput,
     selectedFormats,
@@ -103,7 +120,7 @@ export default function PublicVacancyCatalogPage() {
     withSalaryOnly,
   ]);
 
-  const { data, isLoading } = useQuery<{
+  const { data, isLoading, error, refetch } = useQuery<{
     vacancies: Vacancy[];
     totalCount: number;
   }>({
@@ -118,14 +135,18 @@ export default function PublicVacancyCatalogPage() {
         {
           method: "POST",
           json: { vacancyId },
-        }
+        },
       ),
+    onError: (e) => notify(e.message, "error"),
     onSuccess: async (res) => {
       await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
       if (res.alreadyApplied) {
-        notify("Вы уже откликались на эту вакансию — открываем карточку отклика", "info");
+        notify(
+          "Вы уже откликались на эту вакансию — открываем карточку отклика",
+          "info",
+        );
       } else {
-        notify("Отклик зарегистрирован! Ответ рекрутера — в течение 24 часов.", "success");
+        notify("Отклик зарегистрирован", "success");
       }
       router.push(`/candidate/applications/${res.application.applicationId}`);
     },
@@ -152,13 +173,13 @@ export default function PublicVacancyCatalogPage() {
 
   const toggleSeniority = (val: SeniorityLevel) => {
     setSelectedSeniorities((prev) =>
-      prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val]
+      prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val],
     );
   };
 
   const toggleFormat = (val: WorkFormat) => {
     setSelectedFormats((prev) =>
-      prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val]
+      prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val],
     );
   };
 
@@ -198,7 +219,7 @@ export default function PublicVacancyCatalogPage() {
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={t(
                   "Должность, стек или компания (например: Senior / Go / PostgreSQL)",
-                  "Role, tech stack, or company (e.g. Senior / Go / PostgreSQL)"
+                  "Role, tech stack, or company (e.g. Senior / Go / PostgreSQL)",
                 )}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 py-2.5 pl-10 pr-4 text-sm text-slate-900 dark:text-slate-100 focus:border-brand-600 focus:bg-white dark:focus:bg-slate-900 focus:outline-none"
               />
@@ -211,7 +232,9 @@ export default function PublicVacancyCatalogPage() {
                 onChange={(e) => setLocationFilter(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 py-2.5 pl-9 pr-4 text-sm font-medium text-slate-700 dark:text-slate-200 focus:border-brand-600 focus:outline-none"
               >
-                <option value="Москва, СПб, Удаленно">Москва, СПб, Удаленно</option>
+                <option value="Москва, СПб, Удаленно">
+                  Москва, СПб, Удаленно
+                </option>
                 <option value="Москва">Москва</option>
                 <option value="Санкт-Петербург">Санкт-Петербург</option>
                 <option value="Удаленно">Полностью удаленно</option>
@@ -233,10 +256,6 @@ export default function PublicVacancyCatalogPage() {
                 {t("Найдено", "Found")} {vacancies.length}{" "}
                 {vacancies.length === 1 ? "вакансия" : "вакансии"}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Ответ по SLA до 24 часов
-              </span>
             </div>
 
             <div className="flex items-center gap-1.5 text-xs">
@@ -247,7 +266,10 @@ export default function PublicVacancyCatalogPage() {
                 [
                   { id: "relevance", label: t("По соответствию", "Relevance") },
                   { id: "date", label: t("По дате", "Newest") },
-                  { id: "salary", label: t("По уровню дохода", "Compensation") },
+                  {
+                    id: "salary",
+                    label: t("По уровню дохода", "Compensation"),
+                  },
                 ] as const
               ).map((opt) => (
                 <button
@@ -258,7 +280,7 @@ export default function PublicVacancyCatalogPage() {
                     "rounded-lg px-2.5 py-1 font-medium transition",
                     sortBy === opt.id
                       ? "bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-300 font-semibold"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800",
                   )}
                 >
                   {opt.label}
@@ -299,14 +321,12 @@ export default function PublicVacancyCatalogPage() {
                       <button
                         key={sp.key}
                         type="button"
-                        onClick={() =>
-                          setSpecialization(active ? "" : sp.key)
-                        }
+                        onClick={() => setSpecialization(active ? "" : sp.key)}
                         className={cn(
                           "rounded-lg px-2.5 py-1.5 text-xs font-medium transition",
                           active
                             ? "bg-brand-600 text-white shadow-sm"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700",
                         )}
                       >
                         {sp.label}
@@ -336,7 +356,12 @@ export default function PublicVacancyCatalogPage() {
                         />
                         {item.label}
                       </span>
-                      <span className="text-slate-400">{item.count}</span>
+                      <span className="text-slate-400">
+                        {
+                          vacancies.filter((v) => v.seniority === item.value)
+                            .length
+                        }
+                      </span>
                     </label>
                   ))}
                 </div>
@@ -386,7 +411,12 @@ export default function PublicVacancyCatalogPage() {
                         />
                         {item.label}
                       </span>
-                      <span className="text-slate-400">{item.count}</span>
+                      <span className="text-slate-400">
+                        {
+                          vacancies.filter((v) => v.workFormat === item.value)
+                            .length
+                        }
+                      </span>
                     </label>
                   ))}
                 </div>
@@ -405,13 +435,21 @@ export default function PublicVacancyCatalogPage() {
                   />
                 ))}
               </div>
+            ) : error ? (
+              <div className="panel" role="alert">
+                {error.message}{" "}
+                <button className="secondary" onClick={() => refetch()}>
+                  Повторить
+                </button>
+              </div>
             ) : vacancies.length === 0 ? (
               <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center">
                 <p className="text-base font-semibold text-slate-800 dark:text-slate-100">
                   По выбранным фильтрам вакансий не найдено
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Попробуйте сбросить ограничения по грейду или минимальному доходу.
+                  Попробуйте сбросить ограничения по грейду или минимальному
+                  доходу.
                 </p>
                 <button
                   type="button"
@@ -422,7 +460,7 @@ export default function PublicVacancyCatalogPage() {
                 </button>
               </div>
             ) : (
-              vacancies.map((vac) => {
+              vacancies.slice(0, visibleCount).map((vac) => {
                 const comp = formatCompensation(vac.compensation);
                 const isSaved = Boolean(bookmarked[vac.vacancyId]);
 
@@ -436,8 +474,7 @@ export default function PublicVacancyCatalogPage() {
                         <div
                           className={cn(
                             "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-base font-extrabold",
-                            LOGO_COLORS[vac.companyCode] ||
-                              "bg-brand-50 text-brand-700"
+                            "bg-brand-50 text-brand-700",
                           )}
                         >
                           {vac.companyCode}
@@ -446,7 +483,9 @@ export default function PublicVacancyCatalogPage() {
                         <div>
                           <div className="flex flex-wrap items-center gap-2 mb-1.5">
                             {vac.badges.map((badge) => {
-                              const isHot = badge.toLowerCase().includes("горяч");
+                              const isHot = badge
+                                .toLowerCase()
+                                .includes("горяч");
                               return (
                                 <span
                                   key={badge}
@@ -454,7 +493,7 @@ export default function PublicVacancyCatalogPage() {
                                     "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
                                     isHot
                                       ? "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
-                                      : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                                      : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300",
                                   )}
                                 >
                                   {isHot ? (
@@ -486,7 +525,9 @@ export default function PublicVacancyCatalogPage() {
                             </span>
                             <span className="inline-flex items-center gap-1">
                               <Clock className="h-3.5 w-3.5 text-slate-400" />
-                              Опубликовано недавно
+                              {new Date(
+                                vac.publishedAt || vac.createdAt,
+                              ).toLocaleDateString("ru-RU")}
                             </span>
                           </div>
                         </div>
@@ -538,15 +579,28 @@ export default function PublicVacancyCatalogPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setBookmarked((prev) => ({
-                            ...prev,
-                            [vac.vacancyId]: !prev[vac.vacancyId],
-                          }));
+                          const next = {
+                            ...bookmarked,
+                            [vac.vacancyId]: !isSaved,
+                          };
+                          try {
+                            localStorage.setItem(
+                              bookmarksKey,
+                              JSON.stringify(next),
+                            );
+                            setBookmarked(next);
+                          } catch {
+                            notify(
+                              "Браузер запретил сохранение закладок",
+                              "error",
+                            );
+                            return;
+                          }
                           notify(
                             isSaved
                               ? "Удалено из сохранённых вакансий"
                               : "Вакансия сохранена в избранное",
-                            "info"
+                            "info",
                           );
                         }}
                         aria-label="Сохранить вакансию"
@@ -554,7 +608,7 @@ export default function PublicVacancyCatalogPage() {
                           "rounded-xl border p-2.5 transition",
                           isSaved
                             ? "border-brand-300 bg-brand-50 text-brand-600 dark:border-brand-700 dark:bg-brand-950"
-                            : "border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-600"
+                            : "border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-600",
                         )}
                       >
                         <Bookmark className="h-4 w-4" />
@@ -565,24 +619,13 @@ export default function PublicVacancyCatalogPage() {
               })
             )}
 
-            {/* Pagination Footer */}
-            {vacancies.length > 0 && (
-              <div className="flex items-center justify-between pt-2 text-xs text-slate-500">
-                <span>
-                  Показано 1–{vacancies.length} из {vacancies.length} активных вакансий
-                </span>
-                <div className="flex items-center gap-1">
-                  <span className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-slate-400">
-                    ‹ Назад
-                  </span>
-                  <span className="rounded-lg bg-brand-600 px-3 py-1.5 font-bold text-white">
-                    1
-                  </span>
-                  <span className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-slate-400">
-                    Вперед ›
-                  </span>
-                </div>
-              </div>
+            {vacancies.length > visibleCount && (
+              <button
+                className="secondary"
+                onClick={() => setVisibleCount((n) => n + 12)}
+              >
+                Показать ещё
+              </button>
             )}
           </section>
         </div>

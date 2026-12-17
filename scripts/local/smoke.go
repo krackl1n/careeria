@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -233,8 +234,33 @@ func initialize() {
 	must(err)
 	must(json.Unmarshal(raw, &fixture))
 }
+func waitForServices() {
+	pending := map[string]string{"api-gateway": setting("GATEWAY_HTTP_PUBLISHED_PORT", "8080")}
+	for name, port := range ports {
+		pending[name] = port
+	}
+	deadline := time.Now().Add(time.Minute)
+	for len(pending) > 0 {
+		for name, port := range pending {
+			conn, err := net.DialTimeout("tcp", "127.0.0.1:"+port, 500*time.Millisecond)
+			if err == nil {
+				_ = conn.Close()
+				delete(pending, name)
+			}
+		}
+		if len(pending) == 0 {
+			return
+		}
+		if time.Now().After(deadline) {
+			panic(fmt.Errorf("local services are not listening: %v", pending))
+		}
+		time.Sleep(300 * time.Millisecond)
+	}
+}
+
 func run() {
 	initialize()
+	waitForServices()
 	gatewayURL := "http://127.0.0.1:" + setting("GATEWAY_HTTP_PUBLISHED_PORT", "8080")
 	owner, peer := fixture["owner"], fixture["peer"]
 	rpc("careeria.identity.admin.v1.SigningKeyAdminService", "CreateSigningKey", object{}, "")
@@ -407,6 +433,10 @@ func main() {
 			os.Exit(1)
 		}
 	}()
+	if len(os.Args) > 1 && os.Args[1] == "--web-client" {
+		registerWebClient()
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "--scenario-report" {
 		scenarioLoadReport()
 		scenarioReports()

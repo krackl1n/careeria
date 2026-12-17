@@ -126,6 +126,23 @@ up-server-d: ## Start the server stack in the background without published ports
 server-openfga-bootstrap: ## Create or reuse the server OpenFGA store, publish the current model, and update .env IDs.
 	./scripts/openfga/bootstrap-server.sh
 
+.PHONY: site site-web site-stop site-test
+
+site: local-bootstrap ## Build and start the local backend and the website.
+	$(MAKE) site-web
+
+site-web: ## Connect the web app to an already running local stack.
+	python3 scripts/local/environment.py
+	$(GO) run scripts/local/*.go --web-client
+	$(COMPOSE_LOCAL) --profile site up --no-deps --build --wait -d web
+
+site-test: ## Run the hiring scenario in local Chromium with two independent sessions.
+	@test -d web/node_modules/playwright-core || $(NPM) --prefix web ci
+	python3 scripts/local/web.py test
+
+site-stop: ## Stop the website and backend without deleting volumes.
+	$(COMPOSE_LOCAL) --profile site down
+
 local-bootstrap: ## Build the local stack, migrate databases and run smoke checks.
 	./scripts/bootstrap-local.sh
 
@@ -314,9 +331,11 @@ run-notification: ## Run Notification using the local Compose configuration.
 run-file: ## Run File with MinIO and ClamAV using local Compose.
 	$(COMPOSE) up --build file
 
-run-web: ## Run Next.js Web Application & Server BFF on http://localhost:3000.
-	@test -d web/node_modules || $(NPM) --prefix web install
-	$(NPM) --prefix web run dev
+run-web: ## Run Next.js in development mode against the local backend.
+	python3 scripts/local/environment.py
+	$(GO) run scripts/local/*.go --web-client
+	@test -d web/node_modules || $(NPM) --prefix web ci
+	python3 scripts/local/web.py
 
 web-install: ## Install frontend npm dependencies.
 	$(NPM) --prefix web install

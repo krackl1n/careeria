@@ -35,9 +35,6 @@ export function WorkspaceShell({
   roleBadge,
   portalSubtitle,
   navItems,
-  defaultUserName,
-  defaultUserRole,
-  defaultInitials,
   topBreadcrumb,
   searchPlaceholder,
   headerRightSlot,
@@ -46,9 +43,6 @@ export function WorkspaceShell({
   roleBadge?: string;
   portalSubtitle?: string;
   navItems: SidebarNavItem[];
-  defaultUserName: string;
-  defaultUserRole: string;
-  defaultInitials: string;
   topBreadcrumb?: React.ReactNode;
   searchPlaceholder?: string;
   headerRightSlot?: React.ReactNode;
@@ -58,7 +52,7 @@ export function WorkspaceShell({
   const router = useRouter();
   const qc = useQueryClient();
   const { theme, toggleTheme, notify } = useAppUi();
-  const { data: session } = useSessionQuery();
+  const { data: session, isLoading: loading } = useSessionQuery();
   const personaSwitch = usePersonaSwitch();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -71,27 +65,46 @@ export function WorkspaceShell({
   }>({
     queryKey: ["bff", "notifications", session?.user?.role],
     queryFn: () => bffFetch("/api/bff/notifications"),
+    enabled: !!session?.user,
+    refetchInterval: 15000,
   });
 
   const markReadMutation = useMutation({
-    mutationFn: () => bffFetch("/api/bff/notifications", { method: "PATCH", json: {} }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["bff", "notifications"] }),
+    mutationFn: () =>
+      bffFetch("/api/bff/notifications", { method: "PATCH", json: {} }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["bff", "notifications"] }),
   });
 
   const logoutMutation = useMutation({
     mutationFn: () => bffFetch("/api/bff/session", { method: "DELETE" }),
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["bff"] });
+      qc.clear();
       notify("Сессия завершена", "info");
       router.push("/");
     },
   });
 
-  const activeName = session?.user?.displayName || defaultUserName;
-  const activeInitials = session?.user?.initials || defaultInitials;
-  const activeRoleLabel = session?.user
-    ? ROLE_LABELS[session.user.role]
-    : defaultUserRole;
+  const portal = pathname.split("/")[1];
+  const required: Record<string, UserRole> = {
+    candidate: "CANDIDATE",
+    recruiter: "RECRUITER",
+    manager: "HIRING_MANAGER",
+    admin: "COMPANY_ADMIN",
+  };
+  if (loading) return <main className="p-8">Загрузка…</main>;
+  if (!session?.user || !session.roles.includes(required[portal]))
+    return (
+      <main className="p-8">
+        Для этого раздела нужен доступ.{" "}
+        <Link className="text-brand-600" href="/login">
+          Войти в кабинет
+        </Link>
+      </main>
+    );
+  const activeName = session.user.displayName;
+  const activeInitials = session.user.initials;
+  const activeRoleLabel = ROLE_LABELS[session.user.role];
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-sidebar text-slate-200 select-none">
@@ -144,14 +157,14 @@ export function WorkspaceShell({
                 "flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition",
                 isActive
                   ? "bg-brand-600 text-white shadow-sm"
-                  : "text-slate-300 hover:bg-sidebar-hover hover:text-white"
+                  : "text-slate-300 hover:bg-sidebar-hover hover:text-white",
               )}
             >
               <span className="flex items-center gap-3">
                 <Icon
                   className={cn(
                     "h-4 w-4 shrink-0",
-                    isActive ? "text-white" : "text-slate-400"
+                    isActive ? "text-white" : "text-slate-400",
                   )}
                 />
                 <span>{item.label}</span>
@@ -162,7 +175,7 @@ export function WorkspaceShell({
                     "rounded-full px-2 py-0.5 text-[11px] font-semibold",
                     isActive
                       ? "bg-white/20 text-white"
-                      : "bg-slate-700 text-slate-200"
+                      : "bg-slate-700 text-slate-200",
                   )}
                 >
                   {item.badge}
@@ -235,7 +248,7 @@ export function WorkspaceShell({
             </button>
             {topBreadcrumb && (
               <div className="truncate text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">
-                {topBreadcrumb}
+                {session.user.companyName || topBreadcrumb}
               </div>
             )}
           </div>
@@ -246,7 +259,9 @@ export function WorkspaceShell({
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (quickSearch.trim()) {
-                    router.push(`/?q=${encodeURIComponent(quickSearch.trim())}`);
+                    router.push(
+                      `/?q=${encodeURIComponent(quickSearch.trim())}`,
+                    );
                   }
                 }}
                 className="relative hidden md:block w-60"
@@ -262,21 +277,22 @@ export function WorkspaceShell({
               </form>
             )}
 
-            {/* Quick Role Switcher across the 4 workspaces */}
-            <select
-              aria-label="Сменить рабочее место (АРМ)"
-              value={session?.user?.role || "CANDIDATE"}
-              onChange={(e) =>
-                personaSwitch.mutate(e.target.value as UserRole | "GUEST")
-              }
-              className="hidden xl:block rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200"
-            >
-              <option value="CANDIDATE">АРМ: Соискатель</option>
-              <option value="RECRUITER">АРМ: Рекрутер</option>
-              <option value="HIRING_MANAGER">АРМ: Руководитель</option>
-              <option value="COMPANY_ADMIN">АРМ: Администратор</option>
-              <option value="GUEST">Публичный каталог</option>
-            </select>
+            {session.roles.length > 1 && (
+              <select
+                aria-label="Рабочее место"
+                value={session.user.role}
+                onChange={(event) =>
+                  personaSwitch.mutate(event.target.value as UserRole)
+                }
+                className="rounded-xl border bg-white px-2 py-2 text-xs dark:bg-slate-900"
+              >
+                {session.roles.map((role) => (
+                  <option key={role} value={role}>
+                    {ROLE_LABELS[role]}
+                  </option>
+                ))}
+              </select>
+            )}
 
             {headerRightSlot}
 
@@ -336,7 +352,7 @@ export function WorkspaceShell({
                             "block rounded-xl p-2.5 text-xs transition",
                             n.read
                               ? "bg-slate-50 dark:bg-slate-800/50"
-                              : "bg-brand-50/70 dark:bg-brand-950/40 border border-brand-200/70 dark:border-brand-800"
+                              : "bg-brand-50/70 dark:bg-brand-950/40 border border-brand-200/70 dark:border-brand-800",
                           )}
                         >
                           <div className="flex items-center justify-between gap-2 font-semibold text-slate-800 dark:text-slate-100">

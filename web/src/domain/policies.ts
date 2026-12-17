@@ -14,19 +14,27 @@ import type {
  * S = {APPLIED, SCREENING, TECH_ASSESSMENT, INTERVIEW, OFFER_PENDING, OFFER_ACCEPTED, HIRED, REJECTED, WITHDRAWN, CANCELLED}
  * F = {HIRED, REJECTED, WITHDRAWN, CANCELLED}
  */
-export const TERMINAL_STAGES: ReadonlySet<PipelineStage> = new Set<PipelineStage>([
-  "HIRED",
-  "REJECTED",
-  "WITHDRAWN",
-  "CANCELLED",
-]);
+export const TERMINAL_STAGES: ReadonlySet<PipelineStage> =
+  new Set<PipelineStage>(["HIRED", "REJECTED", "WITHDRAWN", "CANCELLED"]);
 
 const ALLOWED_TRANSITIONS: Record<PipelineStage, readonly PipelineStage[]> = {
   APPLIED: ["SCREENING", "REJECTED", "WITHDRAWN", "CANCELLED"],
-  SCREENING: ["TECH_ASSESSMENT", "INTERVIEW", "REJECTED", "WITHDRAWN", "CANCELLED"],
+  SCREENING: [
+    "TECH_ASSESSMENT",
+    "INTERVIEW",
+    "REJECTED",
+    "WITHDRAWN",
+    "CANCELLED",
+  ],
   TECH_ASSESSMENT: ["INTERVIEW", "REJECTED", "WITHDRAWN", "CANCELLED"],
   INTERVIEW: ["OFFER_PENDING", "REJECTED", "WITHDRAWN", "CANCELLED"],
-  OFFER_PENDING: ["OFFER_ACCEPTED", "INTERVIEW", "REJECTED", "WITHDRAWN", "CANCELLED"],
+  OFFER_PENDING: [
+    "OFFER_ACCEPTED",
+    "INTERVIEW",
+    "REJECTED",
+    "WITHDRAWN",
+    "CANCELLED",
+  ],
   OFFER_ACCEPTED: ["HIRED", "REJECTED", "WITHDRAWN", "CANCELLED"],
   HIRED: [],
   REJECTED: [],
@@ -38,11 +46,16 @@ export function isTerminalStage(stage: PipelineStage): boolean {
   return TERMINAL_STAGES.has(stage);
 }
 
-export function getAllowedNextStages(current: PipelineStage): readonly PipelineStage[] {
+export function getAllowedNextStages(
+  current: PipelineStage,
+): readonly PipelineStage[] {
   return ALLOWED_TRANSITIONS[current] ?? [];
 }
 
-export function canTransitionStage(from: PipelineStage, to: PipelineStage): boolean {
+export function canTransitionStage(
+  from: PipelineStage,
+  to: PipelineStage,
+): boolean {
   if (from === to) return false;
   return getAllowedNextStages(from).includes(to);
 }
@@ -59,12 +72,13 @@ export interface OfferEligibilityResult {
 
 export function checkOfferEligibility(
   currentStage: PipelineStage,
-  interviews: InterviewSession[]
+  interviews: InterviewSession[],
 ): OfferEligibilityResult {
   if (currentStage !== "INTERVIEW" && currentStage !== "OFFER_PENDING") {
     return {
       eligible: false,
-      reason: "Выставление оффера доступно только для кандидатов на этапе «Собеседование».",
+      reason:
+        "Выставление оффера доступно только для кандидатов на этапе «Собеседование».",
     };
   }
   const hasPassingCompletedInterview = interviews.some(
@@ -72,7 +86,7 @@ export function checkOfferEligibility(
       iv.status === "COMPLETED" &&
       iv.feedback !== undefined &&
       iv.feedback.averageScore >= 3.5 &&
-      iv.feedback.recommended
+      iv.feedback.recommended,
   );
   if (!hasPassingCompletedInterview) {
     return {
@@ -108,43 +122,39 @@ export function evaluateVacancyReadiness(input: {
   salaryMax?: number;
   description?: string;
   skillsCount: number;
-  stagesCount: number;
-  hasChecklist: boolean;
 }): VacancyReadinessReport {
   const titleValid = Boolean(input.title && input.title.trim().length >= 4);
-  const locationValid = Boolean(input.location && input.location.trim().length >= 2);
+  const locationValid = Boolean(
+    input.location && input.location.trim().length >= 2,
+  );
   const salaryValid =
     typeof input.salaryMin === "number" &&
-    input.salaryMin > 0 &&
-    (input.salaryMax === undefined ||
-      input.salaryMax === 0 ||
-      input.salaryMax >= input.salaryMin);
-
-  const check1 = titleValid && locationValid && salaryValid;
-  const check2 = Boolean(input.description && input.description.trim().length >= 40);
-  const check3 = input.skillsCount >= 2;
-  const check4 = input.stagesCount >= 3 && input.hasChecklist;
+    input.salaryMin >= 30000 &&
+    typeof input.salaryMax === "number" &&
+    input.salaryMax >= input.salaryMin;
 
   const checks: VacancyReadinessCheck[] = [
     {
-      id: "title_compensation",
-      label: "Указано название должности и условия оплаты",
-      passed: check1,
+      id: "title_location",
+      label: "Указаны название должности и город",
+      passed: titleValid && locationValid,
     },
     {
       id: "description",
       label: "Заполнено подробное описание задач",
-      passed: check2,
+      passed: Boolean(
+        input.description && input.description.trim().length >= 40,
+      ),
     },
     {
       id: "skills",
       label: "Добавлены ключевые навыки для поиска",
-      passed: check3,
+      passed: input.skillsCount >= 2,
     },
     {
-      id: "pipeline_checklist",
-      label: "Выбраны этапы отбора и чек-лист оценки",
-      passed: check4,
+      id: "compensation",
+      label: "Указана корректная вилка зарплаты",
+      passed: salaryValid,
     },
   ];
 
@@ -167,14 +177,21 @@ export function calculateAssessmentScore(params: {
   totalTests: number;
   criteria: InterviewCriterionScore[];
   autoWeightPercent?: number;
-}): { averageFivePoint: number; normalizedHundredPoint: number; recommended: boolean } {
+}): {
+  averageFivePoint: number;
+  normalizedHundredPoint: number;
+  recommended: boolean;
+} {
   const totalTests = Math.max(1, params.totalTests);
   const autoRatio = Math.min(1, Math.max(0, params.passedTests / totalTests));
 
-  const totalWeight = params.criteria.reduce((acc, c) => acc + (c.weight || 1), 0);
+  const totalWeight = params.criteria.reduce(
+    (acc, c) => acc + (c.weight || 1),
+    0,
+  );
   const weightedFiveSum = params.criteria.reduce(
     (acc, c) => acc + Math.min(5, Math.max(1, c.score)) * (c.weight || 1),
-    0
+    0,
   );
   const averageFivePoint =
     totalWeight > 0 ? Number((weightedFiveSum / totalWeight).toFixed(1)) : 0;
@@ -182,13 +199,18 @@ export function calculateAssessmentScore(params: {
 
   let normalizedHundredPoint = 0;
   if (params.strategy === "STRICT_AUTO") {
-    normalizedHundredPoint = params.passedTests === params.totalTests ? 100 : Math.round(autoRatio * 60);
+    normalizedHundredPoint =
+      params.passedTests === params.totalTests
+        ? 100
+        : Math.round(autoRatio * 60);
   } else if (params.strategy === "RUBRIC") {
     normalizedHundredPoint = Math.round(manualHundred);
   } else {
     const autoW = (params.autoWeightPercent ?? 40) / 100;
     const manualW = 1 - autoW;
-    normalizedHundredPoint = Math.round(autoRatio * 100 * autoW + manualHundred * manualW);
+    normalizedHundredPoint = Math.round(
+      autoRatio * 100 * autoW + manualHundred * manualW,
+    );
   }
 
   return {
@@ -204,7 +226,7 @@ export function calculateAssessmentScore(params: {
 export function maskCandidateContacts(
   profile: CandidateProfile,
   viewerCompanyId?: string,
-  isSelf?: boolean
+  isSelf?: boolean,
 ): {
   unlocked: boolean;
   phone: string;
@@ -217,7 +239,7 @@ export function maskCandidateContacts(
     profile.contactVisibility === "CONTACT_VISIBILITY_AUTHORIZED_RECRUITERS" ||
     Boolean(
       viewerCompanyId &&
-        profile.contactsUnlockedForCompanyIds.includes(viewerCompanyId)
+      profile.contactsUnlockedForCompanyIds.includes(viewerCompanyId),
     );
 
   if (unlocked) {
@@ -231,7 +253,8 @@ export function maskCandidateContacts(
   }
 
   const tail = profile.phone.slice(-2) || "42";
-  const [localPart = "candidate", domainPart = "mail.ru"] = profile.email.split("@");
+  const [localPart = "candidate", domainPart = "mail.ru"] =
+    profile.email.split("@");
   const tld = domainPart.split(".").pop() ?? "ru";
   const maskedEmail = `${localPart.slice(0, 6)}***@***.${tld}`;
 
@@ -253,7 +276,8 @@ export function calculateProfileCompleteness(profile: CandidateProfile): {
 } {
   let score = 0;
   if (profile.displayName && profile.headline) score += 20;
-  if (profile.expectedSalaryNet > 0 && profile.preferredFormats.length > 0) score += 15;
+  if (profile.expectedSalaryNet > 0 && profile.preferredFormats.length > 0)
+    score += 15;
   if (profile.skills.length >= 3) score += 20;
   if (profile.experiences.length >= 1) score += 20;
   if (profile.educations.length >= 1) score += 10;
@@ -263,8 +287,8 @@ export function calculateProfileCompleteness(profile: CandidateProfile): {
   const percent = Math.min(100, score);
   const hint =
     percent >= 95
-      ? "Профиль заполнен отлично и получает максимальный приоритет в поиске."
-      : "Добавьте сертификаты или примеры проектов на GitHub, чтобы повысить рейтинг в поиске на 8%.";
+      ? "Основные разделы профиля заполнены."
+      : "Проверьте описание, желаемый доход и формат работы. Добавьте навыки, опыт, образование и резюме.";
 
   return { percent, hint };
 }
@@ -277,16 +301,17 @@ export function canChangeCompanyMemberRole(
   members: CompanyMember[],
   targetMemberId: string,
   nextRole: CompanyMember["role"],
-  nextStatus: CompanyMember["status"] = "ACTIVE"
+  nextStatus: CompanyMember["status"] = "ACTIVE",
 ): { allowed: boolean; reason?: string } {
   const activeOwners = members.filter(
-    (m) => m.status === "ACTIVE" && m.role === "OWNER"
+    (m) => m.status === "ACTIVE" && m.role === "OWNER",
   );
   const target = members.find((m) => m.memberId === targetMemberId);
   if (!target) {
     return { allowed: false, reason: "Сотрудник не найден." };
   }
-  const isTargetActiveOwner = target.status === "ACTIVE" && target.role === "OWNER";
+  const isTargetActiveOwner =
+    target.status === "ACTIVE" && target.role === "OWNER";
   const losesOwnership = nextRole !== "OWNER" || nextStatus !== "ACTIVE";
 
   if (isTargetActiveOwner && losesOwnership && activeOwners.length <= 1) {
@@ -304,19 +329,25 @@ export function canChangeCompanyMemberRole(
  */
 export function calculateVacancyMatchScore(
   candidate: Pick<CandidateProfile, "skills" | "totalExperienceYears">,
-  vacancy: Pick<Vacancy, "skills" | "requiredExperienceYears">
+  vacancy: Pick<Vacancy, "skills" | "requiredExperienceYears">,
 ): number {
   if (vacancy.skills.length === 0) return 85;
   const candidateKeys = new Set(
-    candidate.skills.map((s) => s.skillKey.toLowerCase())
+    candidate.skills.map((s) => s.skillKey.toLowerCase()),
   );
   const matched = vacancy.skills.filter((vs) =>
-    candidateKeys.has(vs.skillKey.toLowerCase())
+    candidateKeys.has(vs.skillKey.toLowerCase()),
   ).length;
   const skillRatio = matched / vacancy.skills.length;
   const expRatio =
     vacancy.requiredExperienceYears <= 0
       ? 1
-      : Math.min(1, candidate.totalExperienceYears / vacancy.requiredExperienceYears);
-  return Math.min(99, Math.max(45, Math.round(skillRatio * 75 + expRatio * 23)));
+      : Math.min(
+          1,
+          candidate.totalExperienceYears / vacancy.requiredExperienceYears,
+        );
+  return Math.min(
+    99,
+    Math.max(45, Math.round(skillRatio * 75 + expRatio * 23)),
+  );
 }

@@ -43,7 +43,7 @@ def main():
         WHERE NOT EXISTS (SELECT 1 FROM public.identity_emails WHERE identity_id='{data["peer"]}')
         ON CONFLICT DO NOTHING
     """)
-    sql('notification', "INSERT INTO public.notification_templates(id,template_key,status,version,created_at,updated_at) VALUES ('%s','local_smoke','ACTIVE',1,now(),now()) ON CONFLICT(id) DO NOTHING; INSERT INTO public.template_revisions(id,template_id,revision,channel,locale,body_template,status,version,created_at) VALUES ('%s','%s',1,'IN_APP','en','Local smoke notification','PUBLISHED',1,now()) ON CONFLICT(id) DO NOTHING;" % (data['template'], data['revision'], data['template']))
+    sql('notification', "INSERT INTO public.notification_templates(id,template_key,status,version,created_at,updated_at) VALUES ('%s','local_smoke_%s','ACTIVE',1,now(),now()) ON CONFLICT(id) DO NOTHING; INSERT INTO public.template_revisions(id,template_id,revision,channel,locale,body_template,status,version,created_at) VALUES ('%s','%s',1,'IN_APP','en','Local smoke notification','PUBLISHED',1,now()) ON CONFLICT(id) DO NOTHING;" % (data['template'], data['template'].replace('-', ''), data['revision'], data['template']))
     print('Local smoke fixtures seeded in Identity and Notification.')
 
 if __name__ == '__main__':

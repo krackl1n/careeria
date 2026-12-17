@@ -209,3 +209,12 @@ type MeetingAccess struct {
 	Token        string
 	Instructions string
 }
+
+func (i *Interview) ParticipantSchedule(actor uuid.UUID) *Interview {
+	for _, participant := range i.Participants {
+		if participant.UserID == actor && actor != uuid.Nil {
+			return &Interview{ID: i.ID, ApplicationID: i.ApplicationID, InterviewType: i.InterviewType, Format: i.Format, Status: i.Status, ScheduledStartTime: i.ScheduledStartTime, ScheduledEndTime: i.ScheduledEndTime, Version: i.Version, CreatedAt: i.CreatedAt, UpdatedAt: i.UpdatedAt}
+		}
+	}
+	return nil
+}

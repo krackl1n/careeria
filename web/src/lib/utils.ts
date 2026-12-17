@@ -29,7 +29,8 @@ export function formatCompensation(comp: Compensation): {
   primary: string;
   subtitle: string;
 } {
-  const symbol = comp.currency === "USD" ? "$" : comp.currency === "EUR" ? "€" : "₽";
+  const symbol =
+    comp.currency === "USD" ? "$" : comp.currency === "EUR" ? "€" : "₽";
   let primary = "По договорённости";
   if (comp.minimum && comp.maximum) {
     primary = `${formatNumberRu(comp.minimum)} – ${formatNumberRu(comp.maximum)} ${symbol}`;
@@ -60,7 +61,7 @@ export function getRoleDefaultPath(role: UserRole): string {
     case "CANDIDATE":
       return "/candidate/profile";
     case "RECRUITER":
-      return "/recruiter/pipeline";
+      return "/recruiter/vacancies";
     case "HIRING_MANAGER":
       return "/manager/approvals";
     case "COMPANY_ADMIN":

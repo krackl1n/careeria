@@ -1,33 +1,33 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession, verifyCsrfRequest } from "@/server/session";
-import { getStore } from "@/server/store";
+import { session } from "@/server/auth";
+import { gateway, route } from "@/server/gateway";
+import { lookup, put } from "@/server/index-db";
 
-export async function GET() {
-  const store = getStore();
-  const session = getServerSession();
-  const role = session?.user?.role;
-  const items = role
-    ? store.notifications.filter((n) => n.recipientRole === role)
-    : store.notifications;
+export const dynamic = "force-dynamic";
 
-  return NextResponse.json({
+export const GET = route(async () => {
+  const { user, accessToken } = await session();
+  const { notifications } = await gateway<{
+    notifications: {
+      id: string;
+      title: string;
+      body: string;
+      createdAt: string;
+    }[];
+  }>("/notifications/inbox?pageSize=50", accessToken);
+  const since = lookup<number>("lastRead", user.id) || 0;
+  const items = (notifications || []).map((n) => ({
+    ...n,
+    read: Date.parse(n.createdAt) <= since,
+    createdAt: new Date(n.createdAt).toLocaleString("ru-RU"),
+    href: "/invitations",
+  }));
+  return {
     notifications: items,
     unreadCount: items.filter((n) => !n.read).length,
-  });
-}
-
-export async function PATCH(request: NextRequest) {
-  const csrfError = verifyCsrfRequest(request);
-  if (csrfError) return csrfError;
-
-  const store = getStore();
-  const session = getServerSession();
-  const role = session?.user?.role;
-
-  for (const n of store.notifications) {
-    if (!role || n.recipientRole === role) {
-      n.read = true;
-    }
-  }
-  return NextResponse.json({ ok: true });
-}
+  };
+});
+export const PATCH = route(async () => {
+  const { user } = await session();
+  put("lastRead", user.id, Date.now());
+  return { ok: true };
+});
