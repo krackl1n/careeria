@@ -1,0 +1,40 @@
+syntax = "proto3";
+package careeria.notification.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/notification/v1;notificationv1";
+enum DeliveryStatus {
+  DELIVERY_STATUS_UNSPECIFIED = 0;
+  DELIVERY_STATUS_PENDING = 1;
+  DELIVERY_STATUS_PROCESSING = 2;
+  DELIVERY_STATUS_RETRY = 3;
+  DELIVERY_STATUS_SUCCEEDED = 4;
+  DELIVERY_STATUS_FAILED = 5;
+  DELIVERY_STATUS_CANCELLED = 6;
+}
+enum InboxSignalKind {
+  INBOX_SIGNAL_KIND_UNSPECIFIED = 0;
+  INBOX_SIGNAL_KIND_READY = 1;
+  INBOX_SIGNAL_KIND_NOTIFICATION_AVAILABLE = 2;
+  INBOX_SIGNAL_KIND_RESYNC_REQUIRED = 3;
+}
+message NotificationDeliveryJob {
+  string id = 1;
+  string recipient_id = 2;
+  string template_revision_id = 3;
+  DeliveryStatus status = 4;
+  google.protobuf.Timestamp scheduled_at = 5;
+  google.protobuf.Timestamp next_attempt_at = 6;
+  int32 attempt_count = 7;
+  int64 version = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+message InAppNotification {
+  string id = 1;
+  string delivery_job_id = 2;
+  string title = 3;
+  string body = 4;
+  google.protobuf.Timestamp created_at = 5;
+}

@@ -17,6 +17,9 @@ func NewErrorResolver() *ErrorResolver {
 }
 
 func (*ErrorResolver) Resolve(err error) (grpcinterceptor.ResolvedError, bool) {
+	if value, ok := (grpcinterceptor.ApplicationErrorResolver{Domain: errorDomain}).Resolve(err); ok {
+		return value, true
+	}
 	value, ok := apperr.As(err)
 	if !ok {
 		return grpcinterceptor.ResolvedError{}, false

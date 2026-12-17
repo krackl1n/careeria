@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,9 +18,11 @@ import (
 	candidatev1 "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
 	companyv1 "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
 	hiringv1 "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
+	notificationv1 "github.com/krackl1n/careeria/contracts/gen/careeria/notification/v1"
 	vacancyv1 "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	annotations "google.golang.org/genproto/googleapis/api/annotations"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -32,6 +33,7 @@ var pathField = regexp.MustCompile(`\{([a-z_]+)\}`)
 
 func businessMethods() []protoreflect.MethodDescriptor {
 	files := []protoreflect.FileDescriptor{
+		notificationv1.File_careeria_notification_v1_notification_service_proto,
 		companyv1.File_careeria_company_v1_company_service_proto,
 		companyv1.File_careeria_company_v1_membership_service_proto,
 		candidatev1.File_careeria_candidate_v1_candidate_profile_service_proto,
@@ -158,8 +160,32 @@ func (c *recordingConnection) Invoke(_ context.Context, method string, request, 
 	return nil
 }
 
-func (*recordingConnection) NewStream(context.Context, *grpc.StreamDesc, string, ...grpc.CallOption) (grpc.ClientStream, error) {
-	return nil, fmt.Errorf("streaming is not part of these contracts")
+func (c *recordingConnection) NewStream(ctx context.Context, _ *grpc.StreamDesc, method string, _ ...grpc.CallOption) (grpc.ClientStream, error) {
+	return &recordingStream{connection: c, ctx: ctx, method: method}, nil
+}
+
+type recordingStream struct {
+	connection *recordingConnection
+	ctx        context.Context
+	method     string
+	received   bool
+}
+
+func (s *recordingStream) Header() (metadata.MD, error) { return nil, nil }
+func (s *recordingStream) Trailer() metadata.MD         { return nil }
+func (s *recordingStream) CloseSend() error             { return nil }
+func (s *recordingStream) Context() context.Context     { return s.ctx }
+func (s *recordingStream) SendMsg(message any) error {
+	s.connection.calls <- rpcInvocation{method: s.method, request: proto.Clone(message.(proto.Message))}
+	return nil
+}
+func (s *recordingStream) RecvMsg(message any) error {
+	if s.received {
+		return io.EOF
+	}
+	s.received = true
+	proto.Merge(message.(proto.Message), &notificationv1.ConnectStreamResponse{Kind: notificationv1.InboxSignalKind_INBOX_SIGNAL_KIND_READY})
+	return nil
 }
 
 func scalarValue(field protoreflect.FieldDescriptor) (protoreflect.Value, string, bool) {
@@ -192,6 +218,9 @@ func TestAllBusinessHTTPBindingsOverHTTPS(t *testing.T) {
 	mux := runtime.NewServeMux()
 	ctx := context.Background()
 	registrations := []func() error{
+		func() error {
+			return notificationv1.RegisterNotificationServiceHandlerClient(ctx, mux, notificationv1.NewNotificationServiceClient(connection))
+		},
 		func() error {
 			return companyv1.RegisterCompanyServiceHandlerClient(ctx, mux, companyv1.NewCompanyServiceClient(connection))
 		},

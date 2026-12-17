@@ -14,6 +14,7 @@ import (
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/identity/v1"
+	_ "github.com/krackl1n/careeria/contracts/gen/careeria/notification/v1"
 	_ "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -26,12 +27,13 @@ const (
 )
 
 var schemaPackages = map[protoreflect.FullName]struct{}{
-	"careeria.api.v1":       {},
-	"careeria.identity.v1":  {},
-	"careeria.candidate.v1": {},
-	"careeria.company.v1":   {},
-	"careeria.hiring.v1":    {},
-	"careeria.vacancy.v1":   {},
+	"careeria.api.v1":          {},
+	"careeria.identity.v1":     {},
+	"careeria.candidate.v1":    {},
+	"careeria.company.v1":      {},
+	"careeria.hiring.v1":       {},
+	"careeria.notification.v1": {},
+	"careeria.vacancy.v1":      {},
 }
 
 var publicOperationIDs = map[string]struct{}{

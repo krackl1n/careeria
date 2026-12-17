@@ -788,6 +788,20 @@
       ],
       "type": "object"
     },
+    "NotificationServiceCancelNotificationBody": {
+      "properties": {
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ],
+      "type": "object"
+    },
     "OfferServiceAcceptOfferBody": {
       "properties": {
         "expectedApplicationVersion": {
@@ -1765,6 +1779,14 @@
     "v1CancelInterviewResponse": {
       "type": "object"
     },
+    "v1CancelNotificationResponse": {
+      "properties": {
+        "job": {
+          "$ref": "#/definitions/v1NotificationDeliveryJob"
+        }
+      },
+      "type": "object"
+    },
     "v1CancelResumeUploadResponse": {
       "properties": {
         "resumeVersion": {
@@ -2464,6 +2486,17 @@
       },
       "type": "object"
     },
+    "v1ConnectStreamResponse": {
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/v1InboxSignalKind"
+        },
+        "notificationId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1ConsentStep": {
       "properties": {
         "requestedScopes": {
@@ -2636,6 +2669,19 @@
         }
       },
       "type": "object"
+    },
+    "v1DeliveryStatus": {
+      "default": "DELIVERY_STATUS_UNSPECIFIED",
+      "enum": [
+        "DELIVERY_STATUS_UNSPECIFIED",
+        "DELIVERY_STATUS_PENDING",
+        "DELIVERY_STATUS_PROCESSING",
+        "DELIVERY_STATUS_RETRY",
+        "DELIVERY_STATUS_SUCCEEDED",
+        "DELIVERY_STATUS_FAILED",
+        "DELIVERY_STATUS_CANCELLED"
+      ],
+      "type": "string"
     },
     "v1DenyAuthorizationConsentRequest": {
       "properties": {
@@ -3064,6 +3110,21 @@
       "required": [
         "session"
       ],
+      "type": "object"
+    },
+    "v1GetInboxResponse": {
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "notifications": {
+          "items": {
+            "$ref": "#/definitions/v1InAppNotification",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
       "type": "object"
     },
     "v1GetInterviewResponse": {
@@ -3653,6 +3714,37 @@
       ],
       "type": "object"
     },
+    "v1InAppNotification": {
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "deliveryJobId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1InboxSignalKind": {
+      "default": "INBOX_SIGNAL_KIND_UNSPECIFIED",
+      "enum": [
+        "INBOX_SIGNAL_KIND_UNSPECIFIED",
+        "INBOX_SIGNAL_KIND_READY",
+        "INBOX_SIGNAL_KIND_NOTIFICATION_AVAILABLE",
+        "INBOX_SIGNAL_KIND_RESYNC_REQUIRED"
+      ],
+      "type": "string"
+    },
     "v1Interview": {
       "properties": {
         "applicationId": {
@@ -4145,6 +4237,47 @@
         },
         "skills": {
           "$ref": "#/definitions/v1CandidateSkillSet"
+        }
+      },
+      "type": "object"
+    },
+    "v1NotificationDeliveryJob": {
+      "properties": {
+        "attemptCount": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "nextAttemptAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "recipientId": {
+          "type": "string"
+        },
+        "scheduledAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1DeliveryStatus"
+        },
+        "templateRevisionId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "version": {
+          "format": "int64",
+          "type": "string"
         }
       },
       "type": "object"
@@ -4880,6 +5013,47 @@
       "properties": {
         "interviewId": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ScheduleNotificationRequest": {
+      "properties": {
+        "createRequestId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "recipientId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "scheduledAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "templateRevisionId": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      "required": [
+        "createRequestId",
+        "recipientId",
+        "templateRevisionId",
+        "scheduledAt"
+      ],
+      "type": "object"
+    },
+    "v1ScheduleNotificationResponse": {
+      "properties": {
+        "job": {
+          "$ref": "#/definitions/v1NotificationDeliveryJob"
         }
       },
       "type": "object"
@@ -8573,6 +8747,144 @@
         "summary": "Отправить оффер",
         "tags": [
           "Hiring Offer"
+        ]
+      }
+    },
+    "/api/v1/notifications/inbox": {
+      "get": {
+        "description": "Получатель берётся из доверенного контекста; возвращается страница сохранённых уведомлений по убыванию created_at и id. Cursor относится только к этому получателю и не обещает lossless replay.",
+        "operationId": "NotificationGetInbox",
+        "parameters": [
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 1,
+            "name": "pageSize",
+            "required": true,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "maxLength": 2048,
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetInboxResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить свой inbox",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/jobs": {
+      "post": {
+        "description": "Доверенный сервис планирует одну IN_APP-доставку по опубликованной редакции; одинаковый ключ создания и атрибуты возвращают существующую задачу после проверки прав.",
+        "operationId": "NotificationScheduleNotification",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1ScheduleNotificationRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ScheduleNotificationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Запланировать уведомление",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/jobs/{jobId}/cancel": {
+      "post": {
+        "description": "Уполномоченный сервис отменяет PENDING или RETRY с проверкой версии; PROCESSING не отменяется, уже начавшаяся отправка не отзывается.",
+        "operationId": "NotificationCancelNotification",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/NotificationServiceCancelNotificationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CancelNotificationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Отменить доставку",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/v1/notifications/stream": {
+      "get": {
+        "description": "Передаёт READY и подсказки NOTIFICATION_AVAILABLE только для текущей identity; после READY, RESYNC_REQUIRED или переподключения клиент обновляет inbox. Медленный клиент отключается, повторы устраняются по ID; поток не заменяет хранение.",
+        "operationId": "NotificationConnectStream",
+        "responses": {
+          "200": {
+            "description": "A successful response.(streaming responses)",
+            "schema": {
+              "properties": {
+                "error": {
+                  "$ref": "#/definitions/rpcStatus"
+                },
+                "result": {
+                  "$ref": "#/definitions/v1ConnectStreamResponse"
+                }
+              },
+              "title": "Stream result of v1ConnectStreamResponse",
+              "type": "object"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Подключиться к сигналам inbox",
+        "tags": [
+          "Notifications"
         ]
       }
     },

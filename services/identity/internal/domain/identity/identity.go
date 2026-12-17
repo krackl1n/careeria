@@ -562,3 +562,23 @@ func (i *Identity) externalAccountIndex(id ExternalAccountID) int {
 	}
 	return -1
 }
+
+func (i *Identity) RecipientEmail() (EmailAddress, error) {
+	if i == nil || i.DeletedAt != nil {
+		return "", fmt.Errorf("recipient identity: %w", ErrNotFound)
+	}
+	if i.Status != StatusActive {
+		return "", fmt.Errorf("recipient identity: %w", ErrInvalidStatus)
+	}
+	for index := range i.Emails {
+		email := &i.Emails[index]
+		if !email.IsPrimaryEmail() {
+			continue
+		}
+		if !email.IsUsable() {
+			return "", fmt.Errorf("recipient email: %w", ErrEmailUnverified)
+		}
+		return email.Address, nil
+	}
+	return "", fmt.Errorf("recipient email: %w", ErrEmailNotFound)
+}

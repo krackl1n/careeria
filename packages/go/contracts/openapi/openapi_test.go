@@ -67,6 +67,10 @@ func TestSpecification(t *testing.T) {
 	}
 
 	expectedOperations := map[string][]string{
+		"/api/v1/notifications/jobs":                                                           {"post"},
+		"/api/v1/notifications/jobs/{jobId}/cancel":                                            {"post"},
+		"/api/v1/notifications/inbox":                                                          {"get"},
+		"/api/v1/notifications/stream":                                                         {"get"},
 		"/api/v1/companies":                                                                    {"post"},
 		"/api/v1/companies/{companyId}":                                                        {"get", "put"},
 		"/api/v1/companies/{companyId}/block":                                                  {"post"},

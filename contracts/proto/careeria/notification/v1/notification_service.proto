@@ -1,0 +1,132 @@
+syntax = "proto3";
+package careeria.notification.v1;
+
+import "authentication/policy/v1/policy.proto";
+import "careeria/notification/v1/notification.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+import "validate/validate.proto";
+
+option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/notification/v1;notificationv1";
+service NotificationService {
+  rpc ScheduleNotification(ScheduleNotificationRequest) returns (ScheduleNotificationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/notifications/jobs"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Notifications"
+      summary: "Запланировать уведомление"
+      description: "Доверенный сервис планирует одну IN_APP-доставку по опубликованной редакции; одинаковый ключ создания и атрибуты возвращают существующую задачу после проверки прав."
+      operation_id: "NotificationScheduleNotification"
+    };
+  }
+  rpc CancelNotification(CancelNotificationRequest) returns (CancelNotificationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/notifications/jobs/{job_id}/cancel"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Notifications"
+      summary: "Отменить доставку"
+      description: "Уполномоченный сервис отменяет PENDING или RETRY с проверкой версии; PROCESSING не отменяется, уже начавшаяся отправка не отзывается."
+      operation_id: "NotificationCancelNotification"
+    };
+  }
+  rpc GetInbox(GetInboxRequest) returns (GetInboxResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/notifications/inbox"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Notifications"
+      summary: "Получить свой inbox"
+      description: "Получатель берётся из доверенного контекста; возвращается страница сохранённых уведомлений по убыванию created_at и id. Cursor относится только к этому получателю и не обещает lossless replay."
+      operation_id: "NotificationGetInbox"
+    };
+  }
+  rpc ConnectStream(ConnectStreamRequest) returns (stream ConnectStreamResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/notifications/stream"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Notifications"
+      summary: "Подключиться к сигналам inbox"
+      description: "Передаёт READY и подсказки NOTIFICATION_AVAILABLE только для текущей identity; после READY, RESYNC_REQUIRED или переподключения клиент обновляет inbox. Медленный клиент отключается, повторы устраняются по ID; поток не заменяет хранение."
+      operation_id: "NotificationConnectStream"
+    };
+  }
+}
+message ScheduleNotificationRequest {
+  string create_request_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string recipient_id = 2 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string template_revision_id = 3 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  map<string, string> parameters = 4 [(validate.rules).map = {
+    max_pairs: 100
+    keys: {
+      string: {
+        min_len: 1
+        max_len: 100
+      }
+    }
+    values: {
+      string: {max_bytes: 8192}
+    }
+  }];
+  google.protobuf.Timestamp scheduled_at = 5 [
+    (validate.rules).timestamp = {
+      required: true
+      gte: {seconds: -62135596800}
+      lte: {
+        seconds: 253402300799
+        nanos: 999999999
+      }
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message ScheduleNotificationResponse {
+  NotificationDeliveryJob job = 1;
+}
+message CancelNotificationRequest {
+  string job_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+  int64 expected_version = 2 [
+    (validate.rules).int64.gt = 0,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message CancelNotificationResponse {
+  NotificationDeliveryJob job = 1;
+}
+message GetInboxRequest {
+  int32 page_size = 1 [
+    (validate.rules).int32 = {
+      gte: 1
+      lte: 100
+    },
+    (google.api.field_behavior) = REQUIRED
+  ];
+  string page_token = 2 [(validate.rules).string.max_len = 2048];
+}
+message GetInboxResponse {
+  repeated InAppNotification notifications = 1;
+  string next_page_token = 2;
+}
+message ConnectStreamRequest {}
+message ConnectStreamResponse {
+  InboxSignalKind kind = 1;
+  string notification_id = 2;
+}

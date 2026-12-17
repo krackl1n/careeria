@@ -1,0 +1,124 @@
+logger:
+  level: info
+  format: json
+  add_source: false
+  service: notification
+  env: production
+  version: dev
+
+grpc_server:
+  addr: :50058
+  enable_health: false
+  enable_reflection: false
+  connection_timeout: 5s
+  max_recv_msg_size: 4194304
+  max_send_msg_size: 4194304
+
+shutdown:
+  timeout: 15s
+
+migration_timeout: 1m
+request_timeout: 15s
+
+postgres:
+  connection:
+    port: 5432
+    database: notification
+    ssl_mode: disable
+  max_conns: 10
+  min_conns: 1
+  max_conn_lifetime: 1h
+  max_conn_idle_time: 30m
+  health_check_period: 1m
+
+metrics:
+  enabled: true
+  addr: :9098
+  namespace: careeria_notification
+  read_header_timeout: 5s
+
+tracing:
+  enabled: false
+  service_name: notification
+  service_version: dev
+  environment: production
+  exporter: grpc
+  insecure: true
+  sampling_ratio: 1
+  export_timeout: 5s
+  shutdown_timeout: 5s
+  batch_timeout: 5s
+  max_queue_size: 2048
+  max_export_batch_size: 512
+
+resync_interval: 30s
+retry_base: 1s
+retry_max: 1m
+
+delivery:
+  lease: 30s
+  max_attempts: 5
+  max_fanout: 1000
+
+worker:
+  concurrency: 4
+  recovery_batch: 100
+  poll_interval: 1s
+  operation_timeout: 10s
+
+access_policy:
+  allow_any_recipient: false
+
+render:
+  max_subject_bytes: 4096
+  max_body_bytes: 65536
+
+stream:
+  buffer: 64
+  max_connections: 1000
+
+events:
+  enabled: false
+  max_message_bytes: 1048576
+  max_recipients: 100
+  processing_timeout: 10s
+  routes: []
+  consumer:
+    group_id: notification
+    topics: []
+    initial_offset: oldest
+    commit_interval: 1s
+    session_timeout: 30s
+    heartbeat_interval: 3s
+    rebalance_timeout: 1m
+    max_processing_time: 500ms
+    connection:
+      client_id: notification
+      version: 3.6.0
+      dial_timeout: 5s
+      read_timeout: 30s
+      write_timeout: 30s
+      tls:
+        enabled: false
+      sasl:
+        enabled: false
+        mechanism: plain
+
+identity:
+  enabled: false
+  timeout: 5s
+
+identity_client:
+  insecure: true
+  tls:
+    enabled: false
+  user_agent: careeria-notification
+  max_recv_message_size: 16384
+  max_send_message_size: 16384
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false

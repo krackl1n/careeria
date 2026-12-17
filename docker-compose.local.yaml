@@ -88,7 +88,34 @@ services:
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMPANY_GRPC_PUBLISHED_PORT:-50057}:50057"
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${COMPANY_METRICS_PUBLISHED_PORT:-9097}:9097"
 
+  notification-db-init:
+    extends:
+      file: docker-compose.server.yaml
+      service: notification-db-init
+
+  notification-migrate:
+    extends:
+      file: docker-compose.server.yaml
+      service: notification-migrate
+    environment:
+      NOTIFICATION_LOGGER_ENV: ${NOTIFICATION_LOGGER_ENV:-local}
+      NOTIFICATION_TRACING_ENVIRONMENT: ${NOTIFICATION_TRACING_ENVIRONMENT:-local}
+
+  notification:
+    extends:
+      file: docker-compose.server.yaml
+      service: notification
+    environment:
+      NOTIFICATION_LOGGER_ENV: ${NOTIFICATION_LOGGER_ENV:-local}
+      NOTIFICATION_TRACING_ENVIRONMENT: ${NOTIFICATION_TRACING_ENVIRONMENT:-local}
+      NOTIFICATION_GRPC_SERVER_ENABLE_REFLECTION: ${NOTIFICATION_GRPC_SERVER_ENABLE_REFLECTION:-true}
+    ports:
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${NOTIFICATION_GRPC_PUBLISHED_PORT:-50058}:50058"
+      - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${NOTIFICATION_METRICS_PUBLISHED_PORT:-9098}:9098"
+
 configs:
+  notification_config:
+    file: ./services/notification/configs/config.yaml
   company_config:
     file: ./services/company/configs/config.yaml
   hiring_config:

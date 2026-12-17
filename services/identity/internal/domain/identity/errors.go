@@ -7,6 +7,7 @@ var (
 	ErrInvalidStatus           = errors.New("identity status does not allow this operation")
 	ErrInvalidTransition       = errors.New("invalid identity status transition")
 	ErrLoginMethodRequired     = errors.New("identity must have at least one login method")
+	ErrEmailUnverified         = errors.New("identity primary email is not verified")
 	ErrEmailNotFound           = errors.New("identity email not found")
 	ErrEmailAlreadyExists      = errors.New("identity email already exists")
 	ErrPhoneNotFound           = errors.New("identity phone not found")

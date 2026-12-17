@@ -48,6 +48,7 @@ func TestLazyGraphRegistersEveryIdentityService(t *testing.T) {
 	require.Contains(t, services, "careeria.identity.v1.IdentityMetadataService")
 	require.Contains(t, services, "careeria.identity.admin.v1.OAuthClientAdminService")
 	require.Contains(t, services, "careeria.identity.admin.v1.SigningKeyAdminService")
+	require.Contains(t, services, "careeria.identity.admin.v1.IdentityRecipientService")
 }
 
 func testDependencies() *Dependencies {
