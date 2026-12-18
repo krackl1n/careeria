@@ -15,6 +15,7 @@ import (
 )
 
 type Service interface {
+	ListMyMemberships(context.Context, uuid.UUID) ([]*member.Member, error)
 	InviteMember(
 		ctx context.Context,
 		actorID, companyID, requestID, inviteeID uuid.UUID,

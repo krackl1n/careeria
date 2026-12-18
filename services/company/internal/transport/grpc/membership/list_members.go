@@ -32,3 +32,23 @@ func (h *Handler) ListMembers(ctx context.Context, req *pb.ListMembersRequest) (
 
 	return response, nil
 }
+
+func (h *Handler) ListMyMemberships(ctx context.Context, _ *pb.ListMyMembershipsRequest) (*pb.ListMyMembershipsResponse, error) {
+	actor, err := principal.Actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items, err := h.service.ListMyMemberships(ctx, actor)
+	if err != nil {
+		return nil, err
+	}
+	out := &pb.ListMyMembershipsResponse{}
+	for _, m := range items {
+		v, err := converter.Member(m)
+		if err != nil {
+			return nil, err
+		}
+		out.Members = append(out.Members, v)
+	}
+	return out, nil
+}

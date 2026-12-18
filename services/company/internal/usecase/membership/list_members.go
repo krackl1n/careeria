@@ -53,3 +53,7 @@ func (s *Service) ListMembers(
 
 	return result, version, nil
 }
+
+func (s *Service) ListMyMemberships(ctx context.Context, actor uuid.UUID) ([]*member.Member, error) {
+	return s.members.ListActiveByIdentity(ctx, actor)
+}

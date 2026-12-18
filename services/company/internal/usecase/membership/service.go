@@ -20,6 +20,7 @@ type CompanyRepository interface {
 }
 
 type MemberRepository interface {
+	ListActiveByIdentity(context.Context, uuid.UUID) ([]*member.Member, error)
 	Create(ctx context.Context, entity *member.Member) error
 	GetByID(ctx context.Context, companyID, id uuid.UUID) (*member.Member, error)
 	GetByIdentity(ctx context.Context, companyID, identityID uuid.UUID) (*member.Member, error)
