@@ -450,7 +450,7 @@ x-file-environment: &file-environment
   FILE_POSTGRES_CONNECTION_USER: "${FILE_POSTGRES_CONNECTION_USER-${POSTGRES_USER:-careeria}}"
   FILE_POSTGRES_CONNECTION_PASSWORD: "${FILE_POSTGRES_CONNECTION_PASSWORD-${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}}"
   FILE_POSTGRES_CONNECTION_DATABASE: "${FILE_POSTGRES_CONNECTION_DATABASE:-file}"
-  FILE_STORAGE_ENDPOINT: "${FILE_STORAGE_ENDPOINT-${S3_ENDPOINT:-minio:9000}}"
+  FILE_STORAGE_ENDPOINT: "${FILE_STORAGE_ENDPOINT-${S3_ENDPOINT:-seaweedfs:9000}}"
   FILE_STORAGE_PUBLIC_ENDPOINT: "${FILE_STORAGE_PUBLIC_ENDPOINT-${S3_PUBLIC_ENDPOINT:-127.0.0.1:9000}}"
   FILE_STORAGE_ACCESS_KEY: "${FILE_STORAGE_ACCESS_KEY-${S3_ACCESS_KEY:-careeria}}"
   FILE_STORAGE_SECRET_KEY: "${FILE_STORAGE_SECRET_KEY-${S3_SECRET_KEY:-}}"
@@ -1021,17 +1021,26 @@ services:
     stop_grace_period: ${NOTIFICATION_STOP_GRACE_PERIOD:-30s}
     restart: unless-stopped
 
-  minio:
-    image: careeria-minio:${IMAGE_TAG:-local}
-    build:
-      context: .
-      dockerfile: deploy/minio/Dockerfile
+  seaweed-core:
+    image: chrislusf/seaweedfs:4.29
+    entrypoint: [weed]
+    command: [server, -dir=/data, -ip=seaweed-core, -ip.bind=0.0.0.0, -filer, -master.volumeSizeLimitMB=1024, -volume.max=32]
+    networks: [object_store]
+    volumes: [seaweed_data:/data]
+    restart: unless-stopped
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.29
+    networks: [default, object_store]
+    depends_on: [seaweed-core]
     environment:
-      MINIO_ROOT_USER: "${S3_ACCESS_KEY:-careeria}"
-      MINIO_ROOT_PASSWORD: "${S3_SECRET_KEY:-}"
-      MINIO_BROWSER: "off"
-    volumes:
-      - minio_data:/data
+      AWS_ACCESS_KEY_ID: "${S3_ACCESS_KEY:-careeria}"
+      AWS_SECRET_ACCESS_KEY: "${S3_SECRET_KEY:-}"
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        test -n "$$AWS_SECRET_ACCESS_KEY" || { echo "S3_SECRET_KEY required" >&2; exit 1; }
+        exec weed s3 -filer=seaweed-core:8888 -port=9000 -iam=false
     restart: unless-stopped
 
   clamav:
@@ -1102,7 +1111,7 @@ services:
     depends_on:
       file-migrate:
         condition: service_completed_successfully
-      minio:
+      seaweedfs:
         condition: service_started
       clamav:
         condition: service_healthy
@@ -1236,6 +1245,9 @@ configs:
     file: ./services/candidate/configs/config.yaml
 
 volumes:
-  minio_data:
+  seaweed_data:
   clamav_data:
   postgres_data:
+
+networks:
+  object_store: {internal: true}
