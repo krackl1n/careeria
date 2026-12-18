@@ -35,5 +35,6 @@ use (
 	./services/hiring
 	./services/identity
 	./services/notification
+	./services/runner
 	./services/vacancy
 )
