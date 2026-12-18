@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/google/uuid"
 	"strings"
+	"time"
 )
 
 func scenarioHiring() {
@@ -137,5 +138,19 @@ func scenarioHiring() {
 		scenarioRPC(offers, "RevokeOffer", object{"offer_id": o, "expected_version": getOffer(o)["version"], "expected_application_version": getApp(id)["version"], "reason": "Scenario revoke"}, owner)
 		scenarioAssert(getOffer(o)["status"] == "OFFER_STATUS_REVOKED", "оффер не REVOKED")
 	})
-	scenarioNote("hiring", "O05", "NOT_WIRED", "ExpireOffer реализован в usecase/offer/expire.go, но Runtimes не запускает Offer Expiration Worker и RPC истечения нет; автоматическое изменение статуса не работает")
+	scenarioCheck("hiring", "O05", "Таймер и событие истечения оффера после сдвига дат тестовой записи", func() {
+		id := prepare()
+		offerID := createOffer(id)
+		scenarioRPC(offers, "SendOffer", object{"offer_id": offerID, "expected_version": getOffer(offerID)["version"]}, owner)
+		// Move only this fixture past the 24-hour minimum offer lifetime.
+		scenarioSQL("hiring", "UPDATE public.job_offers SET created_at=created_at-interval '49 hours',updated_at=updated_at-interval '49 hours',expires_at=expires_at-interval '49 hours' WHERE id='"+uuid.MustParse(offerID).String()+"'")
+		for attempt := 0; attempt < 18; attempt++ {
+			time.Sleep(time.Second)
+			if getOffer(offerID)["status"] == "OFFER_STATUS_EXPIRED" {
+				scenarioAssert(scenarioSQL("hiring", "SELECT count(*) FROM public.outbox_messages WHERE aggregate_id='"+uuid.MustParse(offerID).String()+"' AND event_type='hiring.offer.expired'") == "1", "Expected one OfferExpired event")
+				return
+			}
+		}
+		panic("Hiring offer did not expire")
+	})
 }

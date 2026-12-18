@@ -61,7 +61,7 @@ func scenarioIdentity() {
 		scenarioRPC(auth, "VerifyPhone", object{"authorization_transaction_id": phoneTxn, "code": code}, "")
 	})
 	if scenario("identity", "ID04").Status == "PASS" {
-		scenarioNote("identity", "ID04", "PARTIAL", "VerifyEmail и VerifyPhone принимают коды из тестового outbox. Доставка OTP при регистрации не подключена. Отправка email по событиям Company проверена отдельно в N05.")
+		scenarioNote("identity", "ID04", "PARTIAL", "VerifyEmail и VerifyPhone принимают коды из тестового outbox. Этот прогон не проверяет доставку OTP. В защищённом Compose make secure-test проверяет код из Mailpit. SMS не подключены. Отправка email по событиям Company проверена отдельно в N05.")
 	}
 	scenarioCheck("identity", "ID05", "Пропуск необязательного MFA enrollment", func() {
 		context = field(scenarioRPC(auth, "SkipMFAEnrollment", object{"authorization_transaction_id": txn}, ""), "context")
@@ -111,5 +111,5 @@ func scenarioIdentity() {
 		scenarioRPC("careeria.identity.v1.IdentitySessionService", "GetIdentitySession", object{}, subject, 401)
 		scenarioRPC(oauth, "GetUserInfo", object{}, subject, 401)
 	})
-	scenarioNote("identity", "ID13", "NOT_IMPLEMENTED", "FederatedOidcLogin: отсутствуют зарегистрированные RPC/полный внешний OIDC adapter; наличие модели external accounts не является рабочим входом")
+	scenarioNote("identity", "ID13", "PARTIAL", "Проверка ID-токена Google покрыта модульными тестами. Для сквозного входа нужны настроенный GOOGLE_CLIENT_ID и внешний аккаунт.")
 }

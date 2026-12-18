@@ -65,7 +65,7 @@ func scenarioFile() {
 		r := scenarioRPC(uploads, "CompleteUpload", object{"upload_session_id": session["id"], "expected_session_version": session["version"], "expected_file_version": f["version"]}, actor)
 		observation = field(r, "upload")
 	})
-	scenarioCheck("file", "F05", "Проверка точной версии реальными MinIO/ClamAV и отклонение недопустимого содержимого", func() {
+	scenarioCheck("file", "F05", "Проверка точной версии реальными SeaweedFS/ClamAV и отклонение недопустимого содержимого", func() {
 		for n := 0; n < 40; n++ {
 			observation = field(scenarioRPC(uploads, "GetUploadOperation", object{"operation_id": in["operation_id"]}, actor), "upload")
 			if nested(observation, "file.state") == "FILE_STATE_READY" {

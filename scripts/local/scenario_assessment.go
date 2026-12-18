@@ -29,7 +29,7 @@ func scenarioAssessment() {
 		scenarioAssert(len(scenarioArray(list, "templates")) == 1, "неверный список шаблонов")
 	})
 	var fileID, taskID string
-	scenarioCheck("assessment", "T02", "Обновление с проверкой версии, вторая редакция, пагинация и загрузка закрытого ZIP через File, MinIO и ClamAV", func() {
+	scenarioCheck("assessment", "T02", "Обновление с проверкой версии, вторая редакция, пагинация и загрузка закрытого ZIP через File, SeaweedFS и ClamAV", func() {
 		edit := object{"template_id": template["id"], "title": "Live coding", "expected_version": template["version"]}
 		renamed := field(scenarioRPC(assessmentTemplates, "UpdateTemplate", edit, owner), "template")
 		scenarioRPC(assessmentTemplates, "UpdateTemplate", edit, owner, 409)
@@ -138,7 +138,7 @@ func scenarioAssessmentSession(revisionID, taskID, fileID string, fixtureRunner 
 	var submission string
 	var version any
 	scenarioCheck("assessment", "S05", "Повтор отправки возвращает ту же попытку", func() {
-		input := object{"session_id": id, "task_id": taskID, "language": "go", "source_code": "package main\nfunc main(){println(1)}", "create_request_id": uuid.NewString(), "expected_session_version": session["version"]}
+		input := object{"session_id": id, "task_id": taskID, "language": "go", "source_code": "package main\nimport \"fmt\"\nfunc main(){var x int;fmt.Scan(&x);fmt.Println(x)}", "create_request_id": uuid.NewString(), "expected_session_version": session["version"]}
 		submitted := scenarioRPC(assessmentSessions, "SubmitTaskSolution", input, owner)
 		submission = text(field(submitted, "submission"), "id")
 		version = submitted["session_version"]
