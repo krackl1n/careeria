@@ -1,3 +1,4 @@
+import { descriptionContent, maxDescription } from "@/domain/vacancy-content";
 import { z } from "zod";
 
 const e164PhoneRegex = /^\+[1-9]\d{9,14}$/;
@@ -9,12 +10,11 @@ export const loginFormSchema = z.object({
     .trim()
     .min(3, "Введите электронную почту или телефон в формате +7...")
     .refine(
-      (val) => z.string().email().safeParse(val).success || e164PhoneRegex.test(val),
-      "Укажите корректный email или телефон в международном формате E.164 (+79991234567)"
+      (val) =>
+        z.string().email().safeParse(val).success || e164PhoneRegex.test(val),
+      "Укажите корректный email или телефон в международном формате E.164 (+79991234567)",
     ),
-  password: z
-    .string()
-    .min(8, "Пароль должен содержать не менее 8 символов"),
+  password: z.string().min(8, "Пароль должен содержать не менее 8 символов"),
   rememberMe: z.boolean().default(true),
 });
 
@@ -32,12 +32,10 @@ export const registerFormSchema = z.object({
     .optional()
     .refine(
       (val) => !val || e164PhoneRegex.test(val),
-      "Телефон должен быть в формате E.164, например +79991234567"
+      "Телефон должен быть в формате E.164, например +79991234567",
     ),
   companyName: z.string().trim().optional(),
-  password: z
-    .string()
-    .min(8, "Минимум 8 символов (защита Argon2id)"),
+  password: z.string().min(8, "Минимум 8 символов"),
 });
 
 export type RegisterFormValues = z.infer<typeof registerFormSchema>;
@@ -75,7 +73,9 @@ export const candidateProfileUpdateSchema = z.object({
   ]),
 });
 
-export type CandidateProfileUpdateValues = z.infer<typeof candidateProfileUpdateSchema>;
+export type CandidateProfileUpdateValues = z.infer<
+  typeof candidateProfileUpdateSchema
+>;
 
 export const addSkillSchema = z.object({
   displayName: z.string().trim().min(1, "Укажите название технологии"),
@@ -97,9 +97,12 @@ export const addExperienceSchema = z.object({
   startYear: z.coerce.number().int().min(1990).max(2030),
   endYear: z.preprocess(
     (v) => (v === "" || v === undefined || v === null ? undefined : Number(v)),
-    z.number().int().min(1990).max(2030).optional()
+    z.number().int().min(1990).max(2030).optional(),
   ),
-  description: z.string().trim().min(10, "Опишите ключевые задачи и достижения"),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Опишите ключевые задачи и достижения"),
   tags: z.string().trim().optional(),
 });
 
@@ -107,7 +110,10 @@ export type AddExperienceValues = z.infer<typeof addExperienceSchema>;
 
 export const vacancyBuilderSchema = z
   .object({
-    title: z.string().trim().min(4, "Укажите название должности (минимум 4 символа)"),
+    title: z
+      .string()
+      .trim()
+      .min(5, "Укажите название должности (минимум 5 символов)"),
     seniority: z.enum([
       "SENIORITY_LEVEL_INTERN",
       "SENIORITY_LEVEL_JUNIOR",
@@ -136,23 +142,42 @@ export const vacancyBuilderSchema = z
       ])
       .default("EMPLOYMENT_TYPE_FULL_TIME"),
     location: z.string().trim().min(2, "Укажите город размещения"),
-    department: z.string().trim().min(2, "Укажите подразделение"),
-    salaryMin: z.coerce.number().min(30000, "Укажите нижнюю границу от 30 000 ₽"),
+    department: z.string().trim().default(""),
+    requiredExperienceYears: z.coerce
+      .number()
+      .int("Укажите целое число лет")
+      .min(0)
+      .max(50, "Укажите опыт до 50 лет")
+      .default(0),
+    salaryMin: z.coerce
+      .number()
+      .min(30000, "Укажите нижнюю границу от 30 000 ₽"),
     salaryMax: z.coerce.number().min(30000, "Укажите верхнюю границу"),
-    taxBasis: z.enum(["TAX_BASIS_NET", "TAX_BASIS_GROSS"]).default("TAX_BASIS_NET"),
+    taxBasis: z
+      .enum(["TAX_BASIS_NET", "TAX_BASIS_GROSS"])
+      .default("TAX_BASIS_NET"),
     skills: z
       .array(
         z.object({
           skillKey: z.string().min(1),
           displayName: z.string().min(1),
-        })
+        }),
       )
       .min(2, "Добавьте минимум 2 ключевых навыка для фильтрации"),
     description: z
       .string()
       .trim()
-      .min(40, "Добавьте подробное описание обязанностей и условий (от 40 символов)"),
-    checklistId: z.string().min(1, "Прикрепите оценочный чек-лист от руководителя"),
+      .max(maxDescription, "Сократите описание")
+      .refine(
+        (v) => descriptionContent(v).html.length <= maxDescription,
+        "Сократите разметку описания",
+      )
+      .refine(
+        (v) => descriptionContent(v).length >= 50,
+        "Добавьте описание задач и условий от 50 символов без учёта разметки",
+      ),
+    includeAssessment: z.boolean().optional(),
+    checklistId: z.string().default(""),
   })
   .refine((data) => data.salaryMax >= data.salaryMin, {
     message: "Верхняя граница зарплаты не может быть меньше нижней",
@@ -174,7 +199,10 @@ export const stageTransitionSchema = z.object({
     "WITHDRAWN",
     "CANCELLED",
   ]),
-  reason: z.string().trim().min(3, "Укажите причину решения для журнала аудита"),
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Укажите причину решения для журнала аудита"),
   rejectCode: z
     .enum([
       "NOT_QUALIFIED",
@@ -185,12 +213,12 @@ export const stageTransitionSchema = z.object({
       "CANDIDATE_NO_SHOW",
     ])
     .optional(),
-  interviewDateLabel: z.string().trim().optional(),
+  scheduledAt: z.string().datetime({ offset: true }).optional(),
+  notifyCandidate: z.boolean().default(true),
+  notifyManager: z.boolean().default(true),
   meetingFormat: z.enum(["ONLINE_LIVEKIT", "ONSITE"]).default("ONLINE_LIVEKIT"),
   interviewers: z.array(z.string()).default([]),
   comment: z.string().trim().max(1000).optional(),
-  notifyCandidate: z.boolean().default(true),
-  sendCalendarInvite: z.boolean().default(true),
 });
 
 export type StageTransitionValues = z.infer<typeof stageTransitionSchema>;
@@ -216,11 +244,12 @@ export const chatMessageSchema = z.object({
 export type ChatMessageValues = z.infer<typeof chatMessageSchema>;
 
 export const inviteCompanyMemberSchema = z.object({
-  fullName: z.string().trim().min(4, "Укажите ФИО сотрудника"),
   email: z.string().trim().email("Укажите корпоративный email"),
   department: z.string().trim().min(2, "Укажите подразделение"),
-  role: z.enum(["OWNER", "ADMIN", "RECRUITER", "HIRING_MANAGER"]),
+  role: z.enum(["ADMIN", "RECRUITER", "HIRING_MANAGER"]),
   accessibleDepartments: z.string().trim().min(2, "Укажите область доступа"),
 });
 
-export type InviteCompanyMemberValues = z.infer<typeof inviteCompanyMemberSchema>;
+export type InviteCompanyMemberValues = z.infer<
+  typeof inviteCompanyMemberSchema
+>;
