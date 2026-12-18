@@ -7,14 +7,19 @@ import (
 	"github.com/google/uuid"
 	"github.com/krackl1n/careeria/authz"
 	"github.com/krackl1n/careeria/services/hiring/internal/domain/access"
+	domain "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
 )
 
 type Client interface {
 	Require(context.Context, authz.Access) error
 }
+type Relationships interface {
+	ApplicationRole(context.Context, uuid.UUID, uuid.UUID) (string, error)
+}
 type Authorizer struct {
-	client Client
-	tenant string
+	relationships Relationships
+	client        Client
+	tenant        string
 }
 
 func New(client Client, tenant string) (*Authorizer, error) {
@@ -23,11 +28,36 @@ func New(client Client, tenant string) (*Authorizer, error) {
 	}
 	return &Authorizer{client: client, tenant: tenant}, nil
 }
+func (a *Authorizer) WithRelationships(r Relationships) *Authorizer {
+	return &Authorizer{client: a.client, tenant: a.tenant, relationships: r}
+}
 func (a *Authorizer) Require(ctx context.Context, actor, id uuid.UUID, kind, permission string) error {
 	if actor == uuid.Nil || id == uuid.Nil {
 		return access.ErrDenied
 	}
-	err := a.client.Require(ctx, authz.Access{Actor: authz.Actor{Type: "user", ID: actor.String()}, Tenant: authz.Tenant{ID: a.tenant}, Resource: authz.Resource(kind, id.String()), Permission: permission, Consistency: authz.ConsistencyHigherConsistency})
+	check := authz.Access{Actor: authz.Actor{Type: "user", ID: actor.String()}, Tenant: authz.Tenant{ID: a.tenant}, Resource: authz.Resource(kind, id.String()), Permission: permission, Consistency: authz.ConsistencyHigherConsistency}
+	if a.relationships != nil {
+		var relation string
+		if kind == "application" {
+			role, err := a.relationships.ApplicationRole(ctx, actor, id)
+			if errors.Is(err, domain.ErrNotFound) {
+				return access.ErrDenied
+			}
+			if err != nil {
+				return errors.Join(access.ErrUnavailable, err)
+			}
+			if role == "applicant" || role == "vacancy_author" {
+				relation = role
+			}
+		} else if permission == "apply" && (kind == "candidate" || kind == "vacancy") {
+			// ApplyVacancy also requires Candidate ownership and a published Vacancy before any write.
+			relation = "authenticated"
+		}
+		if relation != "" {
+			check.ContextualTuples = []authz.Tuple{{Subject: authz.User("user", actor.String()), Relation: relation, Object: check.Resource}}
+		}
+	}
+	err := a.client.Require(ctx, check)
 	if errors.Is(err, authz.ErrDenied) {
 		return fmt.Errorf("%s: %w", permission, access.ErrDenied)
 	}

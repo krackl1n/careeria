@@ -145,7 +145,7 @@ func transportAPI(t *testing.T) *transportFixture {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]int{
-		"careeria.hiring.v1.ApplicationService": 6,
+		"careeria.hiring.v1.ApplicationService": 7,
 		"careeria.hiring.v1.InterviewService":   7,
 		"careeria.hiring.v1.OfferService":       7,
 	} {

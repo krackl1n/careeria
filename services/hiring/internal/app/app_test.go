@@ -60,5 +60,6 @@ func TestRuntimesInitialization(t *testing.T) {
 
 	runtimes, err := app.Runtimes(t.Context())
 	require.NoError(t, err)
-	require.Len(t, runtimes, 2)
+	require.Len(t, runtimes, 3)
+	require.Equal(t, "offer-expiration", runtimes[2].Name())
 }
