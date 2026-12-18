@@ -122,13 +122,18 @@ func TestServiceVerifiesEmailChallenge(t *testing.T) {
 	transaction := contactVerificationTransaction(now, transactiondomain.NextStepEmailVerification)
 	require.NoError(t, transaction.BindEmailVerification(emailID, challengeID.UUID(), challenge.ExpiresAt, now))
 
-	verifiedEmailID, err := service.VerifyEmail(t.Context(), transaction, "000000", nil, now.Add(time.Minute))
+	_, err = service.VerifyEmail(t.Context(), transaction, "000000", nil, now.Add(time.Second))
+	require.ErrorIs(t, err, ErrCodeMismatch)
+	require.Same(t, challenge, emails.updated)
+	require.Nil(t, challenge.ConsumedAt)
+	require.Equal(t, 1, challenge.Attempts)
+	verifiedEmailID, err := service.VerifyEmail(t.Context(), transaction, "123456", nil, now.Add(time.Minute))
 
 	require.NoError(t, err)
 	require.Equal(t, emailID, verifiedEmailID)
 	require.Same(t, challenge, emails.updated)
 	require.NotNil(t, challenge.ConsumedAt)
-	require.Equal(t, 1, challenge.Attempts)
+	require.Equal(t, 2, challenge.Attempts)
 }
 
 func TestServiceVerifiesPhoneChallenge(t *testing.T) {
@@ -152,7 +157,12 @@ func TestServiceVerifiesPhoneChallenge(t *testing.T) {
 	transaction := contactVerificationTransaction(now, transactiondomain.NextStepPhoneVerification)
 	require.NoError(t, transaction.BindPhoneVerification(phoneID, challengeID.UUID(), challenge.ExpiresAt, now))
 
-	verifiedPhoneID, err := service.VerifyPhone(t.Context(), transaction, "999999", nil, now.Add(time.Minute))
+	_, err = service.VerifyPhone(t.Context(), transaction, "000000", nil, now.Add(time.Second))
+	require.ErrorIs(t, err, ErrCodeMismatch)
+	require.Same(t, challenge, phones.updated)
+	require.Nil(t, challenge.ConsumedAt)
+	require.Equal(t, 1, challenge.Attempts)
+	verifiedPhoneID, err := service.VerifyPhone(t.Context(), transaction, "123456", nil, now.Add(time.Minute))
 
 	require.NoError(t, err)
 	require.Equal(t, phoneID, verifiedPhoneID)

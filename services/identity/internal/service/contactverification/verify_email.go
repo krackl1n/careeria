@@ -41,7 +41,13 @@ func (s *Service) VerifyEmail(
 		return identitydomain.EmailID{}, fmt.Errorf("verify email challenge: %w", ErrChallengeUnavailable)
 	}
 	if !s.tokenMatches(presentedCode, string(challenge.TokenHash)) {
-		return identitydomain.EmailID{}, errors.New("verify email challenge: code does not match")
+		if _, err := challenge.RecordFailedAttempt(now); err != nil {
+			return identitydomain.EmailID{}, ErrChallengeUnavailable
+		}
+		if err := s.emailChallenges.Update(ctx, challenge); err != nil {
+			return identitydomain.EmailID{}, fmt.Errorf("save failed verification attempt: %w", err)
+		}
+		return identitydomain.EmailID{}, ErrCodeMismatch
 	}
 	if err := challenge.Consume(verifiedFromIP, now); err != nil {
 		return identitydomain.EmailID{}, fmt.Errorf("verify email challenge: %w: %v", ErrChallengeUnavailable, err)
