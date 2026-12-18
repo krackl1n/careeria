@@ -12,6 +12,14 @@ import "validate/validate.proto";
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1;hiringv1";
 
 service ApplicationService {
+  rpc ListApplications(ListApplicationsRequest) returns (ListApplicationsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/hiring/applications"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Application"
+      operation_id: "ListApplications"
+    };
+  }
   rpc ApplyVacancy(ApplyVacancyRequest) returns (ApplyVacancyResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
     option (google.api.http) = {
@@ -178,4 +186,17 @@ message GetPipelineHistoryRequest {
 message GetPipelineHistoryResponse {
   Application application = 1;
   repeated StageTransition transitions = 2;
+}
+
+message ListApplicationsRequest {
+  oneof scope {
+    option (validate.required) = true;
+    string candidate_id = 1 [(validate.rules).string.uuid = true];
+    string vacancy_id = 2 [(validate.rules).string.uuid = true];
+  }
+  string page_token = 3;
+}
+message ListApplicationsResponse {
+  repeated Application applications = 1;
+  string next_page_token = 2;
 }
