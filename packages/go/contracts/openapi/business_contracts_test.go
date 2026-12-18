@@ -309,6 +309,10 @@ func TestAllBusinessHTTPBindingsOverHTTPS(t *testing.T) {
 				if pathFields[field.Name()] {
 					continue
 				}
+				// Unlike a protobuf message, url.Values does not enforce oneof.
+				if group := field.ContainingOneof(); group != nil && expected.WhichOneof(group) != nil {
+					continue
+				}
 				value, encoded, ok := scalarValue(field)
 				if !ok {
 					continue
@@ -350,6 +354,40 @@ func TestAllBusinessHTTPBindingsOverHTTPS(t *testing.T) {
 				}
 			default:
 				t.Fatal("HTTPS request did not reach its gRPC method")
+			}
+		})
+	}
+}
+
+func TestListApplicationsQueryScope(t *testing.T) {
+	connection := &recordingConnection{calls: make(chan rpcInvocation, 1)}
+	mux := runtime.NewServeMux()
+	if err := hiringv1.RegisterApplicationServiceHandlerClient(t.Context(), mux, hiringv1.NewApplicationServiceClient(connection)); err != nil {
+		t.Fatal(err)
+	}
+	const id = "f463f9e8-3b55-46de-a550-40961b1995d2"
+	for _, tc := range []struct {
+		name, query string
+		want        *hiringv1.ListApplicationsRequest
+	}{
+		{"candidate", "candidateId=" + id, &hiringv1.ListApplicationsRequest{Scope: &hiringv1.ListApplicationsRequest_CandidateId{CandidateId: id}}},
+		{"vacancy", "vacancyId=" + id, &hiringv1.ListApplicationsRequest{Scope: &hiringv1.ListApplicationsRequest_VacancyId{VacancyId: id}}},
+		{"conflicting filters", "candidateId=" + id + "&vacancyId=" + id, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/hiring/applications?"+tc.query, nil))
+			if tc.want == nil {
+				if rec.Code != http.StatusBadRequest || len(connection.calls) != 0 {
+					t.Fatalf("expected conflicting filters to be rejected before gRPC, got %d", rec.Code)
+				}
+				return
+			}
+			if rec.Code != http.StatusOK || len(connection.calls) != 1 {
+				t.Fatalf("expected one gRPC call, got HTTP %d: %s", rec.Code, rec.Body)
+			}
+			if got := (<-connection.calls).request; !proto.Equal(got, tc.want) {
+				t.Fatalf("scope: got %v, want %v", got, tc.want)
 			}
 		})
 	}
