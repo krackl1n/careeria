@@ -115,7 +115,7 @@ func details(input *pb.VacancyDetailsInput) (domain.JobDescription, error) {
 	}
 
 	return domain.JobDescription{
-		Title:              input.Title,
+		Title: input.Title, Seniority: input.Seniority, Specialization: input.Specialization,
 		Description:        input.Description,
 		WorkFormat:         work,
 		Location:           input.Location,

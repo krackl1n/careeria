@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/krackl1n/careeria/clock"
@@ -80,6 +81,15 @@ func New(dependencies *Dependencies, options ...Option) (*App, error) {
 			return nil, fmt.Errorf("initialize authorization adapter: %w", err)
 		}
 
+		if os.Getenv("VACANCY_CONTEXTUAL_MEMBERSHIP") == "true" {
+			if dependencies.CompanyConnection == nil {
+				return nil, errors.New("vacancy company connection is required")
+			}
+			authorizer = authorizer.WithMembership(companyadapter.Membership{
+				Directory: companyadapter.New(companypb.NewCompanyServiceClient(dependencies.CompanyConnection)),
+				Client:    companypb.NewMembershipServiceClient(dependencies.CompanyConnection),
+			})
+		}
 		a.authorization = authorizer
 	}
 

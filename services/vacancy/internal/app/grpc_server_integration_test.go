@@ -29,7 +29,9 @@ import (
 
 type activeCompanyDirectory struct{}
 
-func (activeCompanyDirectory) RequireActive(context.Context, uuid.UUID, uuid.UUID) error { return nil }
+func (activeCompanyDirectory) ActiveCompanyName(context.Context, uuid.UUID, uuid.UUID) (string, error) {
+	return "Test company", nil
+}
 
 type denyAuthorizer struct {
 	allow atomic.Bool

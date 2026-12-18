@@ -624,4 +624,6 @@ func TestQueryListCompany(t *testing.T) {
 
 type activeCompany struct{}
 
-func (activeCompany) RequireActive(context.Context, uuid.UUID, uuid.UUID) error { return nil }
+func (activeCompany) ActiveCompanyName(context.Context, uuid.UUID, uuid.UUID) (string, error) {
+	return "Test company", nil
+}

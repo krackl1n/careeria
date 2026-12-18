@@ -15,6 +15,7 @@ func (r *PostgresRepository) ListCompany(ctx context.Context, companyID uuid.UUI
 	const listCompanyQuery = `
 SELECT v.id,
        v.company_id,
+       v.company_name,v.seniority,v.specialization,
        v.author_id,
        v.title,
        v.description,
@@ -59,6 +60,7 @@ LIMIT $4
 	const listPublishedQuery = `
 SELECT v.id,
        v.company_id,
+       v.company_name,v.seniority,v.specialization,
        v.author_id,
        v.title,
        v.description,
@@ -90,7 +92,7 @@ SELECT v.id,
      WHERE s.vacancy_id = v.id
      ORDER BY s.skill_key)
 FROM public.vacancies v
-WHERE v.company_id = $1
+WHERE ($1::uuid = '00000000-0000-0000-0000-000000000000' OR v.company_id = $1)
     AND v.status = 'PUBLISHED'
     AND ($2::timestamptz IS NULL
          OR (v.published_at,
@@ -101,7 +103,7 @@ ORDER BY v.published_at DESC,
 LIMIT $4
 `
 
-	if companyID == uuid.Nil || limit < 1 || limit > 100 {
+	if (!public && companyID == uuid.Nil) || limit < 1 || limit > 100 {
 		return readmodel.Page{}, fmt.Errorf("list vacancies: %w", domain.ErrInvalidVacancy)
 	}
 

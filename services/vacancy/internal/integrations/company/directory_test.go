@@ -56,7 +56,7 @@ func TestRequireActive(t *testing.T) {
 			if tc.inconsistent {
 				response.Company.Id = uuid.NewString()
 			}
-			err := New(clientStub{response: response, err: status.Error(tc.code, "private upstream data"), actor: actor, t: t}).RequireActive(t.Context(), actor, id)
+			_, err := New(clientStub{response: response, err: status.Error(tc.code, "private upstream data"), actor: actor, t: t}).ActiveCompanyName(t.Context(), actor, id)
 			if (err != nil) != tc.failure || (tc.want != nil && !errors.Is(err, tc.want)) {
 				t.Fatalf("got %v, want %v", err, tc.want)
 			}
@@ -64,5 +64,35 @@ func TestRequireActive(t *testing.T) {
 				t.Fatal("raw upstream status leaked")
 			}
 		})
+	}
+}
+
+type membershipStub struct{ member *pb.Member }
+
+func (s membershipStub) ListMyMemberships(context.Context, *pb.ListMyMembershipsRequest, ...grpc.CallOption) (*pb.ListMyMembershipsResponse, error) {
+	return &pb.ListMyMembershipsResponse{Members: []*pb.Member{s.member}}, nil
+}
+
+func TestActiveRoleRequiresMatchingActiveMembershipAndCompany(t *testing.T) {
+	actor, id := uuid.New(), uuid.New()
+	company := &pb.Company{Id: id.String(), Lifecycle: pb.CompanyLifecycle_COMPANY_LIFECYCLE_ACTIVE, Details: &pb.CompanyDetails{Name: "Company"}}
+	row := &pb.Member{CompanyId: id.String(), IdentityId: actor.String(), Role: pb.MemberRole_MEMBER_ROLE_OWNER, Status: pb.MemberStatus_MEMBER_STATUS_ACTIVE}
+	m := Membership{Client: membershipStub{row}, Directory: New(clientStub{actor: actor, t: t, response: &pb.GetCompanyResponse{Company: company}})}
+	if role, err := m.ActiveRole(t.Context(), actor, id); err != nil || role != "owner" {
+		t.Fatal(role, err)
+	}
+	for _, scope := range [][2]uuid.UUID{{actor, uuid.New()}, {uuid.New(), id}} {
+		if _, err := m.ActiveRole(t.Context(), scope[0], scope[1]); !errors.Is(err, domain.ErrPermissionDenied) {
+			t.Fatal(err)
+		}
+	}
+	row.Status = pb.MemberStatus_MEMBER_STATUS_SUSPENDED
+	if _, err := m.ActiveRole(t.Context(), actor, id); !errors.Is(err, domain.ErrPermissionDenied) {
+		t.Fatal(err)
+	}
+	row.Status = pb.MemberStatus_MEMBER_STATUS_ACTIVE
+	company.Lifecycle = pb.CompanyLifecycle_COMPANY_LIFECYCLE_BLOCKED
+	if role, err := m.ActiveRole(t.Context(), actor, id); err == nil || role != "" {
+		t.Fatal(role, err)
 	}
 }

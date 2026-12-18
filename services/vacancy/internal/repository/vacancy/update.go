@@ -80,7 +80,7 @@ WITH updated AS
                               compensation_currency = $19,
                               compensation_period = $20,
                               compensation_tax_basis = $21,
-                              compensation_bonus = $22
+                              compensation_bonus = $22, seniority=$26,specialization=$27
      WHERE id = $1
          AND company_id = $2
          AND author_id = $3
@@ -140,7 +140,7 @@ SELECT EXISTS
 		bonus,
 		keys,
 		names,
-		expectedVersion).Scan(&updated)
+		expectedVersion, s.JobDescription.Seniority, s.JobDescription.Specialization).Scan(&updated)
 	if err != nil {
 		return repository.Errors.Translate("update vacancy", err)
 	}
