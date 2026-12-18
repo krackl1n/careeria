@@ -51,7 +51,11 @@ func (a *Authorizer) Authorize(ctx context.Context, actor uuid.UUID, _ access.Re
 	if !ok {
 		return fmt.Errorf("%w: unsupported communication action", domain.ErrForbidden)
 	}
-	err := a.client.Require(ctx, authz.Access{Actor: authz.Actor{Type: "user", ID: actor.String()}, Tenant: authz.Tenant{ID: a.policy.TenantID}, Resource: authz.Resource("platform", a.policy.PlatformID), Permission: permission, Consistency: authz.ConsistencyHigherConsistency})
+	check := authz.Access{Actor: authz.Actor{Type: "user", ID: actor.String()}, Tenant: authz.Tenant{ID: a.policy.TenantID}, Resource: authz.Resource("platform", a.policy.PlatformID), Permission: permission, Consistency: authz.ConsistencyHigherConsistency}
+	if action == access.ListConversations {
+		check.ContextualTuples = []authz.Tuple{{Subject: authz.User("user", actor.String()), Relation: "authenticated", Object: check.Resource}}
+	}
+	err := a.client.Require(ctx, check)
 	if errors.Is(err, authz.ErrDenied) {
 		return fmt.Errorf("authorize %s: %w", action, domain.ErrForbidden)
 	}
