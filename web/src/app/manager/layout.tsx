@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import React from "react";
 import Link from "next/link";
 import {
@@ -26,8 +27,8 @@ const MANAGER_NAV: SidebarNavItem[] = [
     icon: ClipboardList,
   },
   {
-    href: "/interview/iv-sokolov-go",
-    label: "Комната собеседования",
+    href: "/manager/calendar",
+    label: "Календарь интервью",
     icon: Video,
   },
   {
@@ -63,13 +64,15 @@ export default function ManagerWorkspaceLayout({
         </span>
       }
       headerRightSlot={
-        <Link
-          href="/interview/iv-sokolov-go"
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm"
-        >
-          <Video className="h-3.5 w-3.5" />
-          Войти в комнату интервью
-        </Link>
+        <Button asChild size="auto">
+          <Link
+            href="/manager/calendar"
+            className="hidden sm:inline-flex gap-1.5 px-3.5 py-1.5 text-xs"
+          >
+            <Video className="h-3.5 w-3.5" />
+            Открыть календарь
+          </Link>
+        </Button>
       }
     >
       {children}

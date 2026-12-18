@@ -1,8 +1,16 @@
 "use client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Choice } from "@/components/choice";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardCheck, Code2, Plus, X } from "lucide-react";
+import { ClipboardCheck, Code2, Plus } from "lucide-react";
 import type { EvaluationChecklistTemplate } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
 import { SENIORITY_LABELS } from "@/lib/utils";
@@ -14,9 +22,24 @@ export default function ManagerChecklistsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
-  const [strategy, setStrategy] = useState<"WEIGHTED" | "STRICT_AUTO" | "RUBRIC">(
-    "WEIGHTED"
+  const [criteria, setCriteria] = useState(
+    "Архитектура решения\nКачество реализации\nОбоснование решений",
   );
+  const [passing, setPassing] = useState(75);
+  const [questions, setQuestions] = useState<
+    { prompt: string; options: string[]; correctIndex: number }[]
+  >([]);
+  function updateQuestion(
+    index: number,
+    patch: Partial<(typeof questions)[number]>,
+  ) {
+    setQuestions((old) =>
+      old.map((q, i) => (i === index ? { ...q, ...patch } : q)),
+    );
+  }
+  const [strategy, setStrategy] = useState<
+    "WEIGHTED" | "STRICT_AUTO" | "RUBRIC"
+  >("WEIGHTED");
 
   const { data } = useQuery<{ checklists: EvaluationChecklistTemplate[] }>({
     queryKey: ["bff", "assessments"],
@@ -32,15 +55,26 @@ export default function ManagerChecklistsPage() {
           title,
           taskTitle,
           scoringStrategy: strategy,
+          criteria: criteria
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean),
+          passingScore: passing,
+          quiz: questions,
         },
       }),
+    onError: (err) => notify(err.message, "error"),
     onSuccess: async () => {
+      setQuestions([]);
       await qc.invalidateQueries({ queryKey: ["bff", "assessments"] });
       await qc.invalidateQueries({ queryKey: ["bff", "vacancies-meta"] });
       setModalOpen(false);
       setTitle("");
       setTaskTitle("");
-      notify("Эталонный чек-лист оценки сохранён и доступен рекрутерам", "success");
+      notify(
+        "Эталонный чек-лист оценки сохранён и доступен рекрутерам",
+        "success",
+      );
     },
   });
 
@@ -50,37 +84,36 @@ export default function ManagerChecklistsPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
             Эталонные чек-листы оценки и банк задач Live Coding
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Формирование критериев оценки и стратегий скоринга (ScoringStrategy) до публикации вакансии.
+            Формирование критериев оценки и стратегий скоринга (ScoringStrategy)
+            до публикации вакансии.
           </p>
         </div>
 
-        <button
+        <Button
+          size="auto"
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 px-4 py-2.5 text-xs font-bold text-white"
+          className="gap-2 px-4 py-2.5 text-xs"
         >
           <Plus className="h-4 w-4" />
           Создать эталонный чек-лист
-        </button>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {checklists.map((chk) => (
-          <div
-            key={chk.checklistId}
-            className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-card space-y-4"
-          >
+          <Card key={chk.checklistId} className="p-6 space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-600">
                   <ClipboardCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">
                     {chk.title}
                   </h2>
                   <div className="text-xs text-slate-500">
@@ -88,9 +121,12 @@ export default function ManagerChecklistsPage() {
                   </div>
                 </div>
               </div>
-              <span className="rounded-md bg-emerald-50 dark:bg-emerald-950 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              <Badge
+                variant="outline"
+                className="rounded-md bg-emerald-50 dark:bg-emerald-950 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+              >
                 {chk.scoringStrategy}
-              </span>
+              </Badge>
             </div>
 
             <div className="space-y-2">
@@ -99,7 +135,7 @@ export default function ManagerChecklistsPage() {
                   key={c.id}
                   className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-xs"
                 >
-                  <div className="font-bold text-slate-800 dark:text-slate-100">
+                  <div className="font-semibold text-slate-800 dark:text-slate-100">
                     {c.title}
                   </div>
                   <div className="text-slate-500 mt-0.5">{c.description}</div>
@@ -114,80 +150,208 @@ export default function ManagerChecklistsPage() {
               </span>
               <span>Проходной балл: {chk.passingScore}/100</span>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-elevated space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">Новый чек-лист руководителя</h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setModalOpen(false);
+          }}
+        >
+          <DialogContent
+            aria-describedby={undefined}
+            className="w-[calc(100%-2rem)] max-h-[92dvh] overflow-auto max-w-md rounded-xl border-border"
+          >
+            <DialogTitle className="pr-6">
+              Новый чек-лист руководителя
+            </DialogTitle>
             <div>
-              <label className="block text-xs font-semibold mb-1">Название чек-листа</label>
-              <input
+              <Label
+                htmlFor="field-title"
+                className="block text-xs font-semibold mb-1"
+              >
+                Название чек-листа
+              </Label>
+              <Input
+                id="field-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Чек-лист Senior Distributed Systems Engineer"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
+                className="dark:bg-slate-950 text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">
+              <Label
+                htmlFor="field-taskTitle"
+                className="block text-xs font-semibold mb-1"
+              >
                 Практическая задача Live Coding
-              </label>
-              <input
+              </Label>
+              <Input
+                id="field-taskTitle"
                 value={taskTitle}
                 onChange={(e) => setTaskTitle(e.target.value)}
                 placeholder="Rate Limiter Token Bucket (Go)"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
+                className="dark:bg-slate-950 text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">
-                Стратегия расчёта балла (ScoringStrategy)
-              </label>
-              <select
+              <Label className="block text-xs font-semibold mb-1">
+                Стратегия расчёта балла
+              </Label>
+              <Choice
+                label="Стратегия расчёта балла"
                 value={strategy}
-                onChange={(e) =>
-                  setStrategy(
-                    e.target.value as "WEIGHTED" | "STRICT_AUTO" | "RUBRIC"
-                  )
+                onChange={setStrategy}
+                className="text-xs"
+                options={
+                  [
+                    {
+                      value: "WEIGHTED",
+                      label: "WEIGHTED (40% автотесты + 60% код-ревью)",
+                    },
+                    {
+                      value: "STRICT_AUTO",
+                      label: "STRICT_AUTO (100% обязательных тестов)",
+                    },
+                    {
+                      value: "RUBRIC",
+                      label: "RUBRIC (матричный рубрикатор Live Coding)",
+                    },
+                  ] as const
                 }
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
-              >
-                <option value="WEIGHTED">WEIGHTED (40% автотесты + 60% код-ревью)</option>
-                <option value="STRICT_AUTO">STRICT_AUTO (100% обязательных тестов)</option>
-                <option value="RUBRIC">RUBRIC (матричный рубрикатор Live Coding)</option>
-              </select>
+              />
             </div>
-            <div className="flex justify-end gap-2">
-              <button
+            <Label className="grid gap-2">
+              Критерии оценки, каждый с новой строки
+              <Textarea
+                value={criteria}
+                onChange={(e) => setCriteria(e.target.value)}
+              />
+            </Label>
+            <Label className="grid gap-2">
+              Проходной балл из 100
+              <Input
+                type="number"
+                min={1}
+                max={100}
+                value={passing}
+                onChange={(e) => setPassing(Number(e.target.value))}
+              />
+            </Label>
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-semibold">
+                Предварительный тест
+              </legend>
+              {questions.map((q, i) => (
+                <div key={i} className="border-t pt-3 space-y-2">
+                  <Label className="grid gap-1">
+                    Вопрос {i + 1}
+                    <Input
+                      value={q.prompt}
+                      onChange={(e) =>
+                        updateQuestion(i, { prompt: e.target.value })
+                      }
+                    />
+                  </Label>
+                  {q.options.map((value, j) => (
+                    <Input
+                      key={j}
+                      aria-label={`Вопрос ${i + 1}, ответ ${j + 1}`}
+                      placeholder={`Ответ ${j + 1}`}
+                      value={value}
+                      onChange={(e) =>
+                        updateQuestion(i, {
+                          options: q.options.map((v, k) =>
+                            k === j ? e.target.value : v,
+                          ),
+                        })
+                      }
+                    />
+                  ))}
+                  <Label>Правильный ответ</Label>
+                  <Choice
+                    label="Правильный ответ"
+                    value={String(q.correctIndex)}
+                    onChange={(value) =>
+                      updateQuestion(i, { correctIndex: Number(value) })
+                    }
+                    options={q.options.map((_, j) => ({
+                      value: String(j),
+                      label: "Ответ " + (j + 1),
+                    }))}
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={q.options.length >= 8}
+                      onClick={() =>
+                        updateQuestion(i, { options: [...q.options, ""] })
+                      }
+                    >
+                      Добавить ответ
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setQuestions(questions.filter((_, k) => k !== i))
+                      }
+                    >
+                      Удалить вопрос
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              <Button
+                variant="outline"
+                disabled={questions.length >= 30}
+                onClick={() =>
+                  setQuestions([
+                    ...questions,
+                    { prompt: "", options: ["", ""], correctIndex: 0 },
+                  ])
+                }
+              >
+                Добавить вопрос
+              </Button>
+            </fieldset>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                variant="outline"
+                size="auto"
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold"
+                className="px-4 py-2 text-xs"
               >
                 Отмена
-              </button>
-              <button
+              </Button>
+              <Button
+                size="auto"
                 type="button"
                 onClick={() => createMutation.mutate()}
-                disabled={!title.trim()}
-                className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white"
+                disabled={
+                  createMutation.isPending ||
+                  !title.trim() ||
+                  !taskTitle.trim() ||
+                  !criteria.trim() ||
+                  questions.some(
+                    (q) =>
+                      q.prompt.trim().length < 3 ||
+                      q.options.some((v) => !v.trim()),
+                  )
+                }
+                className="px-4 py-2 text-xs"
               >
                 Утвердить чек-лист
-              </button>
+              </Button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
