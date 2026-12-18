@@ -1,18 +1,22 @@
 "use client";
+import { LegalAcceptance } from "@/components/legal-acceptance";
+import { revision } from "@/domain/legal";
+import { useWatch } from "react-hook-form";
 
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ShieldCheck } from "lucide-react";
-import {
-  registerFormSchema,
-  type RegisterFormValues,
-} from "@/domain/schemas";
+import { ArrowRight } from "lucide-react";
+import { registerFormSchema, type RegisterFormValues } from "@/domain/schemas";
 import type { SessionUser } from "@/domain/types";
-import { bffFetch } from "@/lib/bff-client";
+import { CookieRecovery } from "@/components/cookie-recovery";
+import { BffClientError, bffFetch } from "@/lib/bff-client";
 import { cn, getRoleDefaultPath } from "@/lib/utils";
 import { PublicHeader } from "@/components/public-header";
 import { useAppUi } from "@/components/providers";
@@ -21,6 +25,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const { notify } = useAppUi();
+  const [cookieIssue, setCookieIssue] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const form = useForm<RegisterFormValues>({
@@ -37,187 +42,297 @@ export default function RegisterPage() {
     },
   });
 
-  const selectedRole = form.watch("role");
+  React.useEffect(() => {
+    if (new URLSearchParams(location.search).get("role") === "company")
+      form.setValue("role", "COMPANY_ADMIN");
+  }, [form]);
+  const selectedRole = useWatch({ control: form.control, name: "role" });
 
-  const onSubmit = form.handleSubmit(async (values) => {
+  const [accepted, setAccepted] = useState(false);
+  const [step, setStep] = useState("");
+  const [code, setCode] = useState("");
+  const verify = step === "emailVerification" || step === "phoneVerification";
+  const [sending, setSending] = useState(false);
+  const send = async (values: RegisterFormValues, resend = false) => {
+    setSending(true);
+    setCookieIssue(false);
     setErrorMsg(null);
     try {
-      const res = await bffFetch<{ user: SessionUser }>(
-        "/api/bff/auth/register",
+      const res = await bffFetch<{ user: SessionUser; step?: string }>(
+        step && !resend ? "/api/bff/auth/continue" : "/api/bff/auth/register",
         {
           method: "POST",
-          json: values,
-        }
+          json:
+            step && !resend
+              ? { code, confirm: true }
+              : { ...values, termsRevision: accepted ? revision : null },
+        },
       );
+      if (res.step) {
+        if (resend)
+          notify(
+            "Отправили новый код. Используйте последнее письмо.",
+            "success",
+          );
+        setStep(res.step);
+        setCode("");
+        return;
+      }
+      setStep("");
       await qc.invalidateQueries({ queryKey: ["bff"] });
       notify(`Учётная запись ${res.user.displayName} создана!`, "success");
       router.push(getRoleDefaultPath(res.user.role));
     } catch (err) {
+      setCookieIssue(
+        err instanceof BffClientError && err.code === "CSRF_UNAVAILABLE",
+      );
       setErrorMsg(err instanceof Error ? err.message : "Ошибка регистрации");
+    } finally {
+      setSending(false);
     }
-  });
+  };
+  const onSubmit = form.handleSubmit((values) => send(values));
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f5f7fb] dark:bg-slate-950">
       <PublicHeader />
       <main className="flex flex-1 items-center justify-center p-4 sm:p-8">
         <div className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 shadow-elevated">
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
             Регистрация в Careeria
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Создайте личный кабинет соискателя или корпоративное пространство работодателя
+            Создайте личный кабинет соискателя или корпоративное пространство
+            работодателя
           </p>
 
-          <div className="mt-5 grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+          <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
             {(
               [
                 { value: "CANDIDATE", label: "Соискатель" },
-                { value: "RECRUITER", label: "Рекрутер" },
                 { value: "COMPANY_ADMIN", label: "Компания" },
               ] as const
             ).map((opt) => (
-              <button
+              <Button
+                variant="plain"
+                size="auto"
                 key={opt.value}
+                disabled={!!step}
                 type="button"
                 onClick={() => form.setValue("role", opt.value)}
                 className={cn(
                   "rounded-lg py-2 text-xs font-semibold transition",
                   selectedRole === opt.value
                     ? "bg-white dark:bg-slate-900 text-brand-600 shadow-sm"
-                    : "text-slate-600 dark:text-slate-300"
+                    : "text-slate-600 dark:text-slate-300",
                 )}
               >
                 {opt.label}
-              </button>
+              </Button>
             ))}
           </div>
 
           <form onSubmit={onSubmit} className="mt-5 space-y-3.5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Фамилия *
-                </label>
-                <input
-                  {...form.register("familyName")}
-                  placeholder="Соколов"
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm"
-                />
-                {form.formState.errors.familyName && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {form.formState.errors.familyName.message}
+            {step ? (
+              <div className="space-y-3">
+                {verify ? (
+                  <>
+                    <p className="text-sm break-words">
+                      Введите шестизначный код, отправленный на{" "}
+                      {step === "emailVerification"
+                        ? form.getValues("email")
+                        : form.getValues("phoneNumber")}
+                      . Если запрашивали его повторно, используйте последний
+                      код. До подтверждения можно начать регистрацию заново с
+                      тем же адресом и новым паролем.
+                    </p>
+                    <Label htmlFor="verification-code">
+                      {step === "emailVerification"
+                        ? "Код из письма"
+                        : "Код из СМС"}
+                    </Label>
+                    <Input
+                      id="verification-code"
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
+                      pattern="[0-9]{6}"
+                      required
+                      value={code}
+                      onChange={(event) => setCode(event.target.value)}
+                    />
+                  </>
+                ) : (
+                  <p>
+                    {step === "consent"
+                      ? "Разрешить Careeria доступ к имени и данным профиля?"
+                      : "Отложить настройку дополнительной защиты входа?"}
                   </p>
                 )}
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Имя *
-                </label>
-                <input
-                  {...form.register("givenName")}
-                  placeholder="Дмитрий"
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm"
-                />
-                {form.formState.errors.givenName && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {form.formState.errors.givenName.message}
-                  </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={sending}
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setStep("");
+                    setCode("");
+                  }}
+                >
+                  {verify ? "Изменить данные" : "Назад"}
+                </Button>
+                {step === "emailVerification" && (
+                  <Button
+                    disabled={sending}
+                    variant="link"
+                    type="button"
+                    onClick={() => void send(form.getValues(), true)}
+                  >
+                    Отправить код ещё раз
+                  </Button>
                 )}
               </div>
-            </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label
+                      htmlFor="field-familyName"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                    >
+                      Фамилия *
+                    </Label>
+                    <Input
+                      id="field-familyName"
+                      {...form.register("familyName")}
+                      placeholder="Соколов"
+                      className="dark:bg-slate-950 px-3.5"
+                    />
+                    {form.formState.errors.familyName && (
+                      <p className="mt-1 text-xs text-rose-600">
+                        {form.formState.errors.familyName.message}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <Label
+                      htmlFor="field-givenName"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                    >
+                      Имя *
+                    </Label>
+                    <Input
+                      id="field-givenName"
+                      {...form.register("givenName")}
+                      placeholder="Дмитрий"
+                      className="dark:bg-slate-950 px-3.5"
+                    />
+                    {form.formState.errors.givenName && (
+                      <p className="mt-1 text-xs text-rose-600">
+                        {form.formState.errors.givenName.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
 
-            {selectedRole !== "CANDIDATE" && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Наименование организации
-                </label>
-                <input
-                  {...form.register("companyName")}
-                  placeholder="ООО «Карерия Технологии»"
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm"
-                />
-              </div>
+                {selectedRole !== "CANDIDATE" && (
+                  <div>
+                    <Label
+                      htmlFor="field-companyName"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                    >
+                      Наименование организации
+                    </Label>
+                    <Input
+                      id="field-companyName"
+                      {...form.register("companyName")}
+                      required
+                      maxLength={200}
+                      placeholder="Название компании"
+                      className="dark:bg-slate-950 px-3.5"
+                    />
+                  </div>
+                )}
+
+                <div className="grid gap-3">
+                  <div>
+                    <Label
+                      htmlFor="field-email"
+                      className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                    >
+                      Электронная почта *
+                    </Label>
+                    <Input
+                      id="field-email"
+                      type="email"
+                      {...form.register("email")}
+                      placeholder="user@careeria.ru"
+                      className="dark:bg-slate-950 px-3.5"
+                    />
+                    {form.formState.errors.email && (
+                      <p className="mt-1 text-xs text-rose-600">
+                        {form.formState.errors.email.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <Label
+                    htmlFor="field-password"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                  >
+                    Пароль (минимум 8 символов) *
+                  </Label>
+                  <Input
+                    id="field-password"
+                    type="password"
+                    {...form.register("password")}
+                    placeholder="••••••••••••"
+                    className="dark:bg-slate-950 px-3.5"
+                  />
+                  {form.formState.errors.password && (
+                    <p className="mt-1 text-xs text-rose-600">
+                      {form.formState.errors.password.message}
+                    </p>
+                  )}
+                </div>
+              </>
             )}
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Электронная почта *
-                </label>
-                <input
-                  type="email"
-                  {...form.register("email")}
-                  placeholder="user@careeria.ru"
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm"
-                />
-                {form.formState.errors.email && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {form.formState.errors.email.message}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Телефон (E.164)
-                </label>
-                <input
-                  {...form.register("phoneNumber")}
-                  placeholder="+79991234567"
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm"
-                />
-                {form.formState.errors.phoneNumber && (
-                  <p className="mt-1 text-xs text-rose-600">
-                    {form.formState.errors.phoneNumber.message}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Пароль (минимум 8 символов, Argon2id) *
-              </label>
-              <input
-                type="password"
-                {...form.register("password")}
-                placeholder="••••••••••••"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm"
-              />
-              {form.formState.errors.password && (
-                <p className="mt-1 text-xs text-rose-600">
-                  {form.formState.errors.password.message}
-                </p>
-              )}
-            </div>
-
             {errorMsg && (
-              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs text-rose-700">
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs text-rose-700"
+              >
                 {errorMsg}
+                {cookieIssue && <CookieRecovery />}
               </div>
             )}
 
-            <div className="flex items-start gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-[11px] text-slate-500">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
-              <span>
-                Обработка персональных данных осуществляется в соответствии с Федеральным законом № 152-ФЗ «О персональных данных».
-              </span>
-            </div>
+            {!step && (
+              <LegalAcceptance accepted={accepted} onChange={setAccepted} />
+            )}
 
-            <button
+            <Button
+              size="auto"
               type="submit"
-              disabled={form.formState.isSubmitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 py-2.5 text-sm font-semibold text-white shadow-sm transition"
+              disabled={
+                sending || form.formState.isSubmitting || (!step && !accepted)
+              }
+              className="w-full gap-2 py-2.5 text-sm"
             >
-              Создать учётную запись
+              {step ? "Подтвердить" : "Создать учётную запись"}
               <ArrowRight className="h-4 w-4" />
-            </button>
+            </Button>
           </form>
 
           <p className="mt-4 text-center text-xs text-slate-500">
             Уже зарегистрированы?{" "}
             <Link
-              href="/login"
+              href={
+                selectedRole === "COMPANY_ADMIN"
+                  ? "/login?role=company"
+                  : "/login"
+              }
               className="font-semibold text-brand-600 hover:underline"
             >
               Войти в личный кабинет
