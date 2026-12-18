@@ -11,6 +11,7 @@ import (
 )
 
 type Service interface {
+	ListApplications(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID) ([]*a.JobApplication, uuid.UUID, error)
 	ApplyVacancy(ctx context.Context, vacancyID uuid.UUID, candidateID uuid.UUID, actorID uuid.UUID) (uuid.UUID, error)
 	ChangeStage(
 		ctx context.Context,

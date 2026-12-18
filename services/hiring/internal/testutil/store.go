@@ -3,6 +3,7 @@ package testutil
 import (
 	"context"
 	"errors"
+	"sort"
 	"sync"
 	"time"
 
@@ -338,4 +339,17 @@ func (r Applications) History(ctx context.Context, id uuid.UUID) ([]a.StageTrans
 		return nil, a.ErrNotFound
 	}
 	return append([]a.StageTransition(nil), v.History...), nil
+}
+
+func (r Applications) ListScoped(ctx context.Context, candidate, vacancy, after uuid.UUID, limit int) ([]*a.JobApplication, error) {
+	done := r.S.guard(ctx)
+	defer done()
+	var items []*a.JobApplication
+	for _, app := range r.S.Apps {
+		if app.ID.String() > after.String() && (app.CandidateID == candidate || app.VacancyID == vacancy) {
+			items = append(items, appCopy(app))
+		}
+	}
+	sort.Slice(items, func(i, j int) bool { return items[i].ID.String() < items[j].ID.String() })
+	return items[:min(len(items), limit)], nil
 }

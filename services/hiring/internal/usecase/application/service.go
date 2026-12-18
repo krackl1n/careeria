@@ -17,6 +17,7 @@ type Eligibility interface {
 }
 
 type ApplicationRepository interface {
+	ListScoped(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, int) ([]*applicationdomain.JobApplication, error)
 	History(context.Context, uuid.UUID) ([]applicationdomain.StageTransition, error)
 	Create(ctx context.Context, app *applicationdomain.JobApplication) error
 	Update(ctx context.Context, app *applicationdomain.JobApplication, expected int64) error
