@@ -2,11 +2,17 @@
 
 Careeria — рекрутинговая платформа полного цикла: профиль кандидата, вакансии, отклики, этапы найма, оценивание, коммуникации, видеособеседования, файлы и уведомления.
 
+## Запуск веб-приложения с постоянными данными
+
+Выполните `make up` и откройте [локальный стенд](http://127.0.0.1:13000). Вход и регистрация проходят через Identity. Код регистрации поступает в [Mailpit](http://127.0.0.1:8025). Получите его командой `make mail EMAIL=user@example.test`, подставив адрес из формы. [Инструкция по запуску и проверке](deploy/workspace/README.md) описывает хранение данных, OpenFGA, проверку файлов, подпись офферов и ограничения стенда.
+
+Для наполнения работающего стенда выполните `make seed`. [Учётные записи и совместный редактор](deploy/workspace/README.md#демонстрационные-данные).
+
 ## Целевой стек
 
 - Frontend: Next.js, React, TypeScript, Tailwind CSS, TanStack Query, React Hook Form и Zod.
 - Backend: Go, gRPC, Protobuf, `grpc-gateway`, `pgx`, `sqlc` и Goose.
-- Данные: PostgreSQL, transactional outbox и MinIO/S3 API.
+- Данные: PostgreSQL, transactional outbox и SeaweedFS/S3 API.
 - События: Apache Kafka, Avro, Apicurio Registry и Debezium PostgreSQL Connector.
 - Identity и доступ: OAuth 2.0/OIDC, JWT, Keycloak и OpenFGA.
 - Realtime и медиа: Centrifugo/WebSocket и LiveKit/WebRTC.
