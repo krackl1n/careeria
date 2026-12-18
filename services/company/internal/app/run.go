@@ -7,6 +7,9 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/krackl1n/careeria/runtime"
 	"github.com/krackl1n/careeria/services/company/internal/config"
@@ -34,6 +37,20 @@ func (a *App) Runtimes(ctx context.Context) ([]runtime.Component, error) {
 			return nil, err
 		}
 		components = append(components, worker)
+	}
+	if raw := a.dependencies.Config.InvitationExpiryActor; raw != "" {
+		actor, err := uuid.Parse(raw)
+		if err != nil || actor == uuid.Nil {
+			return nil, fmt.Errorf("invalid invitation expiry actor")
+		}
+		expiry, err := a.InvitationExpiry()
+		if err != nil {
+			return nil, err
+		}
+		components = append(components, runtime.NewPeriodic(ctx, "invitation-expiration", 5*time.Second, a.dependencies.Logger, func(ctx context.Context) error {
+			_, err := expiry.ExpireInvitations(ctx, actor, 50)
+			return err
+		}))
 	}
 	return components, nil
 }

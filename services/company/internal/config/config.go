@@ -19,26 +19,27 @@ import (
 )
 
 type Config struct {
-	EventsEnabled       bool
-	EventsTopic         string
-	KafkaProducer       kafka.ProducerConfig
-	Outbox              outbox.Config
-	OutboxLease         time.Duration
-	OutboxRetryDelay    time.Duration
-	MigrationTimeout    time.Duration
-	RequestTimeout      time.Duration
-	IntegrationTimeout  time.Duration
-	IdentityClient      grpcclient.Config
-	IdentityToken       string
-	Logger              logger.Config
-	Metrics             metrics.Config
-	Tracing             tracing.Config
-	Postgres            postgres.Config
-	GRPCServer          grpcserver.Config
-	Shutdown            shutdown.Config
-	Authorization       openfgaclient.Config
-	AuthorizationClient grpcclient.Config
-	AccessPolicy        openfga.Policy
+	InvitationExpiryActor string
+	EventsEnabled         bool
+	EventsTopic           string
+	KafkaProducer         kafka.ProducerConfig
+	Outbox                outbox.Config
+	OutboxLease           time.Duration
+	OutboxRetryDelay      time.Duration
+	MigrationTimeout      time.Duration
+	RequestTimeout        time.Duration
+	IntegrationTimeout    time.Duration
+	IdentityClient        grpcclient.Config
+	IdentityToken         string
+	Logger                logger.Config
+	Metrics               metrics.Config
+	Tracing               tracing.Config
+	Postgres              postgres.Config
+	GRPCServer            grpcserver.Config
+	Shutdown              shutdown.Config
+	Authorization         openfgaclient.Config
+	AuthorizationClient   grpcclient.Config
+	AccessPolicy          openfga.Policy
 }
 
 func (c Config) Validate() error {
