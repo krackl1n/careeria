@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru"><head><style>
+body{background:#fff;color:#152842;font:16px/1.5 system-ui,sans-serif}
+header,section,footer{padding:clamp(22px,6vw,54px)}
+header{background:#143f9b;color:#fff;position:relative;overflow:hidden}
+header p{max-width:29em;margin:20px 0 0}
+h1,h2,p,blockquote{margin:0}
+h1,h2{font-weight:680;line-height:1.04;letter-spacing:-.04em}
+h1{font-size:clamp(36px,7vw,72px);max-width:10em}
+h2{font-size:clamp(27px,4.7vw,46px);margin-bottom:20px}
+.logo{display:flex;align-items:center;font-size:21px;font-weight:650;gap:10px;margin-bottom:42px}
+.logo i{width:26px;height:26px;border:3px solid #caff84;border-radius:50%;box-shadow:inset 6px 0 #caff84;transform:rotate(36deg)}
+.art{height:170px;margin:-5px -25% -22px;position:relative;background:repeating-radial-gradient(ellipse at 60% 180%,transparent 0 34px,#afc9ff55 35px 36px,transparent 37px 52px);transform:rotate(-8deg)}
+.route{position:absolute;width:60%;left:21%;top:60%;border-top:4px dashed #caff84}
+.route:before,.route:after{content:"";position:absolute;top:-11px;width:12px;height:12px;background:#133d92;border-radius:50%;border:4px solid #caff84}
+.route:after{right:0}
+.box{width:86px;height:86px;position:absolute;left:58%;top:34%;background:linear-gradient(90deg,#ff974c 38%,#ffda9d 38% 61%,#ff974c 61%);transform:skewY(13deg);box-shadow:0 12px 25px #0f25673d}
+.box:before,.box:after{content:"";position:absolute}
+.box:before{width:54px;height:100%;left:100%;top:-19px;transform:skewY(-35deg);background:#de6124}
+.box:after{width:100%;height:38px;top:-38px;left:27px;background:linear-gradient(90deg,#ffbb73 38%,#ffe8c8 38% 61%,#ffbb73 61%);transform:skewX(-55deg)}
+li{padding-left:6px;margin:12px 0}li::marker{color:#2152c4}
+ul{padding:0 0 0 18px;margin:0}
+.tint{background:#e5edff;border-radius:26px;padding:clamp(10px,2.4vw,25px)}
+article{padding:clamp(18px,4vw,42px);border-radius:18px;background:white}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cards div{padding:16px 14px 0;background:#f1f5fb;border-radius:17px;font-size:15px;line-height:1.25;font-weight:550;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+.cards i{display:block;width:94px;height:76px;margin:30px auto -6px;border-radius:9px;transform:rotate(-18deg);background:repeating-linear-gradient(90deg,#184ead 0 8px,#4783ee 8px 26px);box-shadow:4px 6px 0 #153c8d}
+.cards .health{background:#ff8259;transform:rotate(12deg);box-shadow:5px 5px #de5723}
+.health:after{content:"+";display:block;color:white;text-align:center;font:bold 70px/1 system-ui}
+.cards .time{border-radius:50%;height:94px;margin-bottom:-24px;background:conic-gradient(#154990 3deg,#cbf78e 4deg 65deg,#154990 66deg 70deg,#cbf78e 71deg);border:9px solid #87c549;box-shadow:6px 3px #58a43a}
+blockquote{font-size:clamp(20px,3.8vw,32px);line-height:1.35;letter-spacing:-.02em}
+small{display:block;margin-top:18px;color:#51627a}
+footer{background:#163b87;color:white}details{border-top:1px solid #ffffff50;padding:15px 0}summary{cursor:pointer;font-weight:600}details p{margin:12px 0 4px;color:#deebff}
+@media(max-width:520px){.cards{grid-template-columns:1fr}.cards div{flex-direction:row;align-items:center;gap:12px;padding:12px 16px}.cards i,.cards .time{flex:none;zoom:.7;margin:5px 0}.box{left:46%}}
+</style></head>
+<body>
+<header><div class="logo"><i></i>Меридиан</div>
+<h1>Помогите курьерам успевать вовремя</h1>
+<p>Мы строим маршруты для городских доставок. Ищем разработчика на Go в команду, которая рассчитывает время прибытия заказа.</p>
+<div aria-hidden="true" class="art"><div class="route"></div><div class="box"></div></div>
+</header>
+<section><h2>Первые задачи</h2><ul><li>Разобраться, почему курьер иногда получает два уведомления об одном заказе.</li><li>Добавить в API пересчёт маршрута, когда покупатель меняет адрес.</li><li>Вместе с аналитиком сравнить прогноз доставки с реальным временем в пути.</li></ul></section>
+<section class="tint"><article><h2>Что нам важно</h2><p>Вы пишете на <strong>Go</strong>, читаете планы запросов PostgreSQL и умеете объяснить, что произойдёт при повторной доставке события в Kafka.</p></article></section>
+<section><h2>Преимущества</h2><div class="cards"><div>Курсы за счёт компании<i></i></div><div>ДМС после выхода<i class="health"></i></div><div>Гибкое начало дня<i class="time"></i></div></div></section>
+<section class="tint"><article><h2>Отзывы о работе</h2><blockquote>«Первую неделю мы с наставником разбирали один заказ от корзины до двери. Теперь я знаю, кого позвать, если время доставки вдруг выросло на полчаса».</blockquote><small>Пример отзыва для оформления страницы · материал работодателя</small></article></section>
+<section><h2>Где мы работаем</h2><p>Можно работать удалённо. Команда собирается в Казани, участие в очных встречах по желанию.</p></section>
+<footer><h2>Как проходит отбор</h2><details open><summary>Знакомство · 20 минут</summary><p>Сверим ожидания по задачам, графику и зарплате.</p></details><details><summary>Задача с инженером · 60 минут</summary><p>В общем редакторе обсудим обработку событий и проверим решение на тестах.</p></details><details><summary>Встреча с руководителем · 30 минут</summary><p>Обсудим первые задачи, ответим на вопросы и договоримся о сроках решения.</p></details></footer>
+</body></html>

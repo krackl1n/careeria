@@ -1,5 +1,7 @@
 "use client";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import React from "react";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -14,10 +16,17 @@ export default function EditVacancyPage() {
     queryFn: () => bffFetch(`/api/bff/vacancies/${params.id}`),
   });
 
-  if (isLoading || !data?.vacancy) {
+  if (!isLoading && !data?.vacancy)
     return (
-      <div className="h-96 animate-pulse rounded-2xl bg-white dark:bg-slate-900" />
+      <Alert className="mx-auto my-6 max-w-lg">
+        <AlertTitle>Не удалось загрузить данные</AlertTitle>
+        <AlertDescription>
+          Проверьте ссылку или обновите страницу.
+        </AlertDescription>
+      </Alert>
     );
+  if (isLoading || !data?.vacancy) {
+    return <Skeleton className="h-96 rounded-xl" />;
   }
 
   return <VacancyBuilderForm existingVacancy={data.vacancy} />;
