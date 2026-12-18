@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"mime"
 	"net"
+	"net/mail"
 	"net/smtp"
 	"net/textproto"
 	"strconv"
@@ -40,6 +41,19 @@ func (s *Sender) Send(ctx context.Context, jobID uuid.UUID, to recipient.Email, 
 	if _, err := recipient.NewEmail(to.IdentityID, to.Address); err != nil {
 		return "", err
 	}
+	return s.send(ctx, jobID, to.Address, message)
+}
+
+// SendVerification targets the unverified address from Identity, not a directory lookup.
+func (s *Sender) SendVerification(ctx context.Context, id uuid.UUID, address, code string) error {
+	parsed, err := mail.ParseAddress(address)
+	if err != nil || parsed.Address != address || id == uuid.Nil || len(code) != 6 || strings.Trim(code, "0123456789") != "" {
+		return domain.ErrInvalid
+	}
+	_, err = s.send(ctx, id, address, content.Message{Subject: "Подтверждение почты Careeria", Body: "Код подтверждения Careeria: " + code + "\nЕсли вы не запрашивали код, проигнорируйте это письмо."})
+	return err
+}
+func (s *Sender) send(ctx context.Context, jobID uuid.UUID, address string, message content.Message) (string, error) {
 	cfg := s.config
 	ctx, cancel := context.WithTimeout(ctx, cfg.Timeout)
 	defer cancel()
@@ -74,7 +88,7 @@ func (s *Sender) Send(ctx context.Context, jobID uuid.UUID, to recipient.Email, 
 	if err := client.Mail(cfg.From); err != nil {
 		return "", classify(err, false)
 	}
-	if err := client.Rcpt(to.Address); err != nil {
+	if err := client.Rcpt(address); err != nil {
 		return "", classify(err, false)
 	}
 	data, err := client.Data()
@@ -82,7 +96,7 @@ func (s *Sender) Send(ctx context.Context, jobID uuid.UUID, to recipient.Email, 
 		return "", classify(err, false)
 	}
 	id := jobID.String() + "@" + cfg.From[strings.LastIndexByte(cfg.From, '@')+1:]
-	if _, err := data.Write(encode(id, cfg.From, to.Address, message)); err != nil {
+	if _, err := data.Write(encode(id, cfg.From, address, message)); err != nil {
 		return "", err
 	}
 	if err := data.Close(); err != nil {
