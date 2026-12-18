@@ -1743,11 +1743,11 @@ const file_careeria_company_v1_membership_service_proto_rawDesc = "" +
 	"\x0fcompany_version\x18\x03 \x01(\x03R\x0ecompanyVersion\"\x1a\n" +
 	"\x18ListMyMembershipsRequest\"R\n" +
 	"\x19ListMyMembershipsResponse\x125\n" +
-	"\amembers\x18\x01 \x03(\v2\x1b.careeria.company.v1.MemberR\amembers2\xed-\n" +
-	"\x11MembershipService\x12\xb8\x01\n" +
-	"\x11ListMyMemberships\x12-.careeria.company.v1.ListMyMembershipsRequest\x1a..careeria.company.v1.ListMyMembershipsResponse\"D\x92A\x1f\n" +
+	"\amembers\x18\x01 \x03(\v2\x1b.careeria.company.v1.MemberR\amembers2\xd2/\n" +
+	"\x11MembershipService\x12\x9d\x03\n" +
+	"\x11ListMyMemberships\x12-.careeria.company.v1.ListMyMembershipsRequest\x1a..careeria.company.v1.ListMyMembershipsResponse\"\xa8\x02\x92A\x82\x02\n" +
 	"\n" +
-	"Membership*\x11ListMyMemberships\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x18\x12\x16/api/v1/me/memberships\x12\xf5\x03\n" +
+	"Membership\x12?Получить список своих организаций\x1a\x9f\x01Возвращает активные членства текущего пользователя для выбора рабочего пространства.*\x11ListMyMemberships\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x18\x12\x16/api/v1/me/memberships\x12\xf5\x03\n" +
 	"\fInviteMember\x12(.careeria.company.v1.InviteMemberRequest\x1a).careeria.company.v1.InviteMemberResponse\"\x8f\x03\x92A\xd2\x02\n" +
 	"\x12Company Membership\x12'Пригласить участника\x1a\xfd\x01Создаёт приглашение существующей identity на указанную роль и срок; OWNER назначается отдельной командой, уведомление доставляется асинхронно.*\x13CompanyInviteMember\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02/:\x01*\"*/api/v1/companies/{company_id}/invitations\x12\x84\x04\n" +
 	"\rGetInvitation\x12).careeria.company.v1.GetInvitationRequest\x1a*.careeria.company.v1.GetInvitationResponse\"\x9b\x03\x92A\xd1\x02\n" +

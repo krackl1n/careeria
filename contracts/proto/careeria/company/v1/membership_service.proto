@@ -18,6 +18,8 @@ service MembershipService {
     option (google.api.http) = {get: "/api/v1/me/memberships"};
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
       tags: "Membership"
+      summary: "Получить список своих организаций"
+      description: "Возвращает активные членства текущего пользователя для выбора рабочего пространства."
       operation_id: "ListMyMemberships"
     };
   }

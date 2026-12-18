@@ -800,10 +800,10 @@ const file_careeria_hiring_v1_application_service_proto_rawDesc = "" +
 	"\x05scope\x12\x03\xf8B\x01\"\x87\x01\n" +
 	"\x18ListApplicationsResponse\x12C\n" +
 	"\fapplications\x18\x01 \x03(\v2\x1f.careeria.hiring.v1.ApplicationR\fapplications\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xd1\x11\n" +
-	"\x12ApplicationService\x12\xb8\x01\n" +
-	"\x10ListApplications\x12+.careeria.hiring.v1.ListApplicationsRequest\x1a,.careeria.hiring.v1.ListApplicationsResponse\"I\x92A\x1f\n" +
-	"\vApplication*\x10ListApplications\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/v1/hiring/applications\x12\xaf\x02\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xb6\x14\n" +
+	"\x12ApplicationService\x12\x9d\x04\n" +
+	"\x10ListApplications\x12+.careeria.hiring.v1.ListApplicationsRequest\x1a,.careeria.hiring.v1.ListApplicationsResponse\"\xad\x03\x92A\x82\x03\n" +
+	"\vApplication\x12JПолучить отклики кандидата или вакансии\x1a\x94\x02Укажите ровно один фильтр, candidateId или vacancyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken.*\x10ListApplications\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/v1/hiring/applications\x12\xaf\x02\n" +
 	"\fApplyVacancy\x12'.careeria.hiring.v1.ApplyVacancyRequest\x1a(.careeria.hiring.v1.ApplyVacancyResponse\"\xcb\x01\x92A\x9d\x01\n" +
 	"\x12Hiring Application\x12\x1bСоздать отклик\x1aVСоздаёт активный отклик кандидата на вакансию.*\x12HiringApplyVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/api/v1/hiring/applications\x12\xe6\x02\n" +
 	"\vChangeStage\x12&.careeria.hiring.v1.ChangeStageRequest\x1a'.careeria.hiring.v1.ChangeStageResponse\"\x85\x02\x92A\xc0\x01\n" +

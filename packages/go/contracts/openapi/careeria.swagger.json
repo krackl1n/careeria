@@ -9566,6 +9566,7 @@
             "$ref": "#/responses/Error"
           }
         },
+        "security": [],
         "summary": "Войти через Google с привязкой к транзакции авторизации",
         "tags": [
           "Authentication UI"
@@ -13143,6 +13144,7 @@
     },
     "/api/v1/hiring/applications": {
       "get": {
+        "description": "Укажите ровно один фильтр, candidateId или vacancyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken.",
         "operationId": "ListApplications",
         "parameters": [
           {
@@ -13177,6 +13179,7 @@
             "$ref": "#/responses/Error"
           }
         },
+        "summary": "Получить отклики кандидата или вакансии",
         "tags": [
           "Application"
         ]
@@ -13877,6 +13880,7 @@
     },
     "/api/v1/me/memberships": {
       "get": {
+        "description": "Возвращает активные членства текущего пользователя для выбора рабочего пространства.",
         "operationId": "ListMyMemberships",
         "responses": {
           "200": {
@@ -13889,6 +13893,7 @@
             "$ref": "#/responses/Error"
           }
         },
+        "summary": "Получить список своих организаций",
         "tags": [
           "Membership"
         ]
@@ -14218,6 +14223,7 @@
     },
     "/api/v1/vacancies": {
       "get": {
+        "description": "Возвращает страницу открытых вакансий без авторизации. Для следующей страницы передайте nextPageToken в параметре pageToken.",
         "operationId": "ListPublishedVacancies",
         "parameters": [
           {
@@ -14247,6 +14253,8 @@
             "$ref": "#/responses/Error"
           }
         },
+        "security": [],
+        "summary": "Получить опубликованные вакансии",
         "tags": [
           "VacancyQuery"
         ]

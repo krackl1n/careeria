@@ -425,11 +425,10 @@ const file_careeria_vacancy_v1_vacancy_query_service_proto_rawDesc = "" +
 	"\vVacancyView\x12\x1c\n" +
 	"\x18VACANCY_VIEW_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13VACANCY_VIEW_PUBLIC\x10\x01\x12\x18\n" +
-	"\x14VACANCY_VIEW_COMPANY\x10\x022\xba\n" +
-	"\n" +
-	"\x13VacancyQueryService\x12\xc9\x01\n" +
-	"\x16ListPublishedVacancies\x122.careeria.vacancy.v1.ListPublishedVacanciesRequest\x1a3.careeria.vacancy.v1.ListPublishedVacanciesResponse\"F\x92A&\n" +
-	"\fVacancyQuery*\x16ListPublishedVacancies\x88\xb5\x18\x02\x82\xd3\xe4\x93\x02\x13\x12\x11/api/v1/vacancies\x12\xeb\x03\n" +
+	"\x14VACANCY_VIEW_COMPANY\x10\x022\xd2\f\n" +
+	"\x13VacancyQueryService\x12\xe1\x03\n" +
+	"\x16ListPublishedVacancies\x122.careeria.vacancy.v1.ListPublishedVacanciesRequest\x1a3.careeria.vacancy.v1.ListPublishedVacanciesResponse\"\xdd\x02\x92A\xbc\x02\n" +
+	"\fVacancyQuery\x12>Получить опубликованные вакансии\x1a\xd3\x01Возвращает страницу открытых вакансий без авторизации. Для следующей страницы передайте nextPageToken в параметре pageToken.*\x16ListPublishedVacancies\x88\xb5\x18\x02\x82\xd3\xe4\x93\x02\x13\x12\x11/api/v1/vacancies\x12\xeb\x03\n" +
 	"\x0eGetVacancyByID\x12*.careeria.vacancy.v1.GetVacancyByIDRequest\x1a+.careeria.vacancy.v1.GetVacancyByIDResponse\"\xff\x02\x92A\xd1\x02\n" +
 	"\tVacancies\x12!Получить вакансию\x1a\xfc\x01Возвращает опубликованную карточку для PUBLIC либо представление компании для COMPANY. Для COMPANY требуется Bearer-токен и право просмотра вакансии.*\x0eGetVacancyByIDb\x00b\x10\n" +
 	"\x0e\n" +
