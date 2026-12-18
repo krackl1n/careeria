@@ -1805,12 +1805,18 @@
         "requiredExperience": {
           "type": "string"
         },
+        "seniority": {
+          "type": "string"
+        },
         "skills": {
           "items": {
             "$ref": "#/definitions/v1VacancySkillInput",
             "type": "object"
           },
           "type": "array"
+        },
+        "specialization": {
+          "type": "string"
         },
         "title": {
           "pattern": "[^[:space:]]",
@@ -1835,7 +1841,7 @@
       ],
       "type": "object"
     },
-    "careeriaCandidateV1WorkFormat": {
+    "careeriacandidatev1WorkFormat": {
       "default": "WORK_FORMAT_UNSPECIFIED",
       "enum": [
         "WORK_FORMAT_UNSPECIFIED",
@@ -1845,7 +1851,7 @@
       ],
       "type": "string"
     },
-    "careeriaVacancyV1WorkFormat": {
+    "careeriavacancyv1WorkFormat": {
       "default": "WORK_FORMAT_UNSPECIFIED",
       "enum": [
         "WORK_FORMAT_UNSPECIFIED",
@@ -1855,7 +1861,7 @@
       ],
       "type": "string"
     },
-    "companyV1VerificationState": {
+    "companyv1VerificationState": {
       "default": "VERIFICATION_STATE_UNSPECIFIED",
       "enum": [
         "VERIFICATION_STATE_UNSPECIFIED",
@@ -2417,6 +2423,28 @@
         },
         "session": {
           "$ref": "#/definitions/v1AssessmentSession"
+        }
+      },
+      "type": "object"
+    },
+    "v1AuthenticateWithGoogleRequest": {
+      "properties": {
+        "authorizationTransactionId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "idToken": {
+          "maxLength": 8192,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1AuthenticateWithGoogleResponse": {
+      "properties": {
+        "context": {
+          "$ref": "#/definitions/v1AuthenticationContext"
         }
       },
       "type": "object"
@@ -3000,7 +3028,7 @@
         },
         "workFormats": {
           "items": {
-            "$ref": "#/definitions/careeriaCandidateV1WorkFormat"
+            "$ref": "#/definitions/careeriacandidatev1WorkFormat"
           },
           "type": "array"
         }
@@ -3213,7 +3241,7 @@
           "type": "string"
         },
         "verificationState": {
-          "$ref": "#/definitions/companyV1VerificationState"
+          "$ref": "#/definitions/companyv1VerificationState"
         },
         "verifiedAt": {
           "format": "date-time",
@@ -3947,6 +3975,15 @@
       },
       "type": "object"
     },
+    "v1CreatePublicOAuthClientResponse": {
+      "properties": {
+        "oauthClient": {
+          "$ref": "#/definitions/v1OAuthClient",
+          "readOnly": true
+        }
+      },
+      "type": "object"
+    },
     "v1CreateRevisionResponse": {
       "properties": {
         "revision": {
@@ -3955,6 +3992,15 @@
         "templateVersion": {
           "format": "int64",
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CreateSigningKeyResponse": {
+      "properties": {
+        "signingKey": {
+          "$ref": "#/definitions/v1SigningKey",
+          "readOnly": true
         }
       },
       "type": "object"
@@ -4405,6 +4451,25 @@
       ],
       "type": "object"
     },
+    "v1Execution": {
+      "properties": {
+        "executionTimeMs": {
+          "format": "int64",
+          "type": "string"
+        },
+        "operationId": {
+          "type": "string"
+        },
+        "peakMemoryBytes": {
+          "format": "int64",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1ExecutionStatus"
+        }
+      },
+      "type": "object"
+    },
     "v1ExecutionMetrics": {
       "properties": {
         "executionTimeMs": {
@@ -4417,6 +4482,19 @@
         }
       },
       "type": "object"
+    },
+    "v1ExecutionStatus": {
+      "default": "EXECUTION_STATUS_UNSPECIFIED",
+      "enum": [
+        "EXECUTION_STATUS_UNSPECIFIED",
+        "EXECUTION_STATUS_PENDING",
+        "EXECUTION_STATUS_RUNNING",
+        "EXECUTION_STATUS_PASSED",
+        "EXECUTION_STATUS_FAILED",
+        "EXECUTION_STATUS_COMPILATION_ERROR",
+        "EXECUTION_STATUS_TIMEOUT"
+      ],
+      "type": "string"
     },
     "v1ExperienceDetails": {
       "description": "Сведения об одном месте работы и периоде занятости.",
@@ -5080,6 +5158,17 @@
             "type": "object"
           },
           "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1GetRecipientEmailResponse": {
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "identityId": {
+          "type": "string"
         }
       },
       "type": "object"
@@ -5760,6 +5849,21 @@
       },
       "type": "object"
     },
+    "v1ListApplicationsResponse": {
+      "properties": {
+        "applications": {
+          "items": {
+            "$ref": "#/definitions/v1Application",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1ListCompanyTemplatesResponse": {
       "properties": {
         "nextPageToken": {
@@ -5838,6 +5942,17 @@
       },
       "type": "object"
     },
+    "v1ListLanguagesResponse": {
+      "properties": {
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "v1ListMembersResponse": {
       "properties": {
         "companyVersion": {
@@ -5892,6 +6007,33 @@
         },
         "nextPageToken": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListMyMembershipsResponse": {
+      "properties": {
+        "members": {
+          "items": {
+            "$ref": "#/definitions/v1Member",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListPublishedVacanciesResponse": {
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "vacancies": {
+          "items": {
+            "$ref": "#/definitions/v1Vacancy",
+            "type": "object"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -6347,6 +6489,57 @@
       },
       "type": "object"
     },
+    "v1OAuthClient": {
+      "properties": {
+        "clientId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "description": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "id": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "name": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "redirectUris": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "refreshTokensEnabled": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "requirePkce": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1OAuthClientSummary": {
       "description": "Публичные сведения OAuth-клиента, показанные пользователю.",
       "properties": {
@@ -6499,6 +6692,14 @@
         "PIPELINE_STAGE_WITHDRAWN"
       ],
       "type": "string"
+    },
+    "v1PollResponse": {
+      "properties": {
+        "execution": {
+          "$ref": "#/definitions/v1Execution"
+        }
+      },
+      "type": "object"
     },
     "v1PollSubmissionResultResponse": {
       "properties": {
@@ -6937,6 +7138,9 @@
       },
       "type": "object"
     },
+    "v1RequireActiveIdentitiesResponse": {
+      "type": "object"
+    },
     "v1ResolveBindingReleaseResponse": {
       "properties": {
         "binding": {
@@ -6944,6 +7148,18 @@
         },
         "file": {
           "$ref": "#/definitions/v1StoredFile"
+        }
+      },
+      "type": "object"
+    },
+    "v1ResolveRetainedFilesResponse": {
+      "properties": {
+        "files": {
+          "items": {
+            "$ref": "#/definitions/v1RetainedFile",
+            "type": "object"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -7117,6 +7333,20 @@
         "RESUME_VERSION_STATUS_CANCELLED"
       ],
       "type": "string"
+    },
+    "v1RetainedFile": {
+      "properties": {
+        "bindingId": {
+          "type": "string"
+        },
+        "fileId": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "type": "object"
     },
     "v1ReviewScore": {
       "properties": {
@@ -7483,6 +7713,46 @@
       },
       "type": "object"
     },
+    "v1SigningKey": {
+      "properties": {
+        "activatedAt": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "algorithm": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "id": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "keyId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "notBefore": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "publicJwk": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "status": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1SkillLevel": {
       "default": "SKILL_LEVEL_UNSPECIFIED",
       "enum": [
@@ -7639,6 +7909,14 @@
       },
       "type": "object"
     },
+    "v1SubmitResponse": {
+      "properties": {
+        "execution": {
+          "$ref": "#/definitions/v1Execution"
+        }
+      },
+      "type": "object"
+    },
     "v1SubmitTaskSolutionResponse": {
       "properties": {
         "sessionVersion": {
@@ -7761,6 +8039,24 @@
         },
         "version": {
           "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1TestSuite": {
+      "properties": {
+        "downloadUrl": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fileId": {
+          "type": "string"
+        },
+        "sha256": {
           "type": "string"
         }
       },
@@ -7937,6 +8233,10 @@
           "description": "Идентификатор компании.",
           "type": "string"
         },
+        "companyName": {
+          "description": "Название компании на момент создания вакансии.",
+          "type": "string"
+        },
         "details": {
           "$ref": "#/definitions/v1VacancyDetails"
         },
@@ -7970,6 +8270,9 @@
         "requiredExperience": {
           "type": "string"
         },
+        "seniority": {
+          "type": "string"
+        },
         "skills": {
           "items": {
             "$ref": "#/definitions/v1VacancySkill",
@@ -7977,11 +8280,14 @@
           },
           "type": "array"
         },
+        "specialization": {
+          "type": "string"
+        },
         "title": {
           "type": "string"
         },
         "workFormat": {
-          "$ref": "#/definitions/careeriaVacancyV1WorkFormat"
+          "$ref": "#/definitions/careeriavacancyv1WorkFormat"
         }
       },
       "type": "object"
@@ -8004,12 +8310,18 @@
         "requiredExperience": {
           "type": "string"
         },
+        "seniority": {
+          "type": "string"
+        },
         "skills": {
           "items": {
             "$ref": "#/definitions/v1VacancySkillInput",
             "type": "object"
           },
           "type": "array"
+        },
+        "specialization": {
+          "type": "string"
         },
         "title": {
           "pattern": "[^[:space:]]",
@@ -9225,6 +9537,36 @@
         },
         "security": [],
         "summary": "Получить контекст аутентификации",
+        "tags": [
+          "Authentication UI"
+        ]
+      }
+    },
+    "/api/v1/authentication/google": {
+      "post": {
+        "operationId": "AuthenticateWithGoogle",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1AuthenticateWithGoogleRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AuthenticateWithGoogleResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Войти через Google с привязкой к транзакции авторизации",
         "tags": [
           "Authentication UI"
         ]
@@ -12800,6 +13142,45 @@
       }
     },
     "/api/v1/hiring/applications": {
+      "get": {
+        "operationId": "ListApplications",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "query",
+            "name": "candidateId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "query",
+            "name": "vacancyId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListApplicationsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "tags": [
+          "Application"
+        ]
+      },
       "post": {
         "description": "Создаёт активный отклик кандидата на вакансию.",
         "operationId": "HiringApplyVacancy",
@@ -13494,6 +13875,25 @@
         ]
       }
     },
+    "/api/v1/me/memberships": {
+      "get": {
+        "operationId": "ListMyMemberships",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListMyMembershipsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "tags": [
+          "Membership"
+        ]
+      }
+    },
     "/api/v1/notifications/inbox": {
       "get": {
         "description": "Получатель берётся из доверенного контекста; возвращается страница сохранённых уведомлений по убыванию created_at и id. Cursor относится только к этому получателю и не обещает lossless replay.",
@@ -13813,6 +14213,42 @@
         "summary": "Завершить текущую identity-сессию",
         "tags": [
           "Identity session"
+        ]
+      }
+    },
+    "/api/v1/vacancies": {
+      "get": {
+        "operationId": "ListPublishedVacancies",
+        "parameters": [
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 0,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListPublishedVacanciesResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "tags": [
+          "VacancyQuery"
         ]
       }
     },
