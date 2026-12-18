@@ -4,3 +4,10 @@ out
 coverage
 .env*.local
 *.tsbuildinfo
+
+.env*
+*.pem
+*.p12
+
+tests
+e2e
