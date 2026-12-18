@@ -1,6 +1,12 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import type { CandidateProfile, JobApplication } from "@/domain/types";
+import { bffFetch } from "@/lib/bff-client";
+import { JOB_SEARCH_STATUS_LABELS } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   ClipboardCheck,
   FileUser,
@@ -17,13 +23,21 @@ import {
 
 const CANDIDATE_NAV: SidebarNavItem[] = [
   { href: "/", label: "Каталог вакансий", icon: Search, exact: true },
-  { href: "/candidate/applications", label: "Мои отклики", icon: Send, badge: 2 },
+  { href: "/candidate/applications", label: "Мои отклики", icon: Send },
   { href: "/candidate/profile", label: "Мой профиль и резюме", icon: FileUser },
-  { href: "/candidate/assessments", label: "Тесты и задания", icon: ClipboardCheck },
-  { href: "/candidate/messages", label: "Сообщения и чат", icon: MessageSquare },
   {
-    href: "/interview/iv-sokolov-go",
-    label: "Комната собеседования",
+    href: "/candidate/assessments",
+    label: "Тесты и задания",
+    icon: ClipboardCheck,
+  },
+  {
+    href: "/candidate/messages",
+    label: "Сообщения и чат",
+    icon: MessageSquare,
+  },
+  {
+    href: "/candidate/calendar",
+    label: "Календарь интервью",
     icon: Video,
   },
   { href: "/candidate/settings", label: "Настройки", icon: Settings },
@@ -34,10 +48,22 @@ export default function CandidateWorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { data } = useQuery<{ profile: CandidateProfile }>({
+    queryKey: ["bff", "candidates", "me"],
+    queryFn: () => bffFetch("/api/bff/candidates/me"),
+  });
+  const { data: applications } = useQuery<{ applications: JobApplication[] }>({
+    queryKey: ["bff", "applications", "candidate"],
+    queryFn: () => bffFetch("/api/bff/applications?scope=candidate"),
+  });
   return (
     <WorkspaceShell
       roleBadge="Соискатель"
-      navItems={CANDIDATE_NAV}
+      navItems={CANDIDATE_NAV.map((item) =>
+        item.href === "/candidate/applications"
+          ? { ...item, badge: applications?.applications.length }
+          : item,
+      )}
       defaultUserName="Дмитрий Соколов"
       defaultUserRole="Соискатель"
       defaultInitials="ДС"
@@ -49,12 +75,20 @@ export default function CandidateWorkspaceLayout({
           </strong>
         </span>
       }
-      searchPlaceholder="Поиск по платформе..."
+      searchPlaceholder="Поиск вакансий"
       headerRightSlot={
-        <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          Активно ищу работу
-        </span>
+        data && (
+          <Button
+            asChild
+            size="sm"
+            variant="secondary"
+            className="hidden sm:inline-flex"
+          >
+            <Link href="/candidate/profile#search-status">
+              {JOB_SEARCH_STATUS_LABELS[data.profile.searchStatus]}
+            </Link>
+          </Button>
+        )
       }
     >
       {children}

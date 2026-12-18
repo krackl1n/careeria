@@ -1,179 +1,243 @@
 "use client";
+import { clientId } from "@/lib/client-id";
+import { LanguageSelect } from "@/features/language-select";
+import { runtimes, supported, type Language } from "@/domain/languages";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Clock, Code2, Play } from "lucide-react";
-import type { CandidateAssessmentAssignment } from "@/domain/types";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
 import { bffFetch } from "@/lib/bff-client";
-import { cn } from "@/lib/utils";
-import { useAppUi } from "@/components/providers";
 
-export default function CandidateAssessmentsPage() {
+import {
+  Result,
+  statuses,
+  type Details,
+  type Task,
+  type Submission,
+  type Assignment,
+} from "@/features/assessment-result";
+const base = "/api/bff/assessments";
+const listKey = ["bff", "assessments", "candidate"];
+function Workspace({ item }: { item: Assignment }) {
   const qc = useQueryClient();
-  const { notify } = useAppUi();
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-
-  const { data } = useQuery<{ assessments: CandidateAssessmentAssignment[] }>({
-    queryKey: ["bff", "assessments"],
-    queryFn: () => bffFetch("/api/bff/assessments"),
+  const url = base + "/" + item.session.id;
+  const key = ["assessment", item.session.id];
+  const [selected, select] = useState<Record<string, Language>>({});
+  const lang = (t: Task) => selected[t.id] ?? supported(t.allowedLanguages)[0];
+  const draftKey = (t: Task) => t.id + "/" + lang(t);
+  const [drafts, setDrafts] = useState<
+    Record<string, { source: string; request: string }>
+  >({});
+  const [attempts, setAttempts] = useState<
+    Record<string, { id: string; request: string }>
+  >({});
+  const details = useQuery({
+    queryKey: key,
+    queryFn: () => bffFetch<Details>(url),
   });
-
-  const submitMutation = useMutation({
-    mutationFn: (sessionId: string) =>
-      bffFetch<{ assessment: CandidateAssessmentAssignment }>(
-        "/api/bff/assessments",
+  const change = useMutation({
+    mutationFn: async (task: Task | null) => {
+      const expectedVersion = details.data!.session.version;
+      if (!task) {
+        await bffFetch(url + "/finalize", { json: { expectedVersion } });
+        return;
+      }
+      const draft = drafts[draftKey(task)];
+      const result = await bffFetch<Submission & { sessionVersion: string }>(
+        url + "/submissions",
         {
-          method: "POST",
-          json: { sessionId, answers },
-        }
-      ),
-    onSuccess: async (res) => {
-      await qc.invalidateQueries({ queryKey: ["bff", "assessments"] });
-      setActiveSessionId(null);
-      notify(
-        `Тестирование завершено! Итоговый балл: ${res.assessment.finalScore}/100`,
-        "success"
+          json: {
+            taskId: task.id,
+            expectedSessionVersion: expectedVersion,
+            language: lang(task),
+            sourceCode: draft.source,
+            createRequestId: draft.request,
+          },
+        },
+      );
+      setAttempts((prev) => ({
+        ...prev,
+        [draftKey(task)]: { id: result.submission.id, request: draft.request },
+      }));
+      qc.setQueryData<Details>(
+        key,
+        (current) =>
+          current && {
+            ...current,
+            session: { ...current.session, version: result.sessionVersion },
+          },
       );
     },
+    onSettled: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: key }),
+        qc.invalidateQueries({ queryKey: listKey }),
+      ]);
+    },
   });
-
-  const assessments = data?.assessments ?? [];
-  const activeQuiz = assessments.find((a) => a.sessionId === activeSessionId);
-
+  if (details.error) return <p role="alert">{details.error.message}</p>;
+  if (!details.data) return <p>Загружаем задания…</p>;
+  const editing = details.data.session.status === "SESSION_STATUS_IN_PROGRESS";
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-            Назначенные тесты и практические задания
-          </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            Автоматическое оценивание компетенций (Assessment Service) и синхронные сессии Live Coding.
-          </p>
-        </div>
-        <Link
-          href="/interview/iv-sokolov-go"
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm"
-        >
-          <Code2 className="h-4 w-4" />
-          Открыть среду Live Coding (Go 1.23)
-        </Link>
-      </div>
-
-      {activeQuiz ? (
-        <div className="rounded-2xl border border-brand-300 dark:border-brand-800 bg-white dark:bg-slate-900 p-6 shadow-card space-y-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-xs font-bold text-brand-600">
-                {activeQuiz.companyName} • Лимит {activeQuiz.timeLimitMinutes} мин
-              </span>
-              <h2 className="text-lg font-bold">{activeQuiz.title}</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveSessionId(null)}
-              className="text-xs font-semibold text-slate-500 hover:underline"
-            >
-              Свернуть
-            </button>
-          </div>
-
-          <div className="space-y-5">
-            {activeQuiz.questions.map((q, qIdx) => (
-              <div
-                key={q.id}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5"
-              >
-                <div className="text-sm font-bold">
-                  {qIdx + 1}. {q.prompt}
-                </div>
-                <div className="space-y-1.5">
-                  {q.options.map((opt, optIdx) => (
-                    <label
-                      key={optIdx}
-                      className={cn(
-                        "flex items-center gap-2.5 rounded-lg border p-2.5 text-xs cursor-pointer transition",
-                        answers[q.id] === optIdx
-                          ? "border-brand-500 bg-brand-50/70 dark:bg-brand-950/50 font-semibold"
-                          : "border-slate-200 dark:border-slate-800"
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name={q.id}
-                        checked={answers[q.id] === optIdx}
-                        onChange={() =>
-                          setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
-                        }
-                        className="text-brand-600"
-                      />
-                      <span>{opt}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => submitMutation.mutate(activeQuiz.sessionId)}
-            disabled={submitMutation.isPending}
-            className="rounded-xl bg-emeraldAction hover:bg-emeraldAction-hover px-6 py-3 text-xs font-bold text-white"
-          >
-            Отправить ответы на автопроверку
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {assessments.map((item) => (
-            <div
-              key={item.sessionId}
-              className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-card flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-md bg-brand-50 dark:bg-brand-950 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700 dark:text-brand-300">
-                    {item.type}
-                  </span>
-                  {item.status === "EVALUATED" ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600">
-                      <CheckCircle2 className="h-4 w-4" />
-                      Проверено: {item.finalScore}/100
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600">
-                      <Clock className="h-3.5 w-3.5" />
-                      {item.timeLimitMinutes} мин (проходной {item.passingScore})
-                    </span>
-                  )}
-                </div>
-                <h2 className="mt-3 text-base font-bold text-slate-900 dark:text-white">
-                  {item.title}
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  {item.companyName} • {item.vacancyTitle}
-                </p>
-              </div>
-
-              <div className="mt-5">
-                <button
-                  type="button"
-                  onClick={() => setActiveSessionId(item.sessionId)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 px-4 py-2 text-xs font-semibold text-white"
+    <div className="space-y-5">
+      {details.data.tasks.map((task) => (
+        <section key={task.id} className="space-y-3">
+          <h3 className="font-semibold">{task.title}</h3>
+          <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>
+          {editing &&
+            (lang(task) ? (
+              <>
+                <LanguageSelect
+                  options={supported(task.allowedLanguages)}
+                  value={lang(task)}
+                  onChange={(l) =>
+                    select((prev) => ({ ...prev, [task.id]: l }))
+                  }
+                />
+                <Textarea
+                  aria-label={
+                    "Решение на " +
+                    runtimes[lang(task)].label +
+                    " для задания " +
+                    task.title
+                  }
+                  className="min-h-52 font-mono"
+                  placeholder={runtimes[lang(task)].sample}
+                  spellCheck={false}
+                  value={drafts[draftKey(task)]?.source ?? ""}
+                  disabled={change.isPending}
+                  onChange={(event) => {
+                    const source = event.target.value;
+                    const request = clientId();
+                    setDrafts((prev) => ({
+                      ...prev,
+                      [draftKey(task)]: { source, request },
+                    }));
+                  }}
+                />
+                <Button
+                  disabled={
+                    change.isPending ||
+                    !drafts[draftKey(task)]?.source.trim() ||
+                    attempts[draftKey(task)]?.request ===
+                      drafts[draftKey(task)]?.request
+                  }
+                  onClick={() => change.mutate(task)}
                 >
-                  <Play className="h-3.5 w-3.5" />
-                  {item.status === "EVALUATED"
-                    ? "Пройти повторно / посмотреть вопросы"
-                    : "Начать выполнение теста"}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+                  Отправить решение на {runtimes[lang(task)].label}
+                </Button>
+              </>
+            ) : (
+              <p>Для этого задания недоступна автоматическая проверка.</p>
+            ))}
+          {attempts[draftKey(task)] && (
+            <Result url={url + "/submissions/" + attempts[draftKey(task)].id} />
+          )}
+        </section>
+      ))}
+      {change.error && <p role="alert">{change.error.message}</p>}
+      {editing && (
+        <Button
+          variant="outline"
+          disabled={change.isPending}
+          onClick={() => {
+            if (
+              window.confirm(
+                "Завершить работу? После этого отправить решения будет нельзя.",
+              )
+            )
+              change.mutate(null);
+          }}
+        >
+          Завершить работу
+        </Button>
       )}
+    </div>
+  );
+}
+
+function AssignmentCard({ item }: { item: Assignment }) {
+  const { session, overview } = item;
+  const qc = useQueryClient();
+  const start = useMutation({
+    mutationFn: () =>
+      bffFetch<Details>(base + "/" + session.id + "/start", {
+        json: { expectedVersion: session.version },
+      }),
+    onSuccess: (details) =>
+      qc.setQueryData(["assessment", session.id], details),
+    onSettled: () => qc.invalidateQueries({ queryKey: listKey }),
+  });
+  return (
+    <Card className="p-6">
+      <div className="flex flex-wrap justify-between gap-2">
+        <h2 className="font-semibold">{overview.title}</h2>
+        <Badge variant="outline">{statuses[session.status]}</Badge>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {overview.assessmentType === "ASSESSMENT_TYPE_LIVE_CODING"
+          ? "Совместное программирование"
+          : "Практическое задание"}{" "}
+        · {overview.timeLimitMinutes} мин · Проходной балл{" "}
+        {overview.passingThresholdBasisPoints / 100} из 100
+      </p>
+      {session.result && (
+        <p>
+          {session.result.isPassed ? "Зачтено" : "Не зачтено"} ·{" "}
+          {session.result.scoreBasisPoints / 100} из 100
+        </p>
+      )}
+      {session.status === "SESSION_STATUS_SCHEDULED" && (
+        <Button
+          className="self-start"
+          disabled={start.isPending}
+          onClick={() => start.mutate()}
+        >
+          Начать выполнение
+        </Button>
+      )}
+      {overview.assessmentType === "ASSESSMENT_TYPE_LIVE_CODING" &&
+        session.status === "SESSION_STATUS_IN_PROGRESS" && (
+          <Button asChild>
+            <Link href={"/live/" + session.id}>
+              Открыть совместный редактор
+            </Link>
+          </Button>
+        )}
+      {start.error && <p role="alert">{start.error.message}</p>}
+      {["SESSION_STATUS_IN_PROGRESS", "SESSION_STATUS_SUBMITTED"].includes(
+        session.status,
+      ) && <Workspace item={item} />}
+    </Card>
+  );
+}
+
+export default function CandidateAssessmentsPage() {
+  const list = useQuery({
+    queryKey: listKey,
+    queryFn: () => bffFetch<{ assessments: Assignment[] }>(base),
+    refetchInterval: 30000,
+  });
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Назначенные задания</h1>
+        <Button variant="outline" asChild>
+          <Link href="/candidate/calendar">Календарь интервью</Link>
+        </Button>
+      </div>
+      {list.isPending && <p>Загружаем задания…</p>}
+      {list.error && <p role="alert">{list.error.message}</p>}
+      {list.data?.assessments.length === 0 && (
+        <Card className="p-6">Назначенных заданий пока нет.</Card>
+      )}
+      {list.data?.assessments.map((item) => (
+        <AssignmentCard key={item.session.id} item={item} />
+      ))}
     </div>
   );
 }
