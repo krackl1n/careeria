@@ -31,6 +31,7 @@ func (s *Service) VerifyPhone(ctx context.Context, input VerifyPhoneInput) (Veri
 
 	now := s.clock.Now()
 	var output VerifyPhoneOutput
+	var rejected bool
 	err := s.tx.Do(ctx, func(txCtx context.Context) error {
 		transaction, err := s.authorizationTransactions.Get(txCtx, transactiondomain.ID(input.AuthorizationTransactionID))
 		if err != nil {
@@ -48,6 +49,11 @@ func (s *Service) VerifyPhone(ctx context.Context, input VerifyPhoneInput) (Veri
 			now,
 		)
 		if err != nil {
+			if errors.Is(err, contactverificationservice.ErrCodeMismatch) {
+				// Commit the attempt counter before reporting an invalid code.
+				rejected = true
+				return nil
+			}
 			if errors.Is(err, contactverificationservice.ErrChallengeUnavailable) {
 				return apperr.New(apperr.TypeConflict, "contact_verification_invalid_state", "phone verification challenge is not available", err)
 			}
@@ -72,6 +78,9 @@ func (s *Service) VerifyPhone(ctx context.Context, input VerifyPhoneInput) (Veri
 			if err := identity.Activate(now); err != nil {
 				return apperr.New(apperr.TypeConflict, "contact_verification_invalid_state", "identity cannot be activated", err)
 			}
+			if err := s.publishRegistrationProfile(txCtx, identity.ID); err != nil {
+				return err
+			}
 		}
 		if err := s.identities.Update(txCtx, identity); err != nil {
 			return fmt.Errorf("update verified identity phone: %w", err)
@@ -95,5 +104,8 @@ func (s *Service) VerifyPhone(ctx context.Context, input VerifyPhoneInput) (Veri
 		return VerifyPhoneOutput{}, err
 	}
 
+	if rejected {
+		return VerifyPhoneOutput{}, apperr.New(apperr.TypeInvalidArgument, "contact_verification_wrong_code", "incorrect verification code", nil)
+	}
 	return output, nil
 }

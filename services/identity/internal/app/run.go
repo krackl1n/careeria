@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	sharedruntime "github.com/krackl1n/careeria/runtime"
 	"github.com/krackl1n/careeria/shutdown"
@@ -36,6 +37,27 @@ func Run(parent context.Context) (result error) {
 	if err != nil {
 		return fmt.Errorf("start runtime components: %w", err)
 	}
+	cleanupCtx, stop := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for {
+			job, cancel := context.WithTimeout(cleanupCtx, 10*time.Second)
+			err := application.Identities().DeleteExpiredRegistrations(job)
+			cancel()
+			if err != nil && cleanupCtx.Err() == nil {
+				dependencies.Logger.Error("clean up expired registrations", slog.Any("error", err))
+			}
+			select {
+			case <-cleanupCtx.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	}()
+	defer func() { stop(); <-done }()
 	dependencies.Logger.Info("starting application")
 	waitErr := waitForRuntime(ctx, group)
 	if errors.Is(waitErr, context.Canceled) && ctx.Err() != nil {

@@ -33,6 +33,7 @@ type AuthorizationGrantRepository interface {
 }
 
 type IdentityRepository interface {
+	DiscardRegistration(context.Context, *identitydomain.EmailAddress, *identitydomain.PhoneNumber) error
 	Create(context.Context, *identitydomain.Identity) error
 	Get(context.Context, identitydomain.ID) (*identitydomain.Identity, error)
 	GetByEmail(context.Context, identitydomain.EmailAddress) (*identitydomain.Identity, error)
