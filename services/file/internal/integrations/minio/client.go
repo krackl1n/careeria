@@ -30,14 +30,14 @@ func New(cfg Config) (*Client, error) {
 		&minio.Options{Creds: creds, Secure: cfg.Secure, Region: cfg.Region, Transport: transport, BucketLookup: minio.BucketLookupPath},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("create MinIO client: %w", err)
+		return nil, fmt.Errorf("create S3 client: %w", err)
 	}
 	signer, err := minio.New(
 		cfg.PublicEndpoint,
 		&minio.Options{Creds: creds, Secure: cfg.PublicSecure, Region: cfg.Region, Transport: transport, BucketLookup: minio.BucketLookupPath},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("create MinIO signing client: %w", err)
+		return nil, fmt.Errorf("create S3 signing client: %w", err)
 	}
 	return &Client{core: core, signer: signer, transport: transport, cfg: cfg}, nil
 }
