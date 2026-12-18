@@ -25,7 +25,7 @@ func (s *Service) StartSession(
 		return readmodel.SessionDetails{}, apperr.Dependency("load session scope", err)
 	}
 
-	if err := s.authorizer.Authorize(ctx, actorID, scope, access.ExecuteSession); err != nil {
+	if err := s.authorizeSession(ctx, actorID, scope, access.ExecuteSession); err != nil {
 		return readmodel.SessionDetails{}, apperr.Access("authorize session", err)
 	}
 

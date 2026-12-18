@@ -23,7 +23,7 @@ func (s *Service) PollSubmissionResult(
 		return readmodel.SubmissionResult{}, apperr.Dependency("load session scope", err)
 	}
 
-	if err := s.authorizer.Authorize(ctx, actorID, scope, access.ViewSession); err != nil {
+	if err := s.authorizeSession(ctx, actorID, scope, access.ViewSession); err != nil {
 		return readmodel.SubmissionResult{}, apperr.Access("authorize session", err)
 	}
 

@@ -25,7 +25,7 @@ func (s *Service) FinalizeSession(
 		return nil, apperr.Dependency("load session scope", err)
 	}
 
-	if err := s.authorizer.Authorize(ctx, actorID, scope, access.ExecuteSession); err != nil {
+	if err := s.authorizeSession(ctx, actorID, scope, access.ExecuteSession); err != nil {
 		return nil, apperr.Access("authorize session", err)
 	}
 
