@@ -17,13 +17,19 @@ export interface RealtimeEventMessage<TPayload = unknown> {
  */
 export function useRealtimeChannel<TPayload = unknown>(
   channelName: string,
-  onEvent?: (msg: RealtimeEventMessage<TPayload>) => void
+  onEvent?: (msg: RealtimeEventMessage<TPayload>) => void,
 ) {
-  const [connected, setConnected] = useState(false);
-  const [transport, setTransport] = useState<"centrifugo" | "broadcast">("broadcast");
+  const [connected, setConnected] = useState(
+    () => typeof BroadcastChannel !== "undefined",
+  );
+  const [transport, setTransport] = useState<"centrifugo" | "broadcast">(
+    "broadcast",
+  );
   const bcRef = useRef<BroadcastChannel | null>(null);
   const onEventRef = useRef(onEvent);
-  onEventRef.current = onEvent;
+  useEffect(() => {
+    onEventRef.current = onEvent;
+  }, [onEvent]);
 
   useEffect(() => {
     const wsUrl = process.env.NEXT_PUBLIC_CENTRIFUGO_WS_URL;
@@ -35,7 +41,6 @@ export function useRealtimeChannel<TPayload = unknown>(
         onEventRef.current?.(ev.data);
       };
       bcRef.current = bc;
-      setConnected(true);
     }
 
     if (wsUrl) {
@@ -57,7 +62,7 @@ export function useRealtimeChannel<TPayload = unknown>(
         sub.subscribe();
         centrifuge.connect();
       } catch {
-        setTransport("broadcast");
+        centrifuge?.disconnect();
       }
     }
 
@@ -78,7 +83,7 @@ export function useRealtimeChannel<TPayload = unknown>(
       };
       bcRef.current?.postMessage(packet);
     },
-    [channelName]
+    [channelName],
   );
 
   return { connected, transport, publishLocal };
@@ -91,7 +96,8 @@ export function useLocalMediaPreview() {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
-  const [screenSharing, setScreenSharing] = useState(false);
+  const [displayStream, setDisplayStream] = useState<MediaStream | null>(null);
+  const displayRef = useRef<MediaStream | null>(null);
   const [deviceStatus, setDeviceStatus] = useState<
     "idle" | "granted" | "simulated"
   >("simulated");
@@ -110,6 +116,7 @@ export function useLocalMediaPreview() {
         video: true,
         audio: true,
       });
+      streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = media;
       setStream(media);
       setDeviceStatus("granted");
@@ -142,19 +149,42 @@ export function useLocalMediaPreview() {
     });
   }, []);
 
-  const toggleScreenShare = useCallback(() => {
-    setScreenSharing((prev) => !prev);
+  const stopSharing = useCallback(() => {
+    displayRef.current?.getTracks().forEach((t) => t.stop());
+    displayRef.current = null;
+    setDisplayStream(null);
   }, []);
+  const toggleScreenShare = useCallback(async () => {
+    if (displayRef.current) {
+      stopSharing();
+      return true;
+    }
+    try {
+      const display = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: false,
+      });
+      displayRef.current = display;
+      display
+        .getVideoTracks()[0]
+        .addEventListener("ended", stopSharing, { once: true });
+      setDisplayStream(display);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [stopSharing]);
 
   const stopDevices = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setStream(null);
-    setScreenSharing(false);
-  }, []);
+    stopSharing();
+  }, [stopSharing]);
 
   useEffect(() => {
     return () => {
+      displayRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
@@ -163,7 +193,8 @@ export function useLocalMediaPreview() {
     stream,
     micEnabled,
     camEnabled,
-    screenSharing,
+    screenSharing: !!displayStream,
+    displayStream,
     deviceStatus,
     requestHardwareDevices,
     toggleMic,
