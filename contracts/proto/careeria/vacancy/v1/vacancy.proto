@@ -62,6 +62,8 @@ message VacancyDetails {
   optional string employment_type = 6;
   Compensation compensation = 7;
   repeated VacancySkill skills = 8;
+  string seniority = 9;
+  string specialization = 10;
 }
 
 message VacancyCard {
@@ -73,6 +75,7 @@ message VacancyCard {
   string company_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор компании."}];
   VacancyDetails details = 3;
   google.protobuf.Timestamp published_at = 4 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Время последней публикации вакансии."}];
+  string company_name = 5 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Название компании на момент создания вакансии."}];
 }
 message CompanyVacancy {
   option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_schema) = {

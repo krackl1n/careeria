@@ -131,7 +131,7 @@ message UpdateVacancyDetailsRequest {
   option (buf.validate.message).cel = {
     id: "update_mask.paths"
     message: "update mask must contain unique supported whole fields"
-    expression: "has(this.update_mask) && this.update_mask.paths.size() > 0 && this.update_mask.paths.all(p, p in ['title','description','work_format','location','required_experience','employment_type','compensation','skills'] && this.update_mask.paths.filter(q, q == p).size() == 1)"
+    expression: "has(this.update_mask) && this.update_mask.paths.size() > 0 && this.update_mask.paths.all(p, p in ['title','description','work_format','location','required_experience','employment_type','compensation','skills','seniority','specialization'] && this.update_mask.paths.filter(q, q == p).size() == 1)"
   };
   option (buf.validate.message).cel = {
     id: "vacancy.title_presence"
@@ -174,6 +174,8 @@ message UpdateVacancyDetailsRequest {
   optional string employment_type = 9;
   CompensationInput compensation = 10;
   repeated VacancySkillInput skills = 11;
+  string seniority = 12;
+  string specialization = 13;
 }
 
 message UpdateVacancyDetailsResponse {
@@ -348,4 +350,6 @@ message VacancyDetailsInput {
   optional string employment_type = 6;
   CompensationInput compensation = 7;
   repeated VacancySkillInput skills = 8;
+  string seniority = 9;
+  string specialization = 10;
 }
