@@ -1,9 +1,11 @@
 "use client";
 
+import { useSessionQuery } from "@/components/providers";
 import React from "react";
 import {
   ArrowLeftRight,
   Building2,
+  Briefcase,
   History,
   Settings,
   Users,
@@ -21,8 +23,8 @@ const ADMIN_NAV: SidebarNavItem[] = [
     label: "Связь с кадровой системой",
     icon: ArrowLeftRight,
   },
-  { href: "/admin/audit", label: "Журнал действий", icon: History },
-  { href: "/candidate/settings", label: "Настройки", icon: Settings },
+  { href: "/admin/audit", label: "История проверок", icon: History },
+  { href: "/admin/settings", label: "Настройки", icon: Settings },
 ];
 
 export default function AdminWorkspaceLayout({
@@ -30,17 +32,31 @@ export default function AdminWorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { data } = useSessionQuery();
   return (
     <WorkspaceShell
       portalSubtitle="УПРАВЛЕНИЕ"
-      navItems={ADMIN_NAV}
-      defaultUserName="Виктор Орлов"
+      navItems={
+        data?.user?.companyRole === "OWNER"
+          ? [
+              ...ADMIN_NAV,
+              {
+                href: "/recruiter/vacancies",
+                label: "Вакансии",
+                icon: Briefcase,
+              },
+            ]
+          : ADMIN_NAV
+      }
+      defaultUserName="Профиль"
       defaultUserRole="Администратор"
-      defaultInitials="ВО"
+      defaultInitials=""
       topBreadcrumb={
-        <span className="inline-flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
-          <Building2 className="h-4 w-4 text-slate-500" />
-          Организация: ООО «Карерия Технологии»
+        <span className="flex min-w-0 items-center gap-2 font-semibold text-slate-800 dark:text-slate-100">
+          <Building2 className="h-4 w-4 shrink-0 text-slate-500" />
+          <span className="truncate">
+            {data?.user?.companyName ?? "Организация"}
+          </span>
         </span>
       }
     >
