@@ -110,8 +110,12 @@ func toAuthenticationStep(output authenticationusecase.ContextOutput) (*identity
 	transaction := output.AuthorizationTransaction
 	switch transaction.NextStep {
 	case transactiondomain.NextStepChooseAuthenticationMethod:
+		methods := []string{string(authenticationdomain.MethodPassword)}
+		if output.GoogleEnabled {
+			methods = append(methods, string(authenticationdomain.MethodGoogle))
+		}
 		return &identityv1.AuthenticationStep{Step: &identityv1.AuthenticationStep_ChooseAuthenticationMethod{
-			ChooseAuthenticationMethod: &identityv1.ChooseAuthenticationMethodStep{AvailableMethods: []string{string(authenticationdomain.MethodPassword)}},
+			ChooseAuthenticationMethod: &identityv1.ChooseAuthenticationMethodStep{AvailableMethods: methods},
 		}}, nil
 	case transactiondomain.NextStepMFA:
 		methods := toStrings(output.AvailableMFAMethods)

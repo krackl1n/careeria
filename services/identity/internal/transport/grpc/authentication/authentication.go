@@ -2,6 +2,7 @@ package authentication
 
 import (
 	"context"
+	"github.com/google/uuid"
 
 	identityv1 "github.com/krackl1n/careeria/contracts/gen/careeria/identity/v1"
 )
@@ -10,11 +11,15 @@ func (h *AuthenticationHandler) GetAuthenticationMethods(
 	context.Context,
 	*identityv1.GetAuthenticationMethodsRequest,
 ) (*identityv1.GetAuthenticationMethodsResponse, error) {
-	return &identityv1.GetAuthenticationMethodsResponse{Methods: []*identityv1.AuthenticationMethod{{
+	response := &identityv1.GetAuthenticationMethodsResponse{Methods: []*identityv1.AuthenticationMethod{{
 		Code:        "password",
 		DisplayName: "Пароль",
 		Description: stringPointer("Вход по email или номеру телефона и паролю"),
-	}}}, nil
+	}}}
+	if h.authentication.GoogleEnabled() {
+		response.Methods = append(response.Methods, &identityv1.AuthenticationMethod{Code: "google", DisplayName: "Google"})
+	}
+	return response, nil
 }
 
 func (h *AuthenticationHandler) GetAuthenticationContext(
@@ -45,6 +50,22 @@ func (h *AuthenticationHandler) AuthenticateWithPassword(
 		return nil, err
 	}
 	return &identityv1.AuthenticateWithPasswordResponse{Context: contextValue}, nil
+}
+
+func (h *AuthenticationHandler) AuthenticateWithGoogle(ctx context.Context, r *identityv1.AuthenticateWithGoogleRequest) (*identityv1.AuthenticateWithGoogleResponse, error) {
+	id, err := uuid.Parse(r.GetAuthorizationTransactionId())
+	if err != nil {
+		return nil, err
+	}
+	t, err := h.authentication.AuthenticateWithGoogle(ctx, id, r.GetIdToken())
+	if err != nil {
+		return nil, err
+	}
+	c, err := contextForTransaction(ctx, h.authentication, t)
+	if err != nil {
+		return nil, err
+	}
+	return &identityv1.AuthenticateWithGoogleResponse{Context: c}, nil
 }
 
 func (h *AuthenticationHandler) VerifyEmail(

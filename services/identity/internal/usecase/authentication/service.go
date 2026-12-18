@@ -118,6 +118,8 @@ type Clock interface {
 }
 
 type Service struct {
+	google                    GoogleVerifier
+	external                  ExternalDirectory
 	authorizationTransactions AuthorizationTransactionRepository
 	oauthClients              OAuthClientRepository
 	authorizationGrants       AuthorizationGrantRepository

@@ -54,7 +54,7 @@ func NewFacts(
 
 	seen := make(map[authenticationdomain.Method]struct{}, len(availableMFAMethods))
 	for _, method := range availableMFAMethods {
-		if !method.IsValid() || method == authenticationdomain.MethodPassword {
+		if !method.IsValid() || method == authenticationdomain.MethodPassword || method == authenticationdomain.MethodGoogle {
 			return Facts{}, errors.New("create authentication flow facts: MFA method is invalid")
 		}
 		if _, exists := seen[method]; exists {

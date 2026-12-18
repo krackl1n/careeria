@@ -2,6 +2,8 @@ package authentication
 
 import (
 	"context"
+	"github.com/google/uuid"
+	transaction "github.com/krackl1n/careeria/services/identity/internal/domain/authorizationtransaction"
 
 	identityv1 "github.com/krackl1n/careeria/contracts/gen/careeria/identity/v1"
 	authenticationusecase "github.com/krackl1n/careeria/services/identity/internal/usecase/authentication"
@@ -14,6 +16,8 @@ type AuthenticationHandler struct {
 }
 
 type AuthenticationService interface {
+	GoogleEnabled() bool
+	AuthenticateWithGoogle(context.Context, uuid.UUID, string) (*transaction.AuthorizationTransaction, error)
 	contextLoader
 	GetContext(context.Context, authenticationusecase.GetContextInput) (authenticationusecase.ContextOutput, error)
 	AuthenticateWithPassword(context.Context, authenticationusecase.AuthenticateWithPasswordInput) (authenticationusecase.AuthenticateWithPasswordOutput, error)

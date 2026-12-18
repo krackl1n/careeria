@@ -89,6 +89,11 @@ func transportContext(t *testing.T, transactionID uuid.UUID) authenticationuseca
 	}
 }
 
+func (*serviceStub) GoogleEnabled() bool { return false }
+func (*serviceStub) AuthenticateWithGoogle(context.Context, uuid.UUID, string) (*transactiondomain.AuthorizationTransaction, error) {
+	panic("unexpected Google login")
+}
+
 type serviceStub struct {
 	getContext               func(context.Context, authenticationusecase.GetContextInput) (authenticationusecase.ContextOutput, error)
 	loadContext              func(context.Context, *transactiondomain.AuthorizationTransaction) (authenticationusecase.ContextOutput, error)

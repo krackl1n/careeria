@@ -2,6 +2,8 @@ package app
 
 import (
 	"fmt"
+	"github.com/krackl1n/careeria/services/identity/internal/integrations/google"
+	"os"
 	"time"
 
 	eventdomain "github.com/krackl1n/careeria/services/identity/internal/domain/event"
@@ -120,6 +122,9 @@ func (a *App) Authentication() (*authenticationusecase.Service, error) {
 		return nil, err
 	}
 	a.authentication = authenticationusecase.NewService(a.AuthorizationTransactions(), a.OAuthClients(), a.AuthorizationGrants(), a.Identities(), a.IdentityProfiles(), a.Outbox(), eventdomain.NewFactory(a.IDGenerator()), a.Passwords(), a.AuthenticationFacts(), contacts, passwordHasher{hasher}, passwordVerifier{hasher}, passworddomain.FailurePolicy{MaxAttempts: 5, LockDuration: 15 * time.Minute}, a.TransactionManager(), a.IDGenerator(), a.Clock())
+	if client := os.Getenv("GOOGLE_CLIENT_ID"); client != "" {
+		a.authentication.EnableGoogle(google.New(client), a.Identities())
+	}
 	return a.authentication, nil
 }
 func (a *App) OAuth() (*oauthusecase.Service, error) {
