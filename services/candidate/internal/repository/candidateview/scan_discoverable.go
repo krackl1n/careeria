@@ -26,6 +26,7 @@ func (r *PostgresReader) ScanDiscoverable(ctx context.Context, limit int, cursor
 	result := view.Page{Candidates: []view.Card{}}
 	const query = `
 SELECT p.id,
+       p.identity_id,
        p.created_at,
        p.display_name,
        p.headline,

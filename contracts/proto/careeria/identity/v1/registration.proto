@@ -27,6 +27,8 @@ message RegistrationProfile {
     min_len: 1
     max_len: 255
   }];
+  optional string city = 4 [(validate.rules).string = {min_len: 1, max_len: 120}];
+  optional string contact_phone = 5 [(validate.rules).string.pattern = "^\\+[1-9][0-9]{7,14}$"];
 }
 
 // Создаёт pending identity внутри существующей authorization transaction.

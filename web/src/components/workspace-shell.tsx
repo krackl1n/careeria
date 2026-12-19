@@ -11,7 +11,16 @@ import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "./ui/dialog";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Briefcase, LogOut, Menu, Moon, Search, Sun } from "lucide-react";
+import {
+  ChevronRight,
+  Bell,
+  Briefcase,
+  LogOut,
+  Menu,
+  Moon,
+  Search,
+  Sun,
+} from "lucide-react";
 import type { InAppNotification } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
 import {
@@ -37,7 +46,7 @@ export function WorkspaceShell({
   defaultUserName,
   defaultUserRole,
   defaultInitials,
-  topBreadcrumb,
+
   searchPlaceholder,
   headerRightSlot,
   children,
@@ -48,7 +57,7 @@ export function WorkspaceShell({
   defaultUserName: string;
   defaultUserRole: string;
   defaultInitials: string;
-  topBreadcrumb?: React.ReactNode;
+
   searchPlaceholder?: string;
   headerRightSlot?: React.ReactNode;
   children: React.ReactNode;
@@ -111,6 +120,7 @@ export function WorkspaceShell({
 
   const logoutMutation = useMutation({
     mutationFn: () => bffFetch("/api/bff/session", { method: "DELETE" }),
+    onError: (err) => notify(err.message, "error"),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["bff"] });
       notify("Сессия завершена", "info");
@@ -118,6 +128,29 @@ export function WorkspaceShell({
     },
   });
 
+  const home = session?.user ? getRoleDefaultPath(session.user.role) : "/";
+  const section = navItems
+    .filter(
+      (i) =>
+        i.href === pathname || (!i.exact && pathname.startsWith(i.href + "/")),
+    )
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const detail = pathname.startsWith("/vacancies/")
+    ? "Вакансия"
+    : pathname.startsWith("/companies/")
+      ? "Компания"
+      : pathname.startsWith("/recruiter/talents/")
+        ? "Анкета кандидата"
+        : pathname.startsWith("/candidate/applications/")
+          ? "Отклик"
+          : pathname.startsWith("/recruiter/vacancies/")
+            ? pathname.endsWith("/new")
+              ? "Новая вакансия"
+              : "Редактирование вакансии"
+            : undefined;
+  const parent = pathname.startsWith("/vacancies/")
+    ? { href: "/", label: "Каталог вакансий" }
+    : section;
   const activeName = session?.user?.displayName || defaultUserName;
   const activeInitials = session?.user?.initials || defaultInitials;
   const activeRoleLabel = session?.user
@@ -158,7 +191,8 @@ export function WorkspaceShell({
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = item.exact
-            ? pathname === item.href
+            ? pathname === item.href ||
+              (item.href === "/" && pathname.startsWith("/vacancies/"))
             : pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Button asChild variant="plain" size="auto" key={item.href}>
@@ -201,47 +235,6 @@ export function WorkspaceShell({
           );
         })}
       </nav>
-
-      {(session?.workspaces?.length ?? 0) > 1 && (
-        <div className="px-3 pb-2">
-          <Choice
-            label="Рабочее пространство"
-            className="w-full text-xs bg-sidebar-hover text-white"
-            options={session!.workspaces!}
-            value={session?.user?.companyId ?? "personal"}
-            onChange={(workspace) => changeWorkspace.mutate({ workspace })}
-          />
-        </div>
-      )}
-      <div className="border-t border-sidebar-border p-3">
-        <div className="flex items-center justify-between rounded-xl bg-sidebar-hover/70 px-3 py-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Avatar className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">
-              <AvatarFallback className="bg-transparent">
-                {activeInitials}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <div className="truncate text-xs font-semibold text-white">
-                {activeName}
-              </div>
-              <div className="truncate text-[11px] text-slate-400">
-                {activeRoleLabel}
-              </div>
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            size="auto"
-            type="button"
-            onClick={() => logoutMutation.mutate()}
-            title="Выйти из аккаунта"
-            className="p-1.5 text-slate-400 hover:bg-slate-700 hover:text-white"
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
     </div>
   );
 
@@ -249,7 +242,9 @@ export function WorkspaceShell({
     <div className="flex min-h-screen bg-[#f5f7fb] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-64 shrink-0">
-        <div className="sticky top-0 h-screen">{sidebarContent}</div>
+        <div className="workspace-sidebar fixed inset-y-0 left-0 z-30 w-64">
+          {sidebarContent}
+        </div>
       </aside>
 
       {/* Main Workspace Area */}
@@ -269,17 +264,33 @@ export function WorkspaceShell({
               </DialogTrigger>
               <DialogContent
                 aria-describedby={undefined}
-                className="left-0 top-0 h-dvh w-72 max-w-[90vw] translate-x-0 translate-y-0 gap-0 border-none p-0 text-white sm:rounded-none"
+                className="left-0 top-0 h-dvh max-h-dvh w-72 max-w-[90vw] translate-x-0 translate-y-0 gap-0 border-none p-0 text-white sm:rounded-none"
               >
                 <DialogTitle className="sr-only">Навигация</DialogTitle>
                 {sidebarContent}
               </DialogContent>
             </Dialog>
-            {topBreadcrumb && (
-              <div className="truncate text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300">
-                {topBreadcrumb}
-              </div>
-            )}
+            <nav aria-label="Хлебные крошки" className="min-w-0 text-sm">
+              <ol className="flex items-center gap-1.5">
+                <li className="hidden shrink-0 items-center gap-1.5 text-muted-foreground sm:flex">
+                  <Link className="hover:underline" href={home}>
+                    Мой кабинет
+                  </Link>
+                  <ChevronRight className="size-4" aria-hidden />
+                </li>
+                {detail && parent && (
+                  <li className="hidden shrink-0 items-center gap-1.5 text-muted-foreground md:flex">
+                    <Link className="hover:underline" href={parent.href}>
+                      {parent.label}
+                    </Link>
+                    <ChevronRight className="size-4" aria-hidden />
+                  </li>
+                )}
+                <li aria-current="page" className="truncate font-medium">
+                  {detail || section?.label || roleBadge}
+                </li>
+              </ol>
+            </nav>{" "}
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -306,8 +317,6 @@ export function WorkspaceShell({
                 />
               </form>
             )}
-
-            {/* Quick Role Switcher across the 4 workspaces */}
 
             {headerRightSlot}
 
@@ -456,15 +465,93 @@ export function WorkspaceShell({
               </PopoverContent>
             </Popover>
 
-            <Avatar className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">
-              <AvatarFallback className="bg-transparent">
-                {activeInitials}
-              </AvatarFallback>
-            </Avatar>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full"
+                  aria-label="Меню профиля"
+                >
+                  <Avatar className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">
+                    <AvatarFallback className="bg-transparent">
+                      {activeInitials}
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-80 max-w-[calc(100vw-2rem)] p-3"
+              >
+                <div className="space-y-1 px-2 py-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                  <p className="text-base font-semibold text-foreground">
+                    {activeName}
+                  </p>
+                  <p>
+                    {[activeRoleLabel, session?.user?.companyName]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  {[
+                    session?.user?.email,
+                    session?.user?.phoneNumber,
+                    session?.user?.city,
+                  ].map((v) => v && <p key={v}>{v}</p>)}
+                </div>
+                {(session?.workspaces?.length ?? 0) > 1 && (
+                  <div className="py-2">
+                    <Choice
+                      label="Рабочее пространство"
+                      className="w-full text-xs"
+                      options={session!.workspaces!}
+                      value={session?.user?.companyId ?? "personal"}
+                      onChange={(workspace) =>
+                        changeWorkspace.mutate({ workspace })
+                      }
+                    />
+                  </div>
+                )}
+
+                <div className="border-t pt-2">
+                  {session?.user && (
+                    <Button
+                      asChild
+                      variant="ghost"
+                      className="w-full justify-start"
+                    >
+                      <Link
+                        href={
+                          "/" +
+                          getRoleDefaultPath(session.user.role).split("/")[1] +
+                          "/settings"
+                        }
+                      >
+                        Настройки аккаунта
+                      </Link>
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start"
+                    disabled={logoutMutation.isPending}
+                    onClick={() => logoutMutation.mutate()}
+                  >
+                    <LogOut /> Выйти из аккаунта
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-7">{children}</main>
+        {pathname === "/" || /^\/(companies|vacancies)(\/|$)/.test(pathname) ? (
+          children
+        ) : (
+          <main className="w-full min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+            {children}
+          </main>
+        )}
       </div>
     </div>
   );

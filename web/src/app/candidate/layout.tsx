@@ -1,13 +1,13 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+
 import { useQuery } from "@tanstack/react-query";
-import type { CandidateProfile, JobApplication } from "@/domain/types";
+import type { JobApplication } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
-import { JOB_SEARCH_STATUS_LABELS } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+
 import {
+  Building2,
   ClipboardCheck,
   FileUser,
   MessageSquare,
@@ -23,6 +23,7 @@ import {
 
 const CANDIDATE_NAV: SidebarNavItem[] = [
   { href: "/", label: "Каталог вакансий", icon: Search, exact: true },
+  { href: "/companies", label: "Компании", icon: Building2 },
   { href: "/candidate/applications", label: "Мои отклики", icon: Send },
   { href: "/candidate/profile", label: "Мой профиль и резюме", icon: FileUser },
   {
@@ -32,7 +33,7 @@ const CANDIDATE_NAV: SidebarNavItem[] = [
   },
   {
     href: "/candidate/messages",
-    label: "Сообщения и чат",
+    label: "Сообщения",
     icon: MessageSquare,
   },
   {
@@ -48,10 +49,6 @@ export default function CandidateWorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { data } = useQuery<{ profile: CandidateProfile }>({
-    queryKey: ["bff", "candidates", "me"],
-    queryFn: () => bffFetch("/api/bff/candidates/me"),
-  });
   const { data: applications } = useQuery<{ applications: JobApplication[] }>({
     queryKey: ["bff", "applications", "candidate"],
     queryFn: () => bffFetch("/api/bff/applications?scope=candidate"),
@@ -64,32 +61,10 @@ export default function CandidateWorkspaceLayout({
           ? { ...item, badge: applications?.applications.length }
           : item,
       )}
-      defaultUserName="Дмитрий Соколов"
+      defaultUserName="Профиль"
       defaultUserRole="Соискатель"
-      defaultInitials="ДС"
-      topBreadcrumb={
-        <span>
-          Кабинет кандидата <span className="mx-1 text-slate-400">›</span>{" "}
-          <strong className="text-slate-800 dark:text-slate-100">
-            Личное пространство
-          </strong>
-        </span>
-      }
+      defaultInitials=""
       searchPlaceholder="Поиск вакансий"
-      headerRightSlot={
-        data && (
-          <Button
-            asChild
-            size="sm"
-            variant="secondary"
-            className="hidden sm:inline-flex"
-          >
-            <Link href="/candidate/profile#search-status">
-              {JOB_SEARCH_STATUS_LABELS[data.profile.searchStatus]}
-            </Link>
-          </Button>
-        )
-      }
     >
       {children}
     </WorkspaceShell>

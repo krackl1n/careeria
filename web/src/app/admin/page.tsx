@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceState } from "@/components/workspace-state";
 import { clientId } from "@/lib/client-id";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -208,13 +209,10 @@ export default function CompanyAdminDashboardPage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="workspace-page">
       {/* Top Page Title & Security Contour Status (Fig 4.21) */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="text-xs text-slate-400">
-            Главная › Администрирование организации
-          </div>
           <h1 className="mt-0.5 text-2xl font-semibold text-slate-900 dark:text-white">
             Панель администратора компании
           </h1>
@@ -277,11 +275,11 @@ export default function CompanyAdminDashboardPage() {
             <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <Input
-                aria-label="Поиск по ID аккаунта"
+                aria-label="Поиск по сотрудникам"
                 type="text"
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
-                placeholder="Поиск по ID аккаунта"
+                placeholder="Поиск по сотрудникам"
                 className="bg-slate-50 dark:bg-slate-800 pl-8 pr-3 text-xs"
               />
             </div>
@@ -310,7 +308,15 @@ export default function CompanyAdminDashboardPage() {
                 {!members.length && (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center">
-                      Сотрудники не найдены
+                      <WorkspaceState
+                        kind="filter"
+                        title="Сотрудники не найдены"
+                        description="Проверьте имя или очистите строку поиска."
+                        action={{
+                          label: "Очистить поиск",
+                          onClick: () => setMemberSearch(""),
+                        }}
+                      />
                     </TableCell>
                   </TableRow>
                 )}
@@ -492,7 +498,7 @@ export default function CompanyAdminDashboardPage() {
                   variant="outline"
                   className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
                 >
-                  ● Подключено • Обмен данными активен
+                  Демонстрация обмена
                 </Badge>
               </div>
 
@@ -504,8 +510,12 @@ export default function CompanyAdminDashboardPage() {
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-slate-900 dark:text-white">
-                      {data.hrisConfig.systemName} (
-                      {data.hrisConfig.versionLabel})
+                      {[
+                        data.hrisConfig.systemName,
+                        data.hrisConfig.versionLabel,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </div>
                     <div className="mt-0.5 text-[11px] text-emerald-700 dark:text-emerald-400">
                       {data.hrisConfig.connected
@@ -623,6 +633,14 @@ export default function CompanyAdminDashboardPage() {
               </div>
 
               <div className="space-y-3">
+                {!data.auditEvents.length && (
+                  <WorkspaceState
+                    compact
+                    kind="file"
+                    title="Заявок пока нет"
+                    description="После отправки реквизитов статус проверки появится здесь."
+                  />
+                )}
                 {data.auditEvents.slice(0, 4).map((ev) => (
                   <div
                     key={ev.id}
@@ -738,12 +756,17 @@ export default function CompanyAdminDashboardPage() {
               className="mt-4 space-y-3"
             >
               <p className="text-sm text-muted-foreground">
-                Попросите сотрудника скопировать ID аккаунта из настроек. После
+                Попросите сотрудника скопировать код аккаунта из настроек. После
                 создания передайте ему код из таблицы. Срок действия приглашения
                 семь дней.
               </p>
-              <Label htmlFor="identity-id">ID аккаунта</Label>
-              <Input id="identity-id" {...inviteForm.register("identityId")} />
+              <Label htmlFor="identity-id">Код аккаунта</Label>
+              <Input
+                type="password"
+                autoComplete="off"
+                id="identity-id"
+                {...inviteForm.register("identityId")}
+              />
               <p role="alert">
                 {inviteForm.formState.errors.identityId?.message}
               </p>
@@ -831,7 +854,7 @@ export default function CompanyAdminDashboardPage() {
               <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
                 <TableRow>
                   <TableCell className="p-2.5 font-medium">
-                    Публикация вакансий и переходы FSM
+                    Публикация вакансий и смена этапов отбора
                   </TableCell>
                   <TableCell className="p-2.5 text-emerald-600 font-semibold">
                     Разрешено

@@ -83,9 +83,11 @@ message GetCandidateProfileRequest {
     (google.api.field_behavior) = REQUIRED,
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор профиля кандидата."}
   ];
+  bool resolve_chat_recipient = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Запросить получателя личного сообщения при наличии доступа к анкете."}];
 }
 message GetCandidateProfileResponse {
   CandidateDocument profile = 1;
+  string peer_identity_id = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Получатель в сервисе сообщений, только по явному запросу."}];
 }
 message ListDiscoverableCandidatesRequest {
   int32 page_size = 1 [

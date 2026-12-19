@@ -23,7 +23,7 @@ import type {
 } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
 import { cn, formatCompensation } from "@/lib/utils";
-import { PublicHeader } from "@/components/public-header";
+import { CatalogShell } from "@/components/catalog-shell";
 import { useAppUi, useSessionQuery } from "@/components/providers";
 
 import { Button } from "@/components/ui/button";
@@ -72,7 +72,7 @@ const LOGO_COLORS: Record<string, string> = {
 
 export default function PublicVacancyCatalogPage() {
   return (
-    <React.Suspense fallback={<PublicHeader />}>
+    <React.Suspense fallback={null}>
       <Catalog />
     </React.Suspense>
   );
@@ -241,8 +241,7 @@ function Catalog() {
     { value: "Удаленно", label: t("Удалённо", "Remote") },
   ];
   return (
-    <>
-      <PublicHeader />
+    <CatalogShell>
       <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6">
         <h1 className="mb-4 text-xl font-semibold">
           {t("Каталог вакансий", "Vacancies")}
@@ -667,6 +666,6 @@ function Catalog() {
           </section>
         </div>
       </main>
-    </>
+    </CatalogShell>
   );
 }

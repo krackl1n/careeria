@@ -206,6 +206,7 @@ func TestSpecification(t *testing.T) {
 		"/api/v1/resumes/{resumeId}/versions":                                                  {"get"},
 		"/api/v1/vacancies":                                                                    {"get"},
 		"/api/v1/vacancies/{vacancyId}":                                                        {"get", "patch"},
+		"/api/v1/vacancies/{vacancyId}/contact":                                                {"get"},
 		"/api/v1/vacancies/{vacancyId}/archive":                                                {"post"},
 		"/api/v1/vacancies/{vacancyId}/close":                                                  {"post"},
 		"/api/v1/vacancies/{vacancyId}/publish":                                                {"post"},

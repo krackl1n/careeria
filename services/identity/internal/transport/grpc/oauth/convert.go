@@ -167,7 +167,7 @@ func toRevokeTokenInput(ctx context.Context, request *identityv1.RevokeTokenRequ
 }
 
 func toUserInfoResponse(output oauthusecase.GetUserInfoOutput) *identityv1.GetUserInfoResponse {
-	result := &identityv1.GetUserInfoResponse{Subject: output.Subject.UUID().String(), EmailVerified: output.EmailVerified, PhoneNumberVerified: output.PhoneNumberVerified, Name: output.Name, FamilyName: output.FamilyName, GivenName: output.GivenName, MiddleName: output.MiddleName}
+	result := &identityv1.GetUserInfoResponse{Subject: output.Subject.UUID().String(), EmailVerified: output.EmailVerified, PhoneNumberVerified: output.PhoneNumberVerified, Name: output.Name, FamilyName: output.FamilyName, GivenName: output.GivenName, MiddleName: output.MiddleName, City: output.City}
 	if output.Email != nil {
 		value := string(*output.Email)
 		result.Email = &value

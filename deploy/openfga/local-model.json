@@ -29,7 +29,18 @@
           "this": {}
         },
         "create_direct_conversation": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "authenticated"
+                }
+              }
+            ]
+          }
         },
         "decide_verification": {
           "this": {}
@@ -61,7 +72,18 @@
           }
         },
         "mark_read": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "authenticated"
+                }
+              }
+            ]
+          }
         },
         "react": {
           "this": {}
@@ -70,7 +92,18 @@
           "this": {}
         },
         "read_conversation": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "authenticated"
+                }
+              }
+            ]
+          }
         },
         "read_invitation": {
           "this": {}
@@ -91,7 +124,18 @@
           "this": {}
         },
         "send_message": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "authenticated"
+                }
+              }
+            ]
+          }
         },
         "unblock_company": {
           "this": {}

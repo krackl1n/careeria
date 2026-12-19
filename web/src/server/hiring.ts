@@ -1,9 +1,10 @@
+import { createHash } from "node:crypto";
 import { candidateCard } from "./candidates";
 import { interviewSummary, type InterviewRow } from "./interview";
 import { NextRequest, NextResponse } from "next/server";
 import type { JobApplication, JobOffer, SessionUser } from "@/domain/types";
 import { api, GatewayError } from "./gateway";
-import { listVacancies } from "./vacancies";
+import { getVacancy, listVacancies } from "./vacancies";
 import { renderOffer } from "./offer-document";
 import { stageTransitionSchema } from "@/domain/schemas";
 import { hiringMetrics } from "@/domain/hiring-metrics";
@@ -34,12 +35,12 @@ function application(row: Row, user: SessionUser): JobApplication {
     applicationId: row.id,
     applicationCode: row.id.slice(0, 8),
     vacancyId: row.vacancyId,
-    vacancyTitle: row.vacancyId,
+    vacancyTitle: "Вакансия недоступна",
     companyId: user.companyId || "",
     companyName: user.companyName || "",
     department: "",
     candidateId: row.candidateId,
-    candidateName: mine ? user.displayName : row.candidateId,
+    candidateName: mine ? user.displayName : "Соискатель",
     candidateInitials: mine ? user.initials : "",
     candidateHeadline: "",
     candidateExperienceYears: 0,
@@ -70,7 +71,7 @@ async function addCandidate(app: JobApplication, token: string) {
   } catch (error) {
     if (!(error instanceof GatewayError && [403, 404].includes(error.status)))
       throw error;
-    app.candidateName = "Кандидат " + app.candidateId.slice(-6);
+    app.candidateName = "Соискатель";
   }
 }
 async function offerFor(app: JobApplication, token: string) {
@@ -80,7 +81,13 @@ async function offerFor(app: JobApplication, token: string) {
   );
   const offer: JobOffer = {
     offerId: o.id,
-    offerNumber: o.id,
+    offerNumber:
+      "OFF-" +
+      createHash("sha256")
+        .update(o.id)
+        .digest("hex")
+        .slice(0, 12)
+        .toUpperCase(),
     applicationId: app.applicationId,
     candidateId: app.candidateId,
     vacancyId: app.vacancyId,
@@ -286,6 +293,16 @@ export async function hiring(
     row = await get();
   }
   const app = application(row, user);
+  const vacancy = await getVacancy(row.vacancyId, token, user).catch((err) => {
+    if (err instanceof GatewayError && [403, 404].includes(err.status))
+      return null;
+    throw err;
+  });
+  if (vacancy) {
+    app.vacancyTitle = vacancy.title;
+    app.companyName = vacancy.companyName;
+    app.companyId = vacancy.companyId;
+  }
   if (user.companyId) await addCandidate(app, token);
   const offer =
     sub === "offer" ||
@@ -299,7 +316,7 @@ export async function hiring(
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition":
-          'attachment; filename="' + offer.offerId + '.pdf"',
+          'attachment; filename="' + offer.offerNumber + '.pdf"',
         "Cache-Control": "private, no-store",
       },
     });
@@ -320,7 +337,7 @@ export async function hiring(
       transitions: history.transitions.map((r) => ({
         ...r,
         actorId: r.changedBy,
-        actorName: r.changedBy,
+        actorName: r.changedBy === user.id ? "Вы" : "Команда подбора",
         fromStage: r.fromStage.replace(/^PIPELINE_STAGE_/, ""),
         toStage: r.toStage.replace(/^PIPELINE_STAGE_/, ""),
       })),

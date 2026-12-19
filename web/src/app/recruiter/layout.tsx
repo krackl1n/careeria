@@ -2,9 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import React from "react";
-import { usePathname } from "next/navigation";
+import Candidate from "../candidate/layout";
+import Admin from "../admin/layout";
+import Manager from "../manager/layout";
 import { useSessionQuery } from "@/components/providers";
-import { getRoleDefaultPath } from "@/lib/utils";
+
 import Link from "next/link";
 import {
   BarChart3,
@@ -36,27 +38,15 @@ export default function RecruiterWorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const path = usePathname();
   const { data: session } = useSessionQuery();
-  if (
-    path.startsWith("/recruiter/talents/") &&
-    session?.user &&
-    session.user.role !== "RECRUITER"
-  ) {
-    return (
-      <main className="mx-auto max-w-6xl space-y-4 p-4">
-        <Button asChild variant="outline">
-          <Link href={getRoleDefaultPath(session.user.role)}>
-            Вернуться в кабинет
-          </Link>
-        </Button>
-        {children}
-      </main>
-    );
-  }
+  if (session?.user?.role === "CANDIDATE")
+    return <Candidate>{children}</Candidate>;
+  if (session?.user?.role === "COMPANY_ADMIN") return <Admin>{children}</Admin>;
+  if (session?.user?.role === "HIRING_MANAGER")
+    return <Manager>{children}</Manager>;
   return (
     <WorkspaceShell
-      portalSubtitle="ENTERPRISE HR"
+      portalSubtitle="Подбор персонала"
       navItems={
         session?.user?.companyRole === "OWNER"
           ? [
@@ -68,14 +58,6 @@ export default function RecruiterWorkspaceLayout({
       defaultUserName="Профиль"
       defaultUserRole="Рекрутер"
       defaultInitials=""
-      topBreadcrumb={
-        <span>
-          Рабочее место подбора <span className="mx-1 text-slate-400">›</span>{" "}
-          <strong className="text-slate-800 dark:text-slate-100">
-            {session?.user?.companyName}
-          </strong>
-        </span>
-      }
       searchPlaceholder="Поиск вакансий"
       headerRightSlot={
         <Button asChild size="sm" className="hidden sm:inline-flex">

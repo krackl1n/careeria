@@ -9,10 +9,12 @@ import (
 )
 
 type row struct {
-	IdentityID uuid.UUID
-	FamilyName string
-	GivenName  string
-	MiddleName *string
+	IdentityID   uuid.UUID
+	FamilyName   string
+	GivenName    string
+	MiddleName   *string
+	City         *string
+	ContactPhone *string
 
 	Source         string
 	AssuranceLevel string
@@ -30,6 +32,7 @@ func scanRow(source pgx.Row) (row, error) {
 		&model.FamilyName,
 		&model.GivenName,
 		&model.MiddleName,
+		&model.City, &model.ContactPhone,
 		&model.Source,
 		&model.AssuranceLevel,
 		&model.Version,

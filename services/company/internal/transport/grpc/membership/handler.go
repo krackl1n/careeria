@@ -76,7 +76,11 @@ type Service interface {
 	) (readmodel.InvitationPage, int64, error)
 }
 
+type NameDirectory interface {
+	DisplayNames(context.Context, []string) (map[string]string, error)
+}
 type Handler struct {
+	Names NameDirectory
 	pb.UnimplementedMembershipServiceServer
 	service Service
 }

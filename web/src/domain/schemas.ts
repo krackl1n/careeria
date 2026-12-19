@@ -1,3 +1,4 @@
+import { currentMonth, monthNumber } from "./experience";
 import { descriptionContent, maxDescription } from "@/domain/vacancy-content";
 import { z } from "zod";
 
@@ -24,11 +25,13 @@ export const registerFormSchema = z.object({
   role: z.enum(["CANDIDATE", "RECRUITER", "COMPANY_ADMIN"]),
   familyName: z.string().trim().min(2, "Укажите фамилию"),
   givenName: z.string().trim().min(2, "Укажите имя"),
-  middleName: z.string().trim().optional(),
+  middleName: z.string().trim().max(255).optional(),
+  city: z.string().trim().max(120).optional(),
   email: z.string().trim().email("Укажите корректный адрес электронной почты"),
   phoneNumber: z
     .string()
     .trim()
+    .transform((value) => value.replace(/[ ()-]/g, ""))
     .optional()
     .refine(
       (val) => !val || e164PhoneRegex.test(val),
@@ -50,7 +53,17 @@ export const otpVerificationSchema = z.object({
 export type OtpVerificationValues = z.infer<typeof otpVerificationSchema>;
 
 export const candidateProfileUpdateSchema = z.object({
-  displayName: z.string().trim().min(3, "Укажите ФИО"),
+  preferredFormats: z
+    .array(
+      z.enum([
+        "WORK_FORMAT_OFFICE",
+        "WORK_FORMAT_REMOTE",
+        "WORK_FORMAT_HYBRID",
+      ]),
+    )
+    .max(3)
+    .optional(),
+  displayName: z.string().trim().min(3, "Укажите имя для резюме"),
   headline: z.string().trim().min(3, "Укажите желаемую должность"),
   location: z.string().trim().min(2, "Укажите город"),
   expectedSalaryNet: z.coerce
@@ -91,21 +104,43 @@ export const addSkillSchema = z.object({
 
 export type AddSkillValues = z.infer<typeof addSkillSchema>;
 
-export const addExperienceSchema = z.object({
-  title: z.string().trim().min(2, "Укажите должность"),
-  companyName: z.string().trim().min(2, "Укажите название компании"),
-  startYear: z.coerce.number().int().min(1990).max(2030),
-  endYear: z.preprocess(
-    (v) => (v === "" || v === undefined || v === null ? undefined : Number(v)),
-    z.number().int().min(1990).max(2030).optional(),
-  ),
-  description: z
-    .string()
-    .trim()
-    .min(10, "Опишите ключевые задачи и достижения"),
-  tags: z.string().trim().optional(),
-});
-
+const careerYear = z.coerce.number().int().min(1900).max(9999);
+const careerMonth = z.coerce.number().int().min(1).max(12);
+export const addExperienceSchema = z
+  .object({
+    title: z.string().trim().min(1, "Укажите должность").max(300),
+    companyName: z.string().trim().min(1, "Укажите компанию").max(300),
+    startYear: careerYear,
+    startMonth: careerMonth.default(1),
+    endYear: careerYear.optional(),
+    endMonth: careerMonth.optional(),
+    description: z.string().trim().max(10000).default(""),
+    tags: z.string().optional(),
+  })
+  .superRefine((v, ctx) => {
+    const start = monthNumber({ year: v.startYear, month: v.startMonth });
+    const now = monthNumber(currentMonth());
+    const end = v.endYear
+      ? monthNumber({
+          year: v.endYear,
+          month:
+            v.endMonth ??
+            (v.endYear === currentMonth().year ? currentMonth().month : 12),
+        })
+      : now;
+    if (v.endMonth && !v.endYear)
+      ctx.addIssue({ code: "custom", message: "Укажите год окончания работы" });
+    if (start > now || end > now)
+      ctx.addIssue({
+        code: "custom",
+        message: "Период работы не может быть в будущем",
+      });
+    if (end < start)
+      ctx.addIssue({
+        code: "custom",
+        message: "Окончание работы раньше начала",
+      });
+  });
 export type AddExperienceValues = z.infer<typeof addExperienceSchema>;
 
 export const vacancyBuilderSchema = z

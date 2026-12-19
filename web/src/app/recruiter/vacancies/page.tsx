@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +26,9 @@ export default function RecruiterVacanciesPage() {
   const { notify } = useAppUi();
   const [statusFilter, setStatusFilter] = useState<string>("");
 
-  const { data, isLoading } = useQuery<{ vacancies: Vacancy[] }>({
+  const { data, isLoading, isError, refetch } = useQuery<{
+    vacancies: Vacancy[];
+  }>({
     queryKey: ["bff", "vacancies", "company", statusFilter],
     queryFn: () =>
       bffFetch(
@@ -48,14 +51,14 @@ export default function RecruiterVacanciesPage() {
     onError: (err) => notify(err.message, "error"),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["bff", "vacancies"] });
-      notify("Статус вакансии обновлён (Vacancy Service)", "success");
+      notify("Статус вакансии обновлён", "success");
     },
   });
 
   const vacancies = data?.vacancies ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="workspace-page">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
@@ -67,15 +70,17 @@ export default function RecruiterVacanciesPage() {
           </p>
         </div>
 
-        <Button asChild size="auto">
-          <Link
-            href="/recruiter/vacancies/new"
-            className="gap-2 px-4 py-2.5 text-xs"
-          >
-            <Plus className="h-4 w-4" />
-            Новая вакансия
-          </Link>
-        </Button>
+        {(vacancies.length > 0 || !!statusFilter) && (
+          <Button asChild size="auto">
+            <Link
+              href="/recruiter/vacancies/new"
+              className="gap-2 px-4 py-2.5 text-xs"
+            >
+              <Plus className="h-4 w-4" />
+              Новая вакансия
+            </Link>
+          </Button>
+        )}
       </div>
 
       {/* Filter Tabs */}
@@ -101,6 +106,30 @@ export default function RecruiterVacanciesPage() {
 
       {isLoading ? (
         <Skeleton className="h-64 rounded-xl" />
+      ) : isError ? (
+        <WorkspaceError retry={() => refetch()} />
+      ) : !vacancies.length ? (
+        statusFilter ? (
+          <WorkspaceState
+            kind="filter"
+            title="В этой категории нет вакансий"
+            description="Попробуйте другой статус или вернитесь к полному списку."
+            action={{
+              label: "Показать все",
+              onClick: () => setStatusFilter(""),
+            }}
+          />
+        ) : (
+          <WorkspaceState
+            kind="job"
+            title="Добавьте первую вакансию"
+            description="Опишите задачи и условия работы. Черновик можно сохранить и опубликовать позже."
+            action={{
+              label: "Создать вакансию",
+              href: "/recruiter/vacancies/new",
+            }}
+          />
+        )
       ) : (
         <div className="space-y-3.5">
           {vacancies.map((v) => {

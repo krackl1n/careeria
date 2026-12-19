@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceError, WorkspaceState } from "@/components/workspace-state";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
@@ -10,18 +11,31 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { bffFetch } from "@/lib/bff-client";
 
 export default function RecruiterAnalyticsPage() {
-  const { data, isLoading } = useQuery<ReturnType<typeof hiringMetrics>>({
+  const { data, isLoading, refetch } = useQuery<
+    ReturnType<typeof hiringMetrics>
+  >({
     queryKey: ["bff", "applications", "analytics"],
     queryFn: () => bffFetch("/api/bff/applications?scope=analytics"),
     refetchInterval: 10000,
   });
   if (isLoading) return <Skeleton className="h-64" />;
-  if (!data)
-    return <p role="alert">Не удалось загрузить показатели компании.</p>;
+  if (!data) return <WorkspaceError retry={() => refetch()} />;
+  if (!data.total)
+    return (
+      <div className="workspace-page">
+        <h1 className="text-2xl font-semibold">Аналитика найма</h1>
+        <WorkspaceState
+          kind="application"
+          title="Пока нет данных для отчёта"
+          description="Когда поступят отклики, здесь появятся показатели по этапам найма."
+          action={{ label: "К вакансиям", href: "/recruiter/vacancies" }}
+        />
+      </div>
+    );
   const amount = (value: number | null, unit: string) =>
     value === null ? "—" : value.toLocaleString("ru-RU") + unit;
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="workspace-page">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
           Аналитика найма

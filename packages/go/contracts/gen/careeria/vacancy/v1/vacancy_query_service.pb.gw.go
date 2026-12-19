@@ -35,6 +35,45 @@ var (
 	_ = metadata.Join
 )
 
+func request_VacancyQueryService_GetVacancyContact_0(ctx context.Context, marshaler runtime.Marshaler, client VacancyQueryServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetVacancyContactRequest
+		metadata runtime.ServerMetadata
+		err      error
+	)
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	val, ok := pathParams["vacancy_id"]
+	if !ok {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "vacancy_id")
+	}
+	protoReq.VacancyId, err = runtime.String(val)
+	if err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "vacancy_id", err)
+	}
+	msg, err := client.GetVacancyContact(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+}
+
+func local_request_VacancyQueryService_GetVacancyContact_0(ctx context.Context, marshaler runtime.Marshaler, server VacancyQueryServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetVacancyContactRequest
+		metadata runtime.ServerMetadata
+		err      error
+	)
+	val, ok := pathParams["vacancy_id"]
+	if !ok {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "vacancy_id")
+	}
+	protoReq.VacancyId, err = runtime.String(val)
+	if err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "vacancy_id", err)
+	}
+	msg, err := server.GetVacancyContact(ctx, &protoReq)
+	return msg, metadata, err
+}
+
 var filter_VacancyQueryService_ListPublishedVacancies_0 = &utilities.DoubleArray{Encoding: map[string]int{}, Base: []int(nil), Check: []int(nil)}
 
 func request_VacancyQueryService_ListPublishedVacancies_0(ctx context.Context, marshaler runtime.Marshaler, client VacancyQueryServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
@@ -182,6 +221,26 @@ func local_request_VacancyQueryService_ListCompanyVacancies_0(ctx context.Contex
 // Note that using this registration option will cause many gRPC library features to stop working. Consider using RegisterVacancyQueryServiceHandlerFromEndpoint instead.
 // GRPC interceptors will not work for this type of registration. To use interceptors, you must use the "runtime.WithMiddlewares" option in the "runtime.NewServeMux" call.
 func RegisterVacancyQueryServiceHandlerServer(ctx context.Context, mux *runtime.ServeMux, server VacancyQueryServiceServer) error {
+	mux.Handle(http.MethodGet, pattern_VacancyQueryService_GetVacancyContact_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/careeria.vacancy.v1.VacancyQueryService/GetVacancyContact", runtime.WithHTTPPathPattern("/api/v1/vacancies/{vacancy_id}/contact"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_VacancyQueryService_GetVacancyContact_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_VacancyQueryService_GetVacancyContact_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	mux.Handle(http.MethodGet, pattern_VacancyQueryService_ListPublishedVacancies_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -282,6 +341,23 @@ func RegisterVacancyQueryServiceHandler(ctx context.Context, mux *runtime.ServeM
 // doesn't go through the normal gRPC flow (creating a gRPC client etc.) then it will be up to the passed in
 // "VacancyQueryServiceClient" to call the correct interceptors. This client ignores the HTTP middlewares.
 func RegisterVacancyQueryServiceHandlerClient(ctx context.Context, mux *runtime.ServeMux, client VacancyQueryServiceClient) error {
+	mux.Handle(http.MethodGet, pattern_VacancyQueryService_GetVacancyContact_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/careeria.vacancy.v1.VacancyQueryService/GetVacancyContact", runtime.WithHTTPPathPattern("/api/v1/vacancies/{vacancy_id}/contact"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_VacancyQueryService_GetVacancyContact_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_VacancyQueryService_GetVacancyContact_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	mux.Handle(http.MethodGet, pattern_VacancyQueryService_ListPublishedVacancies_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -337,12 +413,14 @@ func RegisterVacancyQueryServiceHandlerClient(ctx context.Context, mux *runtime.
 }
 
 var (
+	pattern_VacancyQueryService_GetVacancyContact_0      = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "vacancies", "vacancy_id", "contact"}, ""))
 	pattern_VacancyQueryService_ListPublishedVacancies_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"api", "v1", "vacancies"}, ""))
 	pattern_VacancyQueryService_GetVacancyByID_0         = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3}, []string{"api", "v1", "vacancies", "vacancy_id"}, ""))
 	pattern_VacancyQueryService_ListCompanyVacancies_0   = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "companies", "company_id", "vacancies"}, ""))
 )
 
 var (
+	forward_VacancyQueryService_GetVacancyContact_0      = runtime.ForwardResponseMessage
 	forward_VacancyQueryService_ListPublishedVacancies_0 = runtime.ForwardResponseMessage
 	forward_VacancyQueryService_GetVacancyByID_0         = runtime.ForwardResponseMessage
 	forward_VacancyQueryService_ListCompanyVacancies_0   = runtime.ForwardResponseMessage

@@ -28,7 +28,7 @@ const client_id = process.env.OAUTH_CLIENT_ID || "careeria-web-bff";
 const redirect_uri =
   process.env.OAUTH_REDIRECT_URI ||
   "http://localhost:3000/api/bff/auth/callback";
-const scopes = ["openid", "profile"];
+const scopes = ["openid", "profile", "email", "phone"];
 type Pending = {
   id: string;
   verifier: string;
@@ -84,16 +84,22 @@ async function userInfo(
     given_name?: string;
     family_name?: string;
     name?: string;
+    middle_name?: string;
+    city?: string;
+    phone_number?: string;
     email?: string;
     email_verified?: boolean;
   }>("/oauth2/userinfo", token);
   if (!u.sub)
     throw new GatewayError(401, "Identity не подтвердил пользователя");
   const displayName =
+    [u.given_name, u.middle_name, u.family_name]
+      .map((v) => v?.trim())
+      .filter(Boolean)
+      .join(" ") ||
     u.name ||
-    [u.given_name, u.family_name].filter(Boolean).join(" ") ||
     u.email ||
-    u.sub;
+    "Пользователь";
   const user: SessionUser = {
     id: u.sub,
     subject: u.sub,
@@ -101,6 +107,9 @@ async function userInfo(
     givenName: u.given_name || "",
     familyName: u.family_name || "",
     email: u.email || "",
+    middleName: u.middle_name,
+    city: u.city,
+    phoneNumber: u.phone_number,
     initials: displayName
       .split(" ")
       .slice(0, 2)
@@ -152,7 +161,7 @@ async function userInfo(
       token,
       {
         createRequestId: crypto.randomUUID(),
-        details: { displayName, timezone: "Europe/Moscow" },
+        details: { displayName, location: u.city, timezone: "Europe/Moscow" },
       },
     );
     user.candidateId = result.profile.candidateId;
@@ -310,6 +319,8 @@ export async function authenticate(req: NextRequest, action: string) {
             givenName: data.givenName,
             familyName: data.familyName,
             middleName: data.middleName || undefined,
+            city: data.city || undefined,
+            contactPhone: data.phoneNumber || undefined,
           },
         }
       : data.identifier.includes("@")

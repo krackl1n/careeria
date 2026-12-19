@@ -27,9 +27,9 @@ func (r *PostgresRepository) Create(
 			assurance_level,
 			version,
 			created_at,
-			updated_at
+			updated_at, city, contact_phone
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
 		entity.IdentityID.UUID(),
 		entity.FamilyName,
 		entity.GivenName,
@@ -38,7 +38,7 @@ func (r *PostgresRepository) Create(
 		string(entity.AssuranceLevel),
 		entity.Version,
 		entity.CreatedAt,
-		entity.UpdatedAt,
+		entity.UpdatedAt, entity.City, entity.ContactPhone,
 	)
 
 	if err != nil {

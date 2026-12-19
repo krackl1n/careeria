@@ -38,7 +38,7 @@ import { revision } from "@/domain/legal";
 import type { Vacancy } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
 import { useSessionQuery } from "@/components/providers";
-import { PublicHeader } from "@/components/public-header";
+import { CatalogShell } from "@/components/catalog-shell";
 
 function RegisterCompany() {
   const router = useRouter();
@@ -193,8 +193,7 @@ export default function CompaniesDirectoryPage() {
     setFormat("*");
   };
   return (
-    <div className="min-h-screen bg-[#f5f7fb] dark:bg-slate-950">
-      <PublicHeader />
+    <CatalogShell>
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -242,6 +241,6 @@ export default function CompaniesDirectoryPage() {
           </div>
         )}
       </main>
-    </div>
+    </CatalogShell>
   );
 }

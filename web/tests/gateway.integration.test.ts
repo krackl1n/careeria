@@ -46,8 +46,8 @@ it.skipIf(!process.env.TEST_REAL_GATEWAY)(
         password,
         termsRevision: revision,
         role: "CANDIDATE",
-        givenName: "Test",
-        familyName: "User",
+        givenName: "Александр",
+        familyName: "Власов",
       });
       expect(result.step).toBe("emailVerification");
       const code = execFileSync("make", ["-s", "mail"], {
@@ -68,10 +68,10 @@ it.skipIf(!process.env.TEST_REAL_GATEWAY)(
     let { result } = primary;
     const original = (await call("candidates/me")).profile;
     const changes = {
-      displayName: "Test User",
+      displayName: "Александр Власов",
       location: "Казань",
       headline: "Backend engineer",
-      about: "Integration test",
+      about: "Разработка и сопровождение сервисов",
       expectedSalaryNet: 100000,
       searchStatus: original.searchStatus,
       visibility: original.visibility,
@@ -128,7 +128,7 @@ it.skipIf(!process.env.TEST_REAL_GATEWAY)(
       expect.objectContaining({ ...skill, skillKey: "go" }),
     );
     const experience = {
-      companyName: "Test company",
+      companyName: "Линия данных",
       title: "Developer",
       description: "Integration tests",
     };

@@ -1,4 +1,5 @@
 "use client";
+import { ContactRecruiter } from "@/features/contact-recruiter";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -183,7 +184,7 @@ export default function CandidateApplicationDetailPage() {
   const activeIdx = STAGE_ORDER[application.currentStage] ?? 0;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="workspace-page">
       {/* Top Application Card & 6-Step Horizontal Stepper (Fig 4.19) */}
       <Card asChild className="p-6">
         <section>
@@ -198,15 +199,12 @@ export default function CandidateApplicationDetailPage() {
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white max-w-2xl">
-                Отклик на вакансию: {application.vacancyTitle} (
-                {application.companyName})
+                Отклик на вакансию «{application.vacancyTitle}»
               </h1>
-              <p className="mt-1 text-xs text-slate-500">
-                {application.companyName} • {application.department} • ID
-                заявки:{" "}
-                <span className="font-semibold text-slate-700 dark:text-slate-300">
-                  {application.applicationCode}
-                </span>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {[application.companyName, application.department]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
 
@@ -307,7 +305,16 @@ export default function CandidateApplicationDetailPage() {
         {/* Left: Embedded Recruiter Chat with Interview Room Widget */}
         {!conversation ? (
           <Card className="lg:col-span-6 p-5 text-sm text-muted-foreground">
-            Для этого отклика пока нет чата
+            <h2 className="text-base font-semibold text-foreground">
+              Вопрос по отклику
+            </h2>
+            <p className="my-3">
+              Уточните у рекрутера условия работы или сроки ответа.
+            </p>
+            <ContactRecruiter
+              vacancyId={application.vacancyId}
+              title={application.vacancyTitle}
+            />
           </Card>
         ) : (
           <Card asChild className="lg:col-span-6 flex flex-col overflow-hidden">
@@ -315,20 +322,12 @@ export default function CandidateApplicationDetailPage() {
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
                 <div className="flex items-center gap-3">
                   <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">
-                    {conversation?.participantInitials || "ЕР"}
-                    <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
+                    {conversation.participantInitials}
+
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      Встроенный чат с рекрутером •{" "}
-                      {conversation?.participantName?.split(" ")[0] || "Елена"}
-                      <CheckCircle2 className="h-3.5 w-3.5 text-brand-600" />
-                    </div>
-                    <div className="text-[11px] text-emerald-600 font-medium">
-                      {conversation?.participantSubtitle ||
-                        "Ведущий IT-рекрутер • В сети"}
-                    </div>
-                  </div>
+{conversation.participantName||"Рекрутер"}</div><div className="text-xs text-muted-foreground">{conversation.participantSubtitle||"Чат по отклику"}</div>                  </div>
                 </div>
 
                 {interview &&
@@ -679,7 +678,7 @@ export default function CandidateApplicationDetailPage() {
             ) : (
               <div className="space-y-4">
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                  История прохождения этапов (Журнал FSM)
+                  История отклика
                 </h2>
                 <p className="text-xs text-slate-500">
                   Предложение появится здесь, когда рекрутер отправит его.

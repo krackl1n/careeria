@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,6 +29,7 @@ import { Choice } from "@/components/choice";
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -96,10 +98,21 @@ const KANBAN_COLUMNS: {
 ];
 
 export default function RecruiterPipelinePage() {
+  return (
+    <React.Suspense fallback={<Skeleton className="h-96" />}>
+      <Pipeline />
+    </React.Suspense>
+  );
+}
+function Pipeline() {
+  const params = useSearchParams();
+
   const qc = useQueryClient();
   const { notify } = useAppUi();
 
-  const [selectedVacancyId, setSelectedVacancyId] = useState("vac-go-senior");
+  const [selectedVacancyId, setSelectedVacancyId] = useState(
+    params.get("vacancyId") ?? "",
+  );
   const [activeTab, setActiveTab] = useState<"board" | "list" | "history">(
     "board",
   );
@@ -107,9 +120,7 @@ export default function RecruiterPipelinePage() {
     "all" | "attention" | "approved"
   >("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedAppId, setSelectedAppId] = useState<string>(
-    "app-kan-sokolov-screen",
-  );
+  const [selectedAppId, setSelectedAppId] = useState<string>("");
 
   // Stage Transition Panel State (Fig 4.18)
   const [requestedStage, setTargetStage] = useState<PipelineStage>("INTERVIEW");
@@ -136,7 +147,7 @@ export default function RecruiterPipelinePage() {
     setOfferModalApp(app);
   };
 
-  const { data, isLoading } = useQuery<{
+  const { data, isLoading, isError, refetch } = useQuery<{
     applications: JobApplication[];
     offers: JobOffer[];
     interviews: InterviewSession[];
@@ -145,7 +156,9 @@ export default function RecruiterPipelinePage() {
     queryKey: ["bff", "applications", "pipeline", selectedVacancyId],
     refetchInterval: 10000,
     queryFn: () =>
-      bffFetch(`/api/bff/applications?vacancyId=${selectedVacancyId}`),
+      bffFetch(
+        `/api/bff/applications?vacancyId=${encodeURIComponent(selectedVacancyId)}`,
+      ),
   });
 
   const { publishLocal } = useRealtimeChannel("pipeline", () => {
@@ -252,7 +265,7 @@ export default function RecruiterPipelinePage() {
       setComment("");
       setInterviewDate("");
       notify(
-        `Этап кандидата ${selectedApp?.candidateName} переведён в «${targetStage && PIPELINE_STAGE_LABELS[targetStage]}» (записано в журнал FSM)`,
+        `Этап кандидата ${selectedApp?.candidateName} переведён в «${targetStage && PIPELINE_STAGE_LABELS[targetStage]}»`,
         "success",
       );
     },
@@ -260,7 +273,7 @@ export default function RecruiterPipelinePage() {
       notify(
         err instanceof Error
           ? err.message
-          : "Переход заблокирован политикой FSM",
+          : "На этот этап пока нельзя перейти",
         "error",
       );
     },
@@ -304,11 +317,29 @@ export default function RecruiterPipelinePage() {
     [filteredApps],
   );
 
+  if (isLoading) return <Skeleton className="h-96 rounded-xl" />;
+  if (isError) return <WorkspaceError retry={() => refetch()} />;
+  if (!currentVacancy)
+    return (
+      <div className="workspace-page">
+        <h1 className="text-2xl font-semibold">Воронка найма</h1>
+        <WorkspaceState
+          kind="job"
+          title="Нет опубликованных вакансий"
+          description="Опубликуйте вакансию, чтобы получать отклики и отслеживать этапы отбора."
+          action={
+            data?.vacancies.length
+              ? { label: "К вакансиям", href: "/recruiter/vacancies" }
+              : { label: "Создать вакансию", href: "/recruiter/vacancies/new" }
+          }
+        />
+      </div>
+    );
   return (
     <Tabs
       value={activeTab}
       onValueChange={(v) => setActiveTab(v as typeof activeTab)}
-      className="space-y-5"
+      className="workspace-page"
     >
       {/* Top Vacancy Pipeline Header (Fig 4.18) */}
       <Card className="p-5 space-y-4">
@@ -329,33 +360,22 @@ export default function RecruiterPipelinePage() {
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               Опубликована
             </Badge>
-            <Badge
-              variant="outline"
-              className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 font-medium text-slate-600 dark:text-slate-300"
-            >
-              <Clock className="h-3.5 w-3.5 text-slate-400" />
-              Плановый срок закрытия:{" "}
-              <strong className="text-slate-900 dark:text-white">
-                {currentVacancy?.targetDaysToFill ?? 26} дней
-              </strong>{" "}
-              (в работе {currentVacancy?.daysInWork ?? 11} дней)
-            </Badge>
+            {currentVacancy.targetDaysToFill > 0 && (
+              <Badge variant="outline">
+                Плановый срок закрытия, дн. {currentVacancy.targetDaysToFill}
+              </Badge>
+            )}
           </div>
         </div>
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
-              Вакансия:{" "}
-              {currentVacancy?.title ||
-                "Старший разработчик программного обеспечения"}
+              Вакансия: {currentVacancy.title}
             </h1>
-            <Badge
-              variant="outline"
-              className="rounded-lg bg-brand-50 dark:bg-brand-950 px-2.5 py-1 text-xs font-semibold text-brand-700 dark:text-brand-300"
-            >
-              {currentVacancy?.department || "Отдел платформы"}
-            </Badge>
+            {currentVacancy.department && (
+              <Badge variant="outline">{currentVacancy.department}</Badge>
+            )}{" "}
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs text-slate-500">
@@ -445,8 +465,31 @@ export default function RecruiterPipelinePage() {
         </div>
       </Card>
 
-      {isLoading ? (
-        <Skeleton className="h-96 rounded-xl" />
+      {!filteredApps.length ? (
+        searchQuery.trim() || filterMode !== "all" ? (
+          <WorkspaceState
+            kind="filter"
+            title="Совпадений нет"
+            description="Попробуйте показать всех кандидатов по этой вакансии."
+            action={{
+              label: "Сбросить фильтры",
+              onClick: () => {
+                setSearchQuery("");
+                setFilterMode("all");
+              },
+            }}
+          />
+        ) : (
+          <WorkspaceState
+            kind="application"
+            title="Откликов пока нет"
+            description="После первого отклика здесь появится карточка кандидата."
+            action={{
+              label: "Посмотреть вакансию",
+              href: "/vacancies/" + currentVacancy.vacancyId,
+            }}
+          />
+        )
       ) : (
         <>
           <TabsContent value="history">
@@ -454,6 +497,13 @@ export default function RecruiterPipelinePage() {
               <h2 className="text-base font-semibold">
                 История изменений этапа отбора
               </h2>
+              {!allTransitions.length && (
+                <WorkspaceState
+                  kind="task"
+                  title="Переходов пока нет"
+                  description="Здесь появится история изменений этапов отбора."
+                />
+              )}
               {allTransitions.map((tr) => (
                 <div
                   key={tr.id}
@@ -591,7 +641,7 @@ export default function RecruiterPipelinePage() {
                           );
                         } else {
                           notify(
-                            `Прямой переход из «${PIPELINE_STAGE_LABELS[found.currentStage]}» в «${PIPELINE_STAGE_LABELS[col.targetStage]}» запрещён правилами FSM.`,
+                            `Прямой переход из «${PIPELINE_STAGE_LABELS[found.currentStage]}» в «${PIPELINE_STAGE_LABELS[col.targetStage]}» недоступен.`,
                             "error",
                           );
                         }

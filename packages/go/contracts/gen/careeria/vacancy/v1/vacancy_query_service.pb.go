@@ -74,6 +74,94 @@ func (VacancyView) EnumDescriptor() ([]byte, []int) {
 	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{0}
 }
 
+type GetVacancyContactRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VacancyId     string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetVacancyContactRequest) Reset() {
+	*x = GetVacancyContactRequest{}
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetVacancyContactRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetVacancyContactRequest) ProtoMessage() {}
+
+func (x *GetVacancyContactRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetVacancyContactRequest.ProtoReflect.Descriptor instead.
+func (*GetVacancyContactRequest) Descriptor() ([]byte, []int) {
+	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GetVacancyContactRequest) GetVacancyId() string {
+	if x != nil {
+		return x.VacancyId
+	}
+	return ""
+}
+
+type GetVacancyContactResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	PeerIdentityId string                 `protobuf:"bytes,1,opt,name=peer_identity_id,json=peerIdentityId,proto3" json:"peer_identity_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetVacancyContactResponse) Reset() {
+	*x = GetVacancyContactResponse{}
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetVacancyContactResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetVacancyContactResponse) ProtoMessage() {}
+
+func (x *GetVacancyContactResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetVacancyContactResponse.ProtoReflect.Descriptor instead.
+func (*GetVacancyContactResponse) Descriptor() ([]byte, []int) {
+	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetVacancyContactResponse) GetPeerIdentityId() string {
+	if x != nil {
+		return x.PeerIdentityId
+	}
+	return ""
+}
+
 type GetVacancyByIDRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VacancyId     string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
@@ -84,7 +172,7 @@ type GetVacancyByIDRequest struct {
 
 func (x *GetVacancyByIDRequest) Reset() {
 	*x = GetVacancyByIDRequest{}
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[0]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -96,7 +184,7 @@ func (x *GetVacancyByIDRequest) String() string {
 func (*GetVacancyByIDRequest) ProtoMessage() {}
 
 func (x *GetVacancyByIDRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[0]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -109,7 +197,7 @@ func (x *GetVacancyByIDRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetVacancyByIDRequest.ProtoReflect.Descriptor instead.
 func (*GetVacancyByIDRequest) Descriptor() ([]byte, []int) {
-	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{0}
+	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetVacancyByIDRequest) GetVacancyId() string {
@@ -135,7 +223,7 @@ type GetVacancyByIDResponse struct {
 
 func (x *GetVacancyByIDResponse) Reset() {
 	*x = GetVacancyByIDResponse{}
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[1]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -147,7 +235,7 @@ func (x *GetVacancyByIDResponse) String() string {
 func (*GetVacancyByIDResponse) ProtoMessage() {}
 
 func (x *GetVacancyByIDResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[1]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -160,7 +248,7 @@ func (x *GetVacancyByIDResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetVacancyByIDResponse.ProtoReflect.Descriptor instead.
 func (*GetVacancyByIDResponse) Descriptor() ([]byte, []int) {
-	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{1}
+	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetVacancyByIDResponse) GetVacancy() *Vacancy {
@@ -182,7 +270,7 @@ type ListCompanyVacanciesRequest struct {
 
 func (x *ListCompanyVacanciesRequest) Reset() {
 	*x = ListCompanyVacanciesRequest{}
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[2]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -194,7 +282,7 @@ func (x *ListCompanyVacanciesRequest) String() string {
 func (*ListCompanyVacanciesRequest) ProtoMessage() {}
 
 func (x *ListCompanyVacanciesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[2]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -207,7 +295,7 @@ func (x *ListCompanyVacanciesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCompanyVacanciesRequest.ProtoReflect.Descriptor instead.
 func (*ListCompanyVacanciesRequest) Descriptor() ([]byte, []int) {
-	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{2}
+	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListCompanyVacanciesRequest) GetCompanyId() string {
@@ -248,7 +336,7 @@ type ListCompanyVacanciesResponse struct {
 
 func (x *ListCompanyVacanciesResponse) Reset() {
 	*x = ListCompanyVacanciesResponse{}
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[3]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -260,7 +348,7 @@ func (x *ListCompanyVacanciesResponse) String() string {
 func (*ListCompanyVacanciesResponse) ProtoMessage() {}
 
 func (x *ListCompanyVacanciesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[3]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -273,7 +361,7 @@ func (x *ListCompanyVacanciesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCompanyVacanciesResponse.ProtoReflect.Descriptor instead.
 func (*ListCompanyVacanciesResponse) Descriptor() ([]byte, []int) {
-	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{3}
+	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListCompanyVacanciesResponse) GetVacancies() []*Vacancy {
@@ -300,7 +388,7 @@ type ListPublishedVacanciesRequest struct {
 
 func (x *ListPublishedVacanciesRequest) Reset() {
 	*x = ListPublishedVacanciesRequest{}
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[4]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -312,7 +400,7 @@ func (x *ListPublishedVacanciesRequest) String() string {
 func (*ListPublishedVacanciesRequest) ProtoMessage() {}
 
 func (x *ListPublishedVacanciesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[4]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -325,7 +413,7 @@ func (x *ListPublishedVacanciesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPublishedVacanciesRequest.ProtoReflect.Descriptor instead.
 func (*ListPublishedVacanciesRequest) Descriptor() ([]byte, []int) {
-	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{4}
+	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListPublishedVacanciesRequest) GetPageSize() int32 {
@@ -352,7 +440,7 @@ type ListPublishedVacanciesResponse struct {
 
 func (x *ListPublishedVacanciesResponse) Reset() {
 	*x = ListPublishedVacanciesResponse{}
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[5]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -364,7 +452,7 @@ func (x *ListPublishedVacanciesResponse) String() string {
 func (*ListPublishedVacanciesResponse) ProtoMessage() {}
 
 func (x *ListPublishedVacanciesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[5]
+	mi := &file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -377,7 +465,7 @@ func (x *ListPublishedVacanciesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPublishedVacanciesResponse.ProtoReflect.Descriptor instead.
 func (*ListPublishedVacanciesResponse) Descriptor() ([]byte, []int) {
-	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{5}
+	return file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListPublishedVacanciesResponse) GetVacancies() []*Vacancy {
@@ -398,7 +486,12 @@ var File_careeria_vacancy_v1_vacancy_query_service_proto protoreflect.FileDescri
 
 const file_careeria_vacancy_v1_vacancy_query_service_proto_rawDesc = "" +
 	"\n" +
-	"/careeria/vacancy/v1/vacancy_query_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\xad\x03\n" +
+	"/careeria/vacancy/v1/vacancy_query_service.proto\x12\x13careeria.vacancy.v1\x1a%authentication/policy/v1/policy.proto\x1a!careeria/vacancy/v1/vacancy.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"F\n" +
+	"\x18GetVacancyContactRequest\x12*\n" +
+	"\n" +
+	"vacancy_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\"E\n" +
+	"\x19GetVacancyContactResponse\x12(\n" +
+	"\x10peer_identity_id\x18\x01 \x01(\tR\x0epeerIdentityId\"\xad\x03\n" +
 	"\x15GetVacancyByIDRequest\x12[\n" +
 	"\n" +
 	"vacancy_id\x18\x01 \x01(\tB<\x92A.2,Идентификатор вакансии.\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12\xb6\x02\n" +
@@ -425,8 +518,10 @@ const file_careeria_vacancy_v1_vacancy_query_service_proto_rawDesc = "" +
 	"\vVacancyView\x12\x1c\n" +
 	"\x18VACANCY_VIEW_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13VACANCY_VIEW_PUBLIC\x10\x01\x12\x18\n" +
-	"\x14VACANCY_VIEW_COMPANY\x10\x022\xd2\f\n" +
-	"\x13VacancyQueryService\x12\xe1\x03\n" +
+	"\x14VACANCY_VIEW_COMPANY\x10\x022\xb4\x10\n" +
+	"\x13VacancyQueryService\x12\xdf\x03\n" +
+	"\x11GetVacancyContact\x12-.careeria.vacancy.v1.GetVacancyContactRequest\x1a..careeria.vacancy.v1.GetVacancyContactResponse\"\xea\x02\x92A\xb4\x02\n" +
+	"\tVacancies\x12MПолучить адресата для вопроса по вакансии\x1a\xc4\x01Возвращает идентификатор автора опубликованной вакансии для создания личного диалога без подачи отклика.*\x11GetVacancyContact\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02(\x12&/api/v1/vacancies/{vacancy_id}/contact\x12\xe1\x03\n" +
 	"\x16ListPublishedVacancies\x122.careeria.vacancy.v1.ListPublishedVacanciesRequest\x1a3.careeria.vacancy.v1.ListPublishedVacanciesResponse\"\xdd\x02\x92A\xbc\x02\n" +
 	"\fVacancyQuery\x12>Получить опубликованные вакансии\x1a\xd3\x01Возвращает страницу открытых вакансий без авторизации. Для следующей страницы передайте nextPageToken в параметре pageToken.*\x16ListPublishedVacancies\x88\xb5\x18\x02\x82\xd3\xe4\x93\x02\x13\x12\x11/api/v1/vacancies\x12\xeb\x03\n" +
 	"\x0eGetVacancyByID\x12*.careeria.vacancy.v1.GetVacancyByIDRequest\x1a+.careeria.vacancy.v1.GetVacancyByIDResponse\"\xff\x02\x92A\xd1\x02\n" +
@@ -453,31 +548,35 @@ func file_careeria_vacancy_v1_vacancy_query_service_proto_rawDescGZIP() []byte {
 }
 
 var file_careeria_vacancy_v1_vacancy_query_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_careeria_vacancy_v1_vacancy_query_service_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_careeria_vacancy_v1_vacancy_query_service_proto_goTypes = []any{
 	(VacancyView)(0),                       // 0: careeria.vacancy.v1.VacancyView
-	(*GetVacancyByIDRequest)(nil),          // 1: careeria.vacancy.v1.GetVacancyByIDRequest
-	(*GetVacancyByIDResponse)(nil),         // 2: careeria.vacancy.v1.GetVacancyByIDResponse
-	(*ListCompanyVacanciesRequest)(nil),    // 3: careeria.vacancy.v1.ListCompanyVacanciesRequest
-	(*ListCompanyVacanciesResponse)(nil),   // 4: careeria.vacancy.v1.ListCompanyVacanciesResponse
-	(*ListPublishedVacanciesRequest)(nil),  // 5: careeria.vacancy.v1.ListPublishedVacanciesRequest
-	(*ListPublishedVacanciesResponse)(nil), // 6: careeria.vacancy.v1.ListPublishedVacanciesResponse
-	(*Vacancy)(nil),                        // 7: careeria.vacancy.v1.Vacancy
+	(*GetVacancyContactRequest)(nil),       // 1: careeria.vacancy.v1.GetVacancyContactRequest
+	(*GetVacancyContactResponse)(nil),      // 2: careeria.vacancy.v1.GetVacancyContactResponse
+	(*GetVacancyByIDRequest)(nil),          // 3: careeria.vacancy.v1.GetVacancyByIDRequest
+	(*GetVacancyByIDResponse)(nil),         // 4: careeria.vacancy.v1.GetVacancyByIDResponse
+	(*ListCompanyVacanciesRequest)(nil),    // 5: careeria.vacancy.v1.ListCompanyVacanciesRequest
+	(*ListCompanyVacanciesResponse)(nil),   // 6: careeria.vacancy.v1.ListCompanyVacanciesResponse
+	(*ListPublishedVacanciesRequest)(nil),  // 7: careeria.vacancy.v1.ListPublishedVacanciesRequest
+	(*ListPublishedVacanciesResponse)(nil), // 8: careeria.vacancy.v1.ListPublishedVacanciesResponse
+	(*Vacancy)(nil),                        // 9: careeria.vacancy.v1.Vacancy
 }
 var file_careeria_vacancy_v1_vacancy_query_service_proto_depIdxs = []int32{
 	0, // 0: careeria.vacancy.v1.GetVacancyByIDRequest.view:type_name -> careeria.vacancy.v1.VacancyView
-	7, // 1: careeria.vacancy.v1.GetVacancyByIDResponse.vacancy:type_name -> careeria.vacancy.v1.Vacancy
+	9, // 1: careeria.vacancy.v1.GetVacancyByIDResponse.vacancy:type_name -> careeria.vacancy.v1.Vacancy
 	0, // 2: careeria.vacancy.v1.ListCompanyVacanciesRequest.view:type_name -> careeria.vacancy.v1.VacancyView
-	7, // 3: careeria.vacancy.v1.ListCompanyVacanciesResponse.vacancies:type_name -> careeria.vacancy.v1.Vacancy
-	7, // 4: careeria.vacancy.v1.ListPublishedVacanciesResponse.vacancies:type_name -> careeria.vacancy.v1.Vacancy
-	5, // 5: careeria.vacancy.v1.VacancyQueryService.ListPublishedVacancies:input_type -> careeria.vacancy.v1.ListPublishedVacanciesRequest
-	1, // 6: careeria.vacancy.v1.VacancyQueryService.GetVacancyByID:input_type -> careeria.vacancy.v1.GetVacancyByIDRequest
-	3, // 7: careeria.vacancy.v1.VacancyQueryService.ListCompanyVacancies:input_type -> careeria.vacancy.v1.ListCompanyVacanciesRequest
-	6, // 8: careeria.vacancy.v1.VacancyQueryService.ListPublishedVacancies:output_type -> careeria.vacancy.v1.ListPublishedVacanciesResponse
-	2, // 9: careeria.vacancy.v1.VacancyQueryService.GetVacancyByID:output_type -> careeria.vacancy.v1.GetVacancyByIDResponse
-	4, // 10: careeria.vacancy.v1.VacancyQueryService.ListCompanyVacancies:output_type -> careeria.vacancy.v1.ListCompanyVacanciesResponse
-	8, // [8:11] is the sub-list for method output_type
-	5, // [5:8] is the sub-list for method input_type
+	9, // 3: careeria.vacancy.v1.ListCompanyVacanciesResponse.vacancies:type_name -> careeria.vacancy.v1.Vacancy
+	9, // 4: careeria.vacancy.v1.ListPublishedVacanciesResponse.vacancies:type_name -> careeria.vacancy.v1.Vacancy
+	1, // 5: careeria.vacancy.v1.VacancyQueryService.GetVacancyContact:input_type -> careeria.vacancy.v1.GetVacancyContactRequest
+	7, // 6: careeria.vacancy.v1.VacancyQueryService.ListPublishedVacancies:input_type -> careeria.vacancy.v1.ListPublishedVacanciesRequest
+	3, // 7: careeria.vacancy.v1.VacancyQueryService.GetVacancyByID:input_type -> careeria.vacancy.v1.GetVacancyByIDRequest
+	5, // 8: careeria.vacancy.v1.VacancyQueryService.ListCompanyVacancies:input_type -> careeria.vacancy.v1.ListCompanyVacanciesRequest
+	2, // 9: careeria.vacancy.v1.VacancyQueryService.GetVacancyContact:output_type -> careeria.vacancy.v1.GetVacancyContactResponse
+	8, // 10: careeria.vacancy.v1.VacancyQueryService.ListPublishedVacancies:output_type -> careeria.vacancy.v1.ListPublishedVacanciesResponse
+	4, // 11: careeria.vacancy.v1.VacancyQueryService.GetVacancyByID:output_type -> careeria.vacancy.v1.GetVacancyByIDResponse
+	6, // 12: careeria.vacancy.v1.VacancyQueryService.ListCompanyVacancies:output_type -> careeria.vacancy.v1.ListCompanyVacanciesResponse
+	9, // [9:13] is the sub-list for method output_type
+	5, // [5:9] is the sub-list for method input_type
 	5, // [5:5] is the sub-list for extension type_name
 	5, // [5:5] is the sub-list for extension extendee
 	0, // [0:5] is the sub-list for field type_name
@@ -495,7 +594,7 @@ func file_careeria_vacancy_v1_vacancy_query_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_careeria_vacancy_v1_vacancy_query_service_proto_rawDesc), len(file_careeria_vacancy_v1_vacancy_query_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

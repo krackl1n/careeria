@@ -73,6 +73,9 @@ try {
       password,
       givenName: "Анна",
       familyName: "Тестова",
+      middleName: "Ивановна",
+      city: "Казань",
+      phoneNumber: "+7 999 123-45-67",
       ...(employer ? { companyName } : {}),
     };
     const first = await newPage(employer);
@@ -146,6 +149,9 @@ try {
       result.body.user?.role,
       employer ? "COMPANY_ADMIN" : "CANDIDATE",
     );
+    assert.equal(result.body.user.middleName, values.middleName);
+    assert.equal(result.body.user.city, values.city);
+    assert.equal(result.body.user.phoneNumber, "+79991234567");
     if (employer) assert.equal(result.body.user.companyName, companyName);
     await page.waitForURL(employer ? /\/admin/ : /\/candidate\//);
     assert.equal(

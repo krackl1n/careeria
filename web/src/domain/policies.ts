@@ -313,23 +313,35 @@ export function calculateProfileCompleteness(profile: CandidateProfile): {
   percent: number;
   hint: string;
 } {
-  let score = 0;
-  if (profile.displayName && profile.headline) score += 20;
-  if (profile.expectedSalaryNet > 0 && profile.preferredFormats.length > 0)
-    score += 15;
-  if (profile.skills.length >= 3) score += 20;
-  if (profile.experiences.length >= 1) score += 20;
-  if (profile.educations.length >= 1) score += 10;
-  if (profile.resumes.length >= 1) score += 7;
-  if (profile.about && profile.about.trim().length >= 80) score += 8;
-
-  const percent = Math.min(100, score);
-  const hint =
-    percent >= 95
-      ? "Профиль заполнен отлично и получает максимальный приоритет в поиске."
-      : "Добавьте сертификаты или примеры проектов на GitHub, чтобы повысить рейтинг в поиске на 8%.";
-
-  return { percent, hint };
+  const steps: [boolean, number, string][] = [
+    [
+      !!profile.displayName && !!profile.headline,
+      20,
+      "Укажите желаемую должность.",
+    ],
+    [
+      profile.expectedSalaryNet > 0 && profile.preferredFormats.length > 0,
+      15,
+      "Укажите желаемый доход и формат работы.",
+    ],
+    [
+      (profile.about?.trim().length ?? 0) >= 80,
+      8,
+      "Расскажите о себе хотя бы в 80 символах.",
+    ],
+    [profile.skills.length >= 3, 20, "Добавьте три ключевых навыка."],
+    [
+      profile.experiences.length > 0,
+      20,
+      "Добавьте место работы или стажировку.",
+    ],
+    [profile.educations.length > 0, 10, "Укажите, где учились."],
+    [profile.resumes.length > 0, 7, "Загрузите файл резюме."],
+  ];
+  return {
+    percent: steps.reduce((n, [done, points]) => (done ? n + points : n), 0),
+    hint: steps.find(([done]) => !done)?.[2] ?? "Все разделы заполнены.",
+  };
 }
 
 /**

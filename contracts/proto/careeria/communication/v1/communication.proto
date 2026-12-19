@@ -60,6 +60,7 @@ message ConversationParticipant {
   google.protobuf.Timestamp removed_at = 7;
   google.protobuf.Timestamp archived_at = 8;
   bool is_muted = 9;
+  string display_name = 10;
 }
 message ConversationSummary {
   Conversation conversation = 1;

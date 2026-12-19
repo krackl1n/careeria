@@ -3709,6 +3709,9 @@
         "conversationId": {
           "type": "string"
         },
+        "displayName": {
+          "type": "string"
+        },
         "identityId": {
           "type": "string"
         },
@@ -4803,6 +4806,10 @@
     },
     "v1GetCandidateProfileResponse": {
       "properties": {
+        "peerIdentityId": {
+          "description": "Получатель в сервисе сообщений, только по явному запросу.",
+          "type": "string"
+        },
         "profile": {
           "$ref": "#/definitions/v1CandidateDocument"
         }
@@ -5262,6 +5269,9 @@
     "v1GetUserInfoResponse": {
       "description": "Поддерживаемые claims UserInfo для текущей identity.",
       "properties": {
+        "city": {
+          "type": "string"
+        },
         "email": {
           "format": "email",
           "type": "string",
@@ -5321,6 +5331,14 @@
       "required": [
         "vacancy"
       ],
+      "type": "object"
+    },
+    "v1GetVacancyContactResponse": {
+      "properties": {
+        "peerIdentityId": {
+          "type": "string"
+        }
+      },
       "type": "object"
     },
     "v1GetVerificationRequestResponse": {
@@ -6279,6 +6297,9 @@
           "format": "date-time",
           "type": "string"
         },
+        "displayName": {
+          "type": "string"
+        },
         "id": {
           "type": "string"
         },
@@ -7007,6 +7028,15 @@
     },
     "v1RegistrationProfile": {
       "properties": {
+        "city": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "contactPhone": {
+          "pattern": "^\\+[1-9][0-9]{7,14}$",
+          "type": "string"
+        },
         "familyName": {
           "maxLength": 255,
           "minLength": 1,
@@ -7139,6 +7169,14 @@
       "type": "object"
     },
     "v1RequireActiveIdentitiesResponse": {
+      "properties": {
+        "displayNames": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
       "type": "object"
     },
     "v1ResolveBindingReleaseResponse": {
@@ -9825,6 +9863,13 @@
             "name": "candidateId",
             "required": true,
             "type": "string"
+          },
+          {
+            "description": "Запросить получателя личного сообщения при наличии доступа к анкете.",
+            "in": "query",
+            "name": "resolveChatRecipient",
+            "required": false,
+            "type": "boolean"
           }
         ],
         "responses": {
@@ -14420,6 +14465,36 @@
           }
         },
         "summary": "Закрыть вакансию",
+        "tags": [
+          "Vacancies"
+        ]
+      }
+    },
+    "/api/v1/vacancies/{vacancyId}/contact": {
+      "get": {
+        "description": "Возвращает идентификатор автора опубликованной вакансии для создания личного диалога без подачи отклика.",
+        "operationId": "GetVacancyContact",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "vacancyId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetVacancyContactResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить адресата для вопроса по вакансии",
         "tags": [
           "Vacancies"
         ]

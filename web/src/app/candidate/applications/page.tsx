@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
@@ -12,7 +13,9 @@ import { bffFetch } from "@/lib/bff-client";
 import { cn, PIPELINE_STAGE_LABELS } from "@/lib/utils";
 
 export default function CandidateApplicationsListPage() {
-  const { data, isLoading } = useQuery<{ applications: JobApplication[] }>({
+  const { data, isLoading, isError, refetch } = useQuery<{
+    applications: JobApplication[];
+  }>({
     queryKey: ["bff", "applications", "candidate"],
     queryFn: () => bffFetch("/api/bff/applications?scope=candidate"),
   });
@@ -20,19 +23,27 @@ export default function CandidateApplicationsListPage() {
   const applications = data?.applications ?? [];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="workspace-page">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
           Мои отклики и этапы отбора
         </h1>
         <p className="mt-1 text-xs text-slate-500">
-          Отслеживайте статус каждой заявки в реальном времени, переписывайтесь
-          с рекрутером и переходите в комнату собеседования.
+          Следите за ответами работодателей и приглашениями на интервью.
         </p>
       </div>
 
       {isLoading ? (
         <Skeleton className="h-48 rounded-xl" />
+      ) : isError ? (
+        <WorkspaceError retry={() => refetch()} />
+      ) : !applications.length ? (
+        <WorkspaceState
+          kind="application"
+          title="Вы ещё не откликались"
+          description="Выберите вакансию и отправьте резюме. Здесь можно будет следить за этапами отбора."
+          action={{ label: "Найти вакансию", href: "/" }}
+        />
       ) : (
         <div className="space-y-4">
           {applications.map((app) => {
@@ -50,9 +61,6 @@ export default function CandidateApplicationsListPage() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-slate-400">
-                          {app.applicationCode}
-                        </span>
                         <Badge
                           variant="outline"
                           className={cn(

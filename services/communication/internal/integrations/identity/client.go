@@ -32,3 +32,11 @@ func (d *Directory) RequireActive(ctx context.Context, ids []uuid.UUID) error {
 	}
 	return nil
 }
+
+func (d *Directory) DisplayNames(ctx context.Context, ids []string) (map[string]string, error) {
+	result, err := d.client.RequireActiveIdentities(ctx, &pb.RequireActiveIdentitiesRequest{IdentityIds: ids, IncludeDisplayNames: true})
+	if err != nil {
+		return nil, rpcclient.Error("resolve participant names", err)
+	}
+	return result.GetDisplayNames(), nil
+}

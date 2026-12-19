@@ -1,3 +1,9 @@
+import {
+  monthNumber,
+  currentMonth,
+  experienceMonths,
+} from "@/domain/experience";
+import { renderResume } from "./resume-document";
 import { NextRequest, NextResponse } from "next/server";
 import type {
   CandidateProfile,
@@ -24,6 +30,10 @@ type Card = {
   candidateId: string;
   details: Details;
   skills?: CandidateProfile["skills"];
+  preferences?: {
+    compensation?: { minimum: string };
+    workFormats?: CandidateProfile["preferredFormats"];
+  };
   searchStatus: string;
 };
 type Profile = {
@@ -35,7 +45,10 @@ type Profile = {
   };
   skills?: { skills: CandidateProfile["skills"]; version: string };
   preferences?: {
-    details: { compensation?: { minimum: string }; workFormats?: string[] };
+    details: {
+      compensation?: { minimum: string };
+      workFormats?: CandidateProfile["preferredFormats"];
+    };
     version: string;
   };
   experiences?: {
@@ -65,9 +78,9 @@ function view(card: Card) {
       .join(""),
     skills: card.skills || [],
     searchStatus: card.searchStatus,
-    expectedSalaryNet: 0,
+    expectedSalaryNet: Number(card.preferences?.compensation?.minimum || 0),
     currency: "RUB",
-    preferredFormats: [],
+    preferredFormats: card.preferences?.workFormats ?? [],
     totalExperienceYears: 0,
     phone: "",
     email: "",
@@ -136,18 +149,19 @@ export async function downloadResume(id: string, token: string) {
   return new Response(file.body, {
     headers: {
       "Content-Type": "application/octet-stream",
-      "Content-Disposition": "attachment; filename=resume-" + id,
+      "Content-Disposition":
+        "attachment; filename=resume." +
+        (resume.title.toLowerCase().endsWith(".pdf") ? "pdf" : "docx"),
       "Cache-Control": "private, no-store",
     },
   });
 }
 async function upload(
-  req: NextRequest,
+  file: FormDataEntryValue | null,
   base: string,
   token: string,
   p: Profile,
 ) {
-  const file = (await req.formData()).get("file");
   if (!(file instanceof File) || !file.size || file.size > 32 * 1024 * 1024)
     throw new GatewayError(400, "Выберите файл до 32 МБ");
   type Upload = {
@@ -201,6 +215,33 @@ async function profileAction(
 ) {
   const { action } = z.object({ action: z.string() }).parse(raw);
   const expectedProfileVersion = p.profile.version;
+  if (action === "set_search_status") {
+    const { searchStatus } = z
+      .object({ searchStatus: candidateProfileUpdateSchema.shape.searchStatus })
+      .parse(raw);
+    await api(
+      base + "/search-status",
+      token,
+      { expectedVersion: expectedProfileVersion, searchStatus },
+      "PUT",
+    );
+    return;
+  }
+  if (action === "add_education") {
+    const details = z
+      .object({
+        institution: z.string().trim().min(1).max(300),
+        degree: z.string().trim().max(200),
+        program: z.string().trim().max(300),
+      })
+      .parse(raw);
+    await api(base + "/educations", token, {
+      expectedProfileVersion,
+      createRequestId: crypto.randomUUID(),
+      details,
+    });
+    return;
+  }
   if (action === "hide_contacts" || action === "set_visibility") {
     const visibility =
       action === "set_visibility"
@@ -254,22 +295,76 @@ async function profileAction(
     );
     return;
   }
-  if (action === "add_experience") {
-    const { companyName, title, description, startYear, endYear } =
-      addExperienceSchema.parse(raw);
-    if (endYear && endYear < startYear)
-      throw new GatewayError(400, "Год окончания раньше начала работы");
-    await api(base + "/experiences", token, {
-      expectedProfileVersion,
-      createRequestId: crypto.randomUUID(),
-      details: {
-        companyName,
-        title,
-        description,
-        startedOn: { year: startYear, month: 1, day: 1 },
-        endedOn: endYear ? { year: endYear, month: 12, day: 31 } : undefined,
-      },
-    });
+  if (
+    ["add_experience", "update_experience", "remove_experience"].includes(
+      action,
+    )
+  ) {
+    const target =
+      action === "add_experience"
+        ? null
+        : z
+            .object({
+              experienceId: z.string().uuid(),
+              version: z.number().int().positive(),
+            })
+            .parse(raw);
+    const path =
+      base + "/experiences" + (target ? "/" + target.experienceId : "");
+    if (
+      target &&
+      !p.experiences?.some((e) => e.experienceId === target.experienceId)
+    )
+      throw new GatewayError(404, "Запись не найдена");
+    if (action === "remove_experience" && target) {
+      const query = new URLSearchParams({
+        expected_profile_version: expectedProfileVersion,
+        expected_version: String(target.version),
+      });
+      await api(path + "?" + query, token, undefined, "DELETE");
+      return;
+    }
+    const {
+      companyName,
+      title,
+      description,
+      startYear,
+      startMonth,
+      endYear,
+      endMonth,
+    } = addExperienceSchema.parse(raw);
+    const month =
+      endMonth ?? (endYear === currentMonth().year ? currentMonth().month : 12);
+    const details = {
+      companyName,
+      title,
+      description,
+      startedOn: { year: startYear, month: startMonth, day: 1 },
+      endedOn: endYear
+        ? {
+            year: endYear,
+            month,
+            day: new Date(Date.UTC(endYear, month, 0)).getUTCDate(),
+          }
+        : undefined,
+    };
+    if (target)
+      await api(
+        path,
+        token,
+        {
+          expectedProfileVersion,
+          expectedVersion: String(target.version),
+          details,
+        },
+        "PUT",
+      );
+    else
+      await api(path, token, {
+        expectedProfileVersion,
+        createRequestId: crypto.randomUUID(),
+        details,
+      });
     return;
   }
   if (action === "set_primary_resume" || action === "delete_resume") {
@@ -322,12 +417,46 @@ async function profileAction(
   throw new GatewayError(400, "Неизвестная операция профиля");
 }
 
+function timeline(p: Pick<Profile, "experiences" | "educations">) {
+  const experiences = (p.experiences ?? [])
+    .map((e) => ({
+      ...e.details,
+      experienceId: e.experienceId,
+      version: Number(e.version),
+      tags: [],
+    }))
+    .sort(
+      (a, b) =>
+        Number(!b.endedOn) - Number(!a.endedOn) ||
+        monthNumber(b.endedOn ?? b.startedOn) -
+          monthNumber(a.endedOn ?? a.startedOn) ||
+        monthNumber(b.startedOn) - monthNumber(a.startedOn),
+    );
+  return {
+    experiences,
+    totalExperienceYears: Math.floor(experienceMonths(experiences) / 12),
+    educations: (p.educations || []).map((e) => ({
+      ...e.details,
+      educationId: e.educationId,
+      version: Number(e.version),
+    })),
+  };
+}
+function presentation(p: Profile) {
+  return {
+    ...view({
+      ...p.profile,
+      skills: p.skills?.skills,
+      preferences: p.preferences?.details,
+    }),
+    ...timeline(p),
+  };
+}
 export async function candidateCard(id: string, token: string) {
-  const { profile } = await api<{ profile: { card: Card } }>(
-    "/api/v1/candidates/" + id,
-    token,
-  );
-  return view(profile.card);
+  const { profile } = await api<{
+    profile: { card: Card } & Pick<Profile, "experiences" | "educations">;
+  }>("/api/v1/candidates/" + id, token);
+  return { ...view(profile.card), ...timeline(profile) };
 }
 
 export async function candidates(
@@ -338,12 +467,29 @@ export async function candidates(
 ) {
   if (id !== "me" && req.method === "GET") {
     if (id) {
-      return NextResponse.json({ candidate: await candidateCard(id, token) });
+      if (id === user.candidateId) {
+        const p = await own(token);
+        return NextResponse.json({
+          candidate: presentation(p),
+          vacancies: [],
+        });
+      }
+      return NextResponse.json({
+        candidate: await candidateCard(id, token),
+        vacancies: [],
+      });
     }
-    const { candidates } = await api<{ candidates: Card[] }>(
-      "/api/v1/candidates?page_size=50",
-      token,
-    );
+    const candidates: Card[] = [];
+    let cursor = "";
+    do {
+      const page = await api<{ candidates?: Card[]; nextPageToken?: string }>(
+        "/api/v1/candidates?page_size=100&page_token=" +
+          encodeURIComponent(cursor),
+        token,
+      );
+      candidates.push(...(page.candidates ?? []));
+      cursor = page.nextPageToken ?? "";
+    } while (cursor);
     return NextResponse.json({
       candidates: candidates.map(view),
       totalCount: candidates.length,
@@ -354,6 +500,19 @@ export async function candidates(
   const base = "/api/v1/candidates/" + user.candidateId;
   let p = await own(token);
   let uploaded: Resume | undefined;
+  if (
+    req.method === "GET" &&
+    req.nextUrl.searchParams.get("format") === "pdf"
+  ) {
+    const pdf = await renderResume(presentation(p));
+    return new Response(new Uint8Array(pdf), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": "attachment; filename=resume.pdf",
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
   if (req.method === "PATCH") {
     const data = candidateProfileUpdateSchema.parse(await req.json());
     const {
@@ -395,13 +554,18 @@ export async function candidates(
     );
     if (
       Number(p.preferences?.details?.compensation?.minimum) !==
-      data.expectedSalaryNet
+        data.expectedSalaryNet ||
+      (data.preferredFormats &&
+        JSON.stringify(data.preferredFormats) !==
+          JSON.stringify(p.preferences?.details?.workFormats ?? []))
     )
       await update("/preferences", {
         expectedProfileVersion: p.profile.version,
         expectedVersion: p.preferences?.version || "0",
         details: {
           ...p.preferences?.details,
+          workFormats:
+            data.preferredFormats ?? p.preferences?.details?.workFormats,
           compensation: {
             minimum: String(data.expectedSalaryNet),
             currency: "RUB",
@@ -411,8 +575,32 @@ export async function candidates(
       });
   } else if (req.method === "POST") {
     if (req.headers.get("content-type")?.startsWith("multipart/form-data"))
-      uploaded = await upload(req, base, token, p);
-    else await profileAction(await req.json(), base, token, p);
+      uploaded = await upload(
+        (await req.formData()).get("file"),
+        base,
+        token,
+        p,
+      );
+    else {
+      const body = await req.json();
+      if (body.action === "generate_resume") {
+        const pdf = await renderResume(presentation(p));
+        const title = (
+          p.profile.details.headline || p.profile.details.displayName
+        )
+          .replace(/[^a-zA-Zа-яА-ЯёЁ0-9 ._-]/gu, "")
+          .trim()
+          .slice(0, 70);
+        uploaded = await upload(
+          new File([new Uint8Array(pdf)], "Резюме " + title + ".pdf", {
+            type: "application/pdf",
+          }),
+          base,
+          token,
+          p,
+        );
+      } else await profileAction(body, base, token, p);
+    }
     p = await own(token);
   }
   const { resumes } = await api<{ resumes: ResumeRecord[] }>(
@@ -441,23 +629,14 @@ export async function candidates(
     version: Number(p.profile.version),
     givenName: user.givenName,
     familyName: user.familyName,
+    middleName: user.middleName,
     email: user.email,
     skills: p.skills?.skills || [],
     preferredFormats: p.preferences?.details?.workFormats || [],
     expectedSalaryNet: Number(
       p.preferences?.details?.compensation?.minimum || 0,
     ),
-    experiences: (p.experiences || []).map((e) => ({
-      ...e.details,
-      experienceId: e.experienceId,
-      version: Number(e.version),
-      tags: [],
-    })),
-    educations: (p.educations || []).map((e) => ({
-      ...e.details,
-      educationId: e.educationId,
-      version: Number(e.version),
-    })),
+    ...timeline(p),
     resumes: items,
   };
   return NextResponse.json({ profile, resume: uploaded });

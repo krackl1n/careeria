@@ -23,9 +23,11 @@ const (
 )
 
 type RegistrationProfileInput struct {
-	FamilyName string
-	GivenName  string
-	MiddleName *string
+	FamilyName   string
+	GivenName    string
+	MiddleName   *string
+	City         *string
+	ContactPhone *string
 }
 
 type RegisterIdentityInput struct {
@@ -73,6 +75,8 @@ func (s *Service) RegisterIdentity(ctx context.Context, input RegisterIdentityIn
 		return RegisterIdentityOutput{}, apperr.New(apperr.TypeInvalidArgument, "registration_invalid_input", "registration profile is invalid", err)
 	}
 
+	profile.City = command.profile.City
+	profile.ContactPhone = command.profile.ContactPhone
 	encodedPassword, err := s.passwordHasher.Hash(command.password)
 	if err != nil {
 		return RegisterIdentityOutput{}, fmt.Errorf("hash registration password: %w", err)

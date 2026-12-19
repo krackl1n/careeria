@@ -122,6 +122,7 @@ export interface CalendarDate {
 }
 
 export interface SessionUser {
+  city?: string;
   id: string;
   subject: string;
   email: string;
@@ -186,7 +187,12 @@ export interface Vacancy {
   version: number;
   title: string;
   specialization:
-    "UNSPECIFIED" | "SOFTWARE_DEV" | "ANALYTICS" | "QA" | "DESIGN_UX" | "MANAGEMENT";
+    | "UNSPECIFIED"
+    | "SOFTWARE_DEV"
+    | "ANALYTICS"
+    | "QA"
+    | "DESIGN_UX"
+    | "MANAGEMENT";
   seniority: SeniorityLevel;
   description: string;
   responsibilities: string[];

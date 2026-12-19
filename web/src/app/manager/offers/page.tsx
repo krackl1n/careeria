@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +11,7 @@ import { bffFetch } from "@/lib/bff-client";
 import { formatRubles } from "@/lib/utils";
 
 export default function ManagerOffersAndProtocolsPage() {
-  const { data } = useQuery<{
+  const { data, isLoading, isError, refetch } = useQuery<{
     interviews: InterviewSession[];
     offers: JobOffer[];
   }>({
@@ -21,15 +22,16 @@ export default function ManagerOffersAndProtocolsPage() {
   const protocols = (data?.interviews ?? []).filter((iv) => iv.feedback);
   const offers = data?.offers ?? [];
 
+  if (isLoading) return <p role="status">Загружаем результаты…</p>;
+  if (isError) return <WorkspaceError retry={() => refetch()} />;
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="workspace-page">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
           Итоговые протоколы оценки и согласование офферов
         </h1>
         <p className="mt-1 text-xs text-slate-500">
-          Отправленные протоколы технических интервью защищены от изменений
-          задним числом (immutable audit).
+          Здесь собраны результаты интервью и предложения о работе.
         </p>
       </div>
 
@@ -37,6 +39,13 @@ export default function ManagerOffersAndProtocolsPage() {
         <h2 className="text-base font-semibold">
           Сохранённые протоколы технических интервью
         </h2>
+        {!protocols.length && (
+          <WorkspaceState
+            kind="file"
+            title="Пока нет протоколов"
+            description="После оценки интервью здесь появятся результаты."
+          />
+        )}
         {protocols.map((iv) => (
           <Card key={iv.interviewId} className="p-5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -72,6 +81,13 @@ export default function ManagerOffersAndProtocolsPage() {
         <h2 className="text-base font-semibold">
           Утверждённые цифровые офферы
         </h2>
+        {!offers.length && (
+          <WorkspaceState
+            kind="file"
+            title="Предложений пока нет"
+            description="Офферы появятся после оформления предложения кандидату."
+          />
+        )}
         {offers.map((off) => (
           <Card
             key={off.offerId}

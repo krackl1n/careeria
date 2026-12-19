@@ -2,6 +2,7 @@ import { z } from "zod";
 import { api, GatewayError } from "./gateway";
 
 type Member = {
+  displayName?: string;
   id: string;
   identityId: string;
   role: string;
@@ -49,15 +50,21 @@ export async function roster(base: string, token: string, owner: boolean) {
     ...invitations.map((i) => ({
       id: i.id,
       identityId: i.inviteeIdentityId,
+      displayName: "Приглашение",
       role: i.proposedRole,
       status: "INVITED",
       version: i.version,
     })),
-  ].map((m) => ({
+  ].map((m, index) => ({
     ...m,
     memberId: m.id,
-    fullName: m.identityId,
-    initials: m.identityId.slice(0, 2).toUpperCase(),
+    fullName: m.displayName || "Сотрудник " + (index + 1),
+    initials:
+      m.displayName
+        ?.split(" ")
+        .slice(0, 2)
+        .map((p) => p[0])
+        .join("") || "С",
     role: m.role.replace("MEMBER_ROLE_", ""),
     status: m.status.replace("MEMBER_STATUS_", ""),
   }));

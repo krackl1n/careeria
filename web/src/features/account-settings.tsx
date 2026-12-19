@@ -16,23 +16,55 @@ export default function AccountSettings() {
 
   const [busy, setBusy] = React.useState(false);
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="workspace-page">
       <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
-        Настройки безопасности и уведомлений
+        Настройки аккаунта
       </h1>
+
+      <Card className="p-6 space-y-4">
+        <div className="flex items-center gap-2.5 text-sm font-semibold">
+          <ShieldCheck className="h-4 w-4 text-emerald-600" />
+          Личные данные
+        </div>
+        <dl className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {[
+            ["Фамилия", session?.user?.familyName],
+            ["Имя", session?.user?.givenName],
+            ["Отчество", session?.user?.middleName],
+            ["Электронная почта", session?.user?.email],
+            ["Телефон", session?.user?.phoneNumber],
+            ["Город", session?.user?.city],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="mt-1 font-medium [overflow-wrap:anywhere]">
+                {value || "—"}
+              </dd>
+            </div>
+          ))}
+        </dl>{" "}
+      </Card>
 
       <Card className="space-y-4 p-6">
         <h2 className="text-sm font-semibold">Приглашение в компанию</h2>
         <p className="text-sm">
-          Передайте администратору свой ID аккаунта, чтобы получить персональное
+          Передайте администратору код аккаунта, чтобы получить персональное
           приглашение.
         </p>
-        <Input
-          aria-label="ID аккаунта"
-          readOnly
-          value={session?.user?.id ?? ""}
-          onFocus={(e) => e.currentTarget.select()}
-        />
+        <Button
+          variant="outline"
+          disabled={!session?.user}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(session!.user!.id);
+              notify("Код скопирован", "info");
+            } catch {
+              notify("Не удалось скопировать код", "error");
+            }
+          }}
+        >
+          Скопировать код аккаунта
+        </Button>{" "}
         <form
           className="flex flex-wrap gap-3"
           onSubmit={async (event) => {
@@ -66,27 +98,6 @@ export default function AccountSettings() {
           </Button>
         </form>
       </Card>
-      <Card className="p-6 space-y-4">
-        <div className="flex items-center gap-2.5 text-sm font-semibold">
-          <ShieldCheck className="h-4 w-4 text-emerald-600" />
-          Текущий сеанс
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5">
-            <div className="text-slate-400">Пользователь</div>
-            <div className="mt-0.5 font-semibold">
-              {session?.user?.displayName || "—"}
-            </div>
-          </div>
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5">
-            <div className="text-slate-400">Хранение токенов</div>
-            <div className="mt-0.5 font-semibold text-emerald-700 dark:text-emerald-400">
-              HttpOnly + SameSite=Lax Cookie (CSRF активен)
-            </div>
-          </div>
-        </div>
-      </Card>
-
       <Card className="p-6 space-y-4">
         <div className="flex items-center gap-2.5 text-sm font-semibold">
           <BellRing className="h-4 w-4 text-brand-600" />

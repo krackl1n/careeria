@@ -19,6 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	VacancyQueryService_GetVacancyContact_FullMethodName      = "/careeria.vacancy.v1.VacancyQueryService/GetVacancyContact"
 	VacancyQueryService_ListPublishedVacancies_FullMethodName = "/careeria.vacancy.v1.VacancyQueryService/ListPublishedVacancies"
 	VacancyQueryService_GetVacancyByID_FullMethodName         = "/careeria.vacancy.v1.VacancyQueryService/GetVacancyByID"
 	VacancyQueryService_ListCompanyVacancies_FullMethodName   = "/careeria.vacancy.v1.VacancyQueryService/ListCompanyVacancies"
@@ -28,6 +29,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type VacancyQueryServiceClient interface {
+	GetVacancyContact(ctx context.Context, in *GetVacancyContactRequest, opts ...grpc.CallOption) (*GetVacancyContactResponse, error)
 	ListPublishedVacancies(ctx context.Context, in *ListPublishedVacanciesRequest, opts ...grpc.CallOption) (*ListPublishedVacanciesResponse, error)
 	GetVacancyByID(ctx context.Context, in *GetVacancyByIDRequest, opts ...grpc.CallOption) (*GetVacancyByIDResponse, error)
 	ListCompanyVacancies(ctx context.Context, in *ListCompanyVacanciesRequest, opts ...grpc.CallOption) (*ListCompanyVacanciesResponse, error)
@@ -39,6 +41,16 @@ type vacancyQueryServiceClient struct {
 
 func NewVacancyQueryServiceClient(cc grpc.ClientConnInterface) VacancyQueryServiceClient {
 	return &vacancyQueryServiceClient{cc}
+}
+
+func (c *vacancyQueryServiceClient) GetVacancyContact(ctx context.Context, in *GetVacancyContactRequest, opts ...grpc.CallOption) (*GetVacancyContactResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetVacancyContactResponse)
+	err := c.cc.Invoke(ctx, VacancyQueryService_GetVacancyContact_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *vacancyQueryServiceClient) ListPublishedVacancies(ctx context.Context, in *ListPublishedVacanciesRequest, opts ...grpc.CallOption) (*ListPublishedVacanciesResponse, error) {
@@ -75,6 +87,7 @@ func (c *vacancyQueryServiceClient) ListCompanyVacancies(ctx context.Context, in
 // All implementations must embed UnimplementedVacancyQueryServiceServer
 // for forward compatibility.
 type VacancyQueryServiceServer interface {
+	GetVacancyContact(context.Context, *GetVacancyContactRequest) (*GetVacancyContactResponse, error)
 	ListPublishedVacancies(context.Context, *ListPublishedVacanciesRequest) (*ListPublishedVacanciesResponse, error)
 	GetVacancyByID(context.Context, *GetVacancyByIDRequest) (*GetVacancyByIDResponse, error)
 	ListCompanyVacancies(context.Context, *ListCompanyVacanciesRequest) (*ListCompanyVacanciesResponse, error)
@@ -88,6 +101,9 @@ type VacancyQueryServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedVacancyQueryServiceServer struct{}
 
+func (UnimplementedVacancyQueryServiceServer) GetVacancyContact(context.Context, *GetVacancyContactRequest) (*GetVacancyContactResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetVacancyContact not implemented")
+}
 func (UnimplementedVacancyQueryServiceServer) ListPublishedVacancies(context.Context, *ListPublishedVacanciesRequest) (*ListPublishedVacanciesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListPublishedVacancies not implemented")
 }
@@ -116,6 +132,24 @@ func RegisterVacancyQueryServiceServer(s grpc.ServiceRegistrar, srv VacancyQuery
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&VacancyQueryService_ServiceDesc, srv)
+}
+
+func _VacancyQueryService_GetVacancyContact_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetVacancyContactRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VacancyQueryServiceServer).GetVacancyContact(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VacancyQueryService_GetVacancyContact_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VacancyQueryServiceServer).GetVacancyContact(ctx, req.(*GetVacancyContactRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _VacancyQueryService_ListPublishedVacancies_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -179,6 +213,10 @@ var VacancyQueryService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "careeria.vacancy.v1.VacancyQueryService",
 	HandlerType: (*VacancyQueryServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetVacancyContact",
+			Handler:    _VacancyQueryService_GetVacancyContact_Handler,
+		},
 		{
 			MethodName: "ListPublishedVacancies",
 			Handler:    _VacancyQueryService_ListPublishedVacancies_Handler,

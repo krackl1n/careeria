@@ -1,4 +1,5 @@
 "use client";
+import { ContactRecruiter } from "@/features/contact-recruiter";
 import { VacancyExtras } from "@/features/vacancy-extras";
 import { isPage } from "@/domain/vacancy-page";
 import { VacancyDescription } from "@/components/vacancy-description";
@@ -41,7 +42,7 @@ import {
   SENIORITY_LABELS,
   WORK_FORMAT_LABELS,
 } from "@/lib/utils";
-import { PublicHeader } from "@/components/public-header";
+import { CatalogShell } from "@/components/catalog-shell";
 import { useAppUi, useSessionQuery } from "@/components/providers";
 
 export default function VacancyDetailsPage() {
@@ -103,9 +104,7 @@ export default function VacancyDetailsPage() {
   const comp = vacancy ? formatCompensation(vacancy.compensation) : null;
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] dark:bg-slate-950">
-      <PublicHeader />
-
+    <CatalogShell>
       <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
         <Link
           href="/"
@@ -151,7 +150,10 @@ export default function VacancyDetailsPage() {
                 </h1>
 
                 <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
-                  <Link href={"/companies/" + vacancy.companyId} className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:underline dark:text-slate-200">
+                  <Link
+                    href={"/companies/" + vacancy.companyId}
+                    className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:underline dark:text-slate-200"
+                  >
                     <Building2 className="h-4 w-4 text-brand-600" />
                     {vacancy.companyName}
                   </Link>
@@ -394,6 +396,10 @@ export default function VacancyDetailsPage() {
                       ? "Отправка отклика..."
                       : "Откликнуться на вакансию"}
                   </Button>
+                  <ContactRecruiter
+                    vacancyId={vacancy.vacancyId}
+                    title={vacancy.title}
+                  />
 
                   <div className="flex items-start gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-[11px] text-slate-500 dark:text-slate-400">
                     <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
@@ -408,6 +414,6 @@ export default function VacancyDetailsPage() {
           </div>
         )}
       </main>
-    </div>
+    </CatalogShell>
   );
 }

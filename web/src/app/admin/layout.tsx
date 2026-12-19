@@ -6,6 +6,11 @@ import {
   ArrowLeftRight,
   Building2,
   Briefcase,
+  MessageSquare,
+  Kanban,
+  UsersRound,
+  Calendar,
+  BarChart3,
   History,
   Settings,
   Users,
@@ -24,6 +29,7 @@ const ADMIN_NAV: SidebarNavItem[] = [
     icon: ArrowLeftRight,
   },
   { href: "/admin/audit", label: "История проверок", icon: History },
+  { href: "/admin/messages", label: "Сообщения", icon: MessageSquare },
   { href: "/admin/settings", label: "Настройки", icon: Settings },
 ];
 
@@ -35,30 +41,42 @@ export default function AdminWorkspaceLayout({
   const { data } = useSessionQuery();
   return (
     <WorkspaceShell
-      portalSubtitle="УПРАВЛЕНИЕ"
+      portalSubtitle="Управление компанией"
       navItems={
         data?.user?.companyRole === "OWNER"
           ? [
-              ...ADMIN_NAV,
+              {
+                href: "/recruiter/pipeline",
+                label: "Воронка найма",
+                icon: Kanban,
+              },
+              {
+                href: "/recruiter/talents",
+                label: "База талантов",
+                icon: UsersRound,
+              },
+              {
+                href: "/recruiter/calendar",
+                label: "Календарь встреч",
+                icon: Calendar,
+              },
+              {
+                href: "/recruiter/analytics",
+                label: "Аналитика",
+                icon: BarChart3,
+              },
               {
                 href: "/recruiter/vacancies",
                 label: "Вакансии",
                 icon: Briefcase,
               },
+              ...ADMIN_NAV,
             ]
           : ADMIN_NAV
       }
       defaultUserName="Профиль"
       defaultUserRole="Администратор"
       defaultInitials=""
-      topBreadcrumb={
-        <span className="flex min-w-0 items-center gap-2 font-semibold text-slate-800 dark:text-slate-100">
-          <Building2 className="h-4 w-4 shrink-0 text-slate-500" />
-          <span className="truncate">
-            {data?.user?.companyName ?? "Организация"}
-          </span>
-        </span>
-      }
     >
       {children}
     </WorkspaceShell>

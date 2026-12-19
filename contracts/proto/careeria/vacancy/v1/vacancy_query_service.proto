@@ -12,6 +12,16 @@ import "validate/validate.proto";
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1";
 
 service VacancyQueryService {
+  rpc GetVacancyContact(GetVacancyContactRequest) returns (GetVacancyContactResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/vacancies/{vacancy_id}/contact"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Vacancies"
+      summary: "Получить адресата для вопроса по вакансии"
+      description: "Возвращает идентификатор автора опубликованной вакансии для создания личного диалога без подачи отклика."
+      operation_id: "GetVacancyContact"
+    };
+  }
   rpc ListPublishedVacancies(ListPublishedVacanciesRequest) returns (ListPublishedVacanciesResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_PUBLIC;
     option (google.api.http) = {get: "/api/v1/vacancies"};
@@ -64,6 +74,15 @@ enum VacancyView {
   VACANCY_VIEW_COMPANY = 2;
 }
 
+message GetVacancyContactRequest {
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetVacancyContactResponse {
+  string peer_identity_id = 1;
+}
 message GetVacancyByIDRequest {
   string vacancy_id = 1 [
     (validate.rules).string.uuid = true,

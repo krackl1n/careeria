@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -41,7 +42,9 @@ export default function ManagerChecklistsPage() {
     "WEIGHTED" | "STRICT_AUTO" | "RUBRIC"
   >("WEIGHTED");
 
-  const { data } = useQuery<{ checklists: EvaluationChecklistTemplate[] }>({
+  const { data, isLoading, isError, refetch } = useQuery<{
+    checklists: EvaluationChecklistTemplate[];
+  }>({
     queryKey: ["bff", "assessments"],
     queryFn: () => bffFetch("/api/bff/assessments"),
   });
@@ -81,15 +84,14 @@ export default function ManagerChecklistsPage() {
   const checklists = data?.checklists ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="workspace-page">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
             Эталонные чек-листы оценки и банк задач Live Coding
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Формирование критериев оценки и стратегий скоринга (ScoringStrategy)
-            до публикации вакансии.
+            Настройте задания и критерии оценки для интервью.
           </p>
         </div>
 
@@ -105,6 +107,25 @@ export default function ManagerChecklistsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="col-span-full empty:hidden">
+          {isLoading ? (
+            <p role="status">Загружаем чек-листы…</p>
+          ) : isError ? (
+            <WorkspaceError retry={() => refetch()} />
+          ) : (
+            !checklists.length && (
+              <WorkspaceState
+                kind="task"
+                title="Нет чек-листов"
+                description="Подготовьте вопросы и критерии, чтобы оценивать кандидатов по одной шкале."
+                action={{
+                  label: "Добавить чек-лист",
+                  onClick: () => setModalOpen(true),
+                }}
+              />
+            )
+          )}
+        </div>
         {checklists.map((chk) => (
           <Card key={chk.checklistId} className="p-6 space-y-4">
             <div className="flex items-start justify-between gap-2">

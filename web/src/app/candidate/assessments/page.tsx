@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 import { clientId } from "@/lib/client-id";
 import { LanguageSelect } from "@/features/language-select";
 import { runtimes, supported, type Language } from "@/domain/languages";
@@ -223,17 +224,22 @@ export default function CandidateAssessmentsPage() {
     refetchInterval: 30000,
   });
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="workspace-page">
+      <div className="workspace-heading">
         <h1 className="text-2xl font-semibold">Назначенные задания</h1>
         <Button variant="outline" asChild>
           <Link href="/candidate/calendar">Календарь интервью</Link>
         </Button>
       </div>
       {list.isPending && <p>Загружаем задания…</p>}
-      {list.error && <p role="alert">{list.error.message}</p>}
-      {list.data?.assessments.length === 0 && (
-        <Card className="p-6">Назначенных заданий пока нет.</Card>
+      {list.error && <WorkspaceError retry={() => list.refetch()} />}
+      {!list.error && list.data?.assessments.length === 0 && (
+        <WorkspaceState
+          kind="task"
+          title="Заданий пока нет"
+          description="Когда рекрутер назначит тест или практическую задачу, здесь появятся условия и срок выполнения."
+          action={{ label: "К моим откликам", href: "/candidate/applications" }}
+        />
       )}
       {list.data?.assessments.map((item) => (
         <AssignmentCard key={item.session.id} item={item} />

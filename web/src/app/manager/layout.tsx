@@ -37,8 +37,8 @@ const MANAGER_NAV: SidebarNavItem[] = [
     icon: FileBadge,
   },
   {
-    href: "/recruiter/messages",
-    label: "Рабочий чат с HR",
+    href: "/manager/messages",
+    label: "Сообщения",
     icon: MessageSquare,
   },
 ];
@@ -52,17 +52,9 @@ export default function ManagerWorkspaceLayout({
     <WorkspaceShell
       roleBadge="Руководитель"
       navItems={MANAGER_NAV}
-      defaultUserName="Алексей Волков"
+      defaultUserName="Профиль"
       defaultUserRole="Нанимающий руководитель"
-      defaultInitials="АВ"
-      topBreadcrumb={
-        <span>
-          Кабинет интервьюера <span className="mx-1 text-slate-400">›</span>{" "}
-          <strong className="text-slate-800 dark:text-slate-100">
-            Отдел разработки и платформы
-          </strong>
-        </span>
-      }
+      defaultInitials=""
       headerRightSlot={
         <Button asChild size="auto">
           <Link

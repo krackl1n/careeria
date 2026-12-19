@@ -69,13 +69,16 @@ try {
     ? [
         "/admin/company",
         "/recruiter/vacancies",
+        "/recruiter/pipeline",
+        "/recruiter/analytics",
+        "/recruiter/calendar",
         "/recruiter/vacancies/new",
         "/companies",
         "/legal/terms",
         "/legal/privacy",
         "/legal/cookies",
       ]
-    : ["profile", "assessments", "messages", "applications"].map(
+    : ["profile", "assessments", "messages", "applications", "calendar"].map(
         (name) => "/candidate/" + name,
       );
   for (const route of routes) {
@@ -87,6 +90,101 @@ try {
       390,
       route,
     );
+    const empty = {
+      "/candidate/messages": "Пока нет переписки",
+      "/candidate/applications": "Вы ещё не откликались",
+      "/candidate/assessments": "Заданий пока нет",
+      "/candidate/calendar": "Встреч пока нет",
+      "/recruiter/calendar": "Встреч пока нет",
+      "/recruiter/vacancies": "Добавьте первую вакансию",
+      "/recruiter/analytics": "Пока нет данных для отчёта",
+      "/recruiter/pipeline": "Нет опубликованных вакансий",
+    };
+    if (empty[route])
+      await page
+        .getByText(empty[route], { exact: true })
+        .waitFor({ timeout: 5000 });
+    if (route === "/candidate/profile") {
+      await page.getByText("Какими инструментами вы пользуетесь?").waitFor();
+      const change = async (name, method = "POST", role = "button") => {
+        const result = page.waitForResponse(
+          (r) =>
+            r.url().endsWith("/candidates/me") &&
+            r.request().method() === method,
+          { timeout: 55000 },
+        );
+        await page.getByRole(role, { name, exact: true }).click();
+        const response = await result;
+        assert.ok(response.ok(), (await response.json()).error?.message);
+      };
+      await page.getByRole("combobox", { name: "Статус поиска" }).click();
+      await change("Рассматриваю предложения", "POST", "option");
+      await page.getByRole("button", { name: "Редактировать профиль" }).click();
+      await page.getByText("Тестов", { exact: true }).waitFor();
+      await page.getByText("Иван", { exact: true }).waitFor();
+      await page.locator("#field-headline").fill("Инженер данных");
+      await page.locator("#field-location").fill("Казань");
+      await page.locator("#field-expectedSalaryNet").fill("125000");
+      await page
+        .getByLabel("О себе", { exact: true })
+        .fill("Разрабатываю сервисы обработки данных.");
+      await page.getByRole("button", { name: "Удаленно" }).click();
+      await change("Сохранить изменения", "PATCH");
+      await page.getByRole("button", { name: "Добавить образование" }).click();
+      await page.getByLabel("Учебное заведение").fill("Казанский университет");
+      await change("Сохранить образование");
+      const click = (name) =>
+        page.getByRole("button", { name, exact: true }).click();
+      await click("Добавить место работы");
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Компания", { exact: true }).fill("Бюро данных");
+      await dialog.getByLabel("Должность").fill("Аналитик");
+      await dialog.getByLabel("Начало работы").fill("2020-03");
+      await dialog.getByRole("checkbox").click();
+      await dialog.getByLabel("Окончание работы").fill("2022-05");
+      await change("Сохранить опыт");
+      await click("Изменить опыт в Бюро данных");
+      await dialog.getByLabel("Должность").fill("Старший аналитик");
+      await change("Сохранить опыт");
+      await dialog.waitFor({ state: "hidden" });
+      const pdf = await page.request.get("/api/bff/candidates/me?format=pdf");
+      assert.equal((await pdf.body()).subarray(0, 5).toString(), "%PDF-");
+      await change("Сохранить в профиле");
+
+      await page.reload({ waitUntil: "networkidle" });
+      await page.getByText("Казанский университет").waitFor();
+      await page.getByText("Разрабатываю сервисы обработки данных.").waitFor();
+      await page.getByText(/Казань · Удаленно/).waitFor();
+      await page.getByText("Как видит работодатель").click();
+      await page.getByText("Казанский университет").waitFor();
+      await page.getByText("Старший аналитик").waitFor();
+      await page
+        .getByText(/2 года 3 месяца/)
+        .first()
+        .waitFor();
+      await page.goto("/candidate/profile", { waitUntil: "networkidle" });
+      await click("Удалить опыт в Бюро данных");
+      await change("Удалить");
+      await page.getByText("Старший аналитик").waitFor({ state: "detached" });
+    }
+    if (route === "/admin/company") {
+      assert.equal(
+        await page.getByRole("progressbar").getAttribute("aria-valuenow"),
+        "25",
+      );
+    }
+    if (route === "/candidate/applications") {
+      const endpoint = "**/api/bff/applications?scope=candidate";
+      await page.route(endpoint, (route) => route.abort());
+      await page.reload();
+      await page
+        .getByText("Не удалось загрузить данные")
+        .waitFor({ timeout: 15000 });
+      assert.equal(await page.getByText(empty[route]).count(), 0);
+      await page.unroute(endpoint);
+      await page.getByRole("button", { name: "Повторить" }).click();
+      await page.getByText(empty[route]).waitFor();
+    }
     console.log("PASS", route);
   }
   if (employer) {

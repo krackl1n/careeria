@@ -8,10 +8,11 @@ import (
 
 func toDomain(model row) *identityprofiledomain.Profile {
 	return &identityprofiledomain.Profile{
-		IdentityID:     identitydomain.ID(model.IdentityID),
-		FamilyName:     model.FamilyName,
-		GivenName:      model.GivenName,
-		MiddleName:     domain.ClonePointer(model.MiddleName),
+		IdentityID: identitydomain.ID(model.IdentityID),
+		FamilyName: model.FamilyName,
+		GivenName:  model.GivenName,
+		MiddleName: domain.ClonePointer(model.MiddleName),
+		City:       model.City, ContactPhone: model.ContactPhone,
 		Source:         identityprofiledomain.Source(model.Source),
 		AssuranceLevel: identityprofiledomain.AssuranceLevel(model.AssuranceLevel),
 		Version:        model.Version,

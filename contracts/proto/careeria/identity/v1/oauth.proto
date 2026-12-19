@@ -302,6 +302,7 @@ message GetUserInfoResponse {
       max_len: 255
     }
   ];
+  optional string city = 11;
 }
 
 // Стандартная ошибка OAuth 2.0 token/revocation endpoint.

@@ -153,6 +153,7 @@ var MethodAuthenticationPolicies = map[string]AuthenticationPolicy{
 	"/careeria.notification.v1.NotificationService/GetInbox":                     AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
 	"/careeria.notification.v1.NotificationService/ScheduleNotification":         AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
 	"/careeria.vacancy.v1.VacancyQueryService/GetVacancyByID":                    AuthenticationPolicy_AUTHENTICATION_POLICY_PUBLIC,
+	"/careeria.vacancy.v1.VacancyQueryService/GetVacancyContact":                 AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,
 	"/careeria.vacancy.v1.VacancyQueryService/ListCompanyVacancies":              AuthenticationPolicy_AUTHENTICATION_POLICY_PUBLIC,
 	"/careeria.vacancy.v1.VacancyQueryService/ListPublishedVacancies":            AuthenticationPolicy_AUTHENTICATION_POLICY_PUBLIC,
 	"/careeria.vacancy.v1.VacancyService/ArchiveVacancy":                         AuthenticationPolicy_AUTHENTICATION_POLICY_REQUIRED,

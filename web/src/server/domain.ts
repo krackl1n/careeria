@@ -9,23 +9,56 @@ import { hiring } from "./hiring";
 import { z } from "zod";
 import { chatMessageSchema } from "@/domain/schemas";
 
-async function conversations(req: NextRequest, token: string) {
+async function conversations(
+  req: NextRequest,
+  token: string,
+  user: ServerSessionPayload["user"],
+) {
   const base = "/api/v1/communication/conversations";
   if (req.method === "POST") {
     const data = await req.json();
-    const id = z.string().uuid().parse(data.conversationId);
     const { body } = chatMessageSchema.parse(data);
+    let id: string;
+    if (data.vacancyId || data.candidateId) {
+      let peerIdentityId: string;
+      if (data.candidateId) {
+        if (!user.companyId || user.role === "CANDIDATE")
+          throw new GatewayError(403, "Нужен профиль работодателя");
+        const candidateId = z.string().uuid().parse(data.candidateId);
+        const result = await api<{ peerIdentityId?: string }>(
+          "/api/v1/candidates/" + candidateId + "?resolve_chat_recipient=true",
+          token,
+        );
+        peerIdentityId = z.string().uuid().parse(result.peerIdentityId);
+      } else {
+        if (user.role !== "CANDIDATE")
+          throw new GatewayError(403, "Нужен профиль соискателя");
+        const vacancy = z.string().uuid().parse(data.vacancyId);
+        ({ peerIdentityId } = await api<{ peerIdentityId: string }>(
+          "/api/v1/vacancies/" + vacancy + "/contact",
+          token,
+        ));
+      }
+      if (peerIdentityId === user.id)
+        throw new GatewayError(409, "Нельзя написать самому себе");
+      const result = await api<{ conversation: { id: string } }>(
+        "/api/v1/communication/direct-conversations",
+        token,
+        { operationId: crypto.randomUUID(), peerIdentityId },
+      );
+      id = result.conversation.id;
+    } else id = z.string().uuid().parse(data.conversationId);
+
     const { conversation } = await api<{ conversation: { version: string } }>(
       base + "/" + id,
       token,
     );
-    return NextResponse.json(
-      await api(base + "/" + id + "/messages", token, {
-        operationId: crypto.randomUUID(),
-        expectedConversationVersion: conversation.version,
-        content: body,
-      }),
-    );
+    await api(base + "/" + id + "/messages", token, {
+      operationId: crypto.randomUUID(),
+      expectedConversationVersion: conversation.version,
+      content: body,
+    });
+    return NextResponse.json({ conversationId: id });
   }
   type Summary = {
     conversation: {
@@ -42,36 +75,62 @@ async function conversations(req: NextRequest, token: string) {
     token,
   );
   const items = await Promise.all(
-    conversations.map(async ({ conversation: c, lastReadSequence }) => {
-      const { messages } = await api<{
+    (conversations ?? []).map(async ({ conversation: c, lastReadSequence }) => {
+      const meta = api<{
+        participants: { identityId: string; displayName?: string }[];
+      }>(base + "/" + c.id, token).catch(() => null);
+      const { messages = [] } = await api<{
         messages: {
           message: {
             id: string;
             content: string;
             senderId: string;
+            sequence: string;
             createdAt: string;
           };
         }[];
       }>(base + "/" + c.id + "/messages?page_size=50", token);
       const contextType = c.type.replace("CONVERSATION_TYPE_", "");
+      const participants = (await meta)?.participants ?? [];
+      const peer = participants
+        .find((p) => p.identityId !== user.id)
+        ?.displayName?.trim();
+      const name =
+        peer && !/^test\s+user$/i.test(peer)
+          ? peer
+          : contextType === "APPLICATION"
+            ? "Обсуждение отклика"
+            : user.role === "CANDIDATE"
+              ? "Представитель компании"
+              : "Соискатель";
       return {
         conversationId: c.id,
         contextType,
         applicationId: contextType === "APPLICATION" ? c.contextId : undefined,
-        participantName: c.contextId || c.id,
-        participantInitials: "",
+        participantName: name,
+        participantInitials: name
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((p) => p[0])
+          .join("")
+          .toUpperCase(),
         participantSubtitle: "",
         readOnly: c.status !== "CONVERSATION_STATUS_ACTIVE",
-        unreadCount: Number(c.lastMessageSequence) - Number(lastReadSequence),
-        messages: messages.map(({ message: m }) => ({
-          messageId: m.id,
-          conversationId: c.id,
-          senderId: m.senderId,
-          senderName: m.senderId,
-          body: m.content,
-          createdAt: m.createdAt,
-          reactions: [],
-        })),
+        unreadCount:
+          Number(c.lastMessageSequence) - Number(lastReadSequence ?? 0),
+        messages: messages
+          .sort(
+            (a, b) => Number(a.message.sequence) - Number(b.message.sequence),
+          )
+          .map(({ message: m }) => ({
+            messageId: m.id,
+            conversationId: c.id,
+            senderId: m.senderId,
+            senderName: m.senderId === user.id ? "Вы" : name,
+            body: m.content,
+            createdAt: m.createdAt,
+            reactions: [],
+          })),
       };
     }),
   );
@@ -242,7 +301,7 @@ export async function domain(
     return NextResponse.json({ notifications, unreadCount: 0 });
   }
   if (area === "conversations" && !id && (read || method === "POST"))
-    return conversations(req, token);
+    return conversations(req, token, user);
   if (area === "assessments" && id && (user.candidateId || user.companyId))
     return assessmentSession(req, path, token);
   if (area === "assessments" && !id && read) {

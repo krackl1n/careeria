@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Bookmark, Link2, MapPin } from "lucide-react";
-import { PublicHeader } from "@/components/public-header";
+import { CatalogShell } from "@/components/catalog-shell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAppUi, useSessionQuery } from "@/components/providers";
@@ -206,8 +206,7 @@ export default function CompanyPage() {
   const { data, isError, refetch } = useDirectory();
   const jobs = data?.filter((job) => job.companyId === id);
   return (
-    <div className="min-h-screen bg-[#f5f7fb] dark:bg-slate-950">
-      <PublicHeader />
+    <CatalogShell>
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <Link
           href="/companies"
@@ -234,6 +233,6 @@ export default function CompanyPage() {
           </div>
         )}
       </main>
-    </div>
+    </CatalogShell>
   );
 }

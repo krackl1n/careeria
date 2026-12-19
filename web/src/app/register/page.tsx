@@ -1,4 +1,5 @@
 "use client";
+import { Switch } from "@/components/ui/switch";
 import { LegalAcceptance } from "@/components/legal-acceptance";
 import { revision } from "@/domain/legal";
 import { useWatch } from "react-hook-form";
@@ -35,6 +36,7 @@ export default function RegisterPage() {
       familyName: "",
       givenName: "",
       middleName: "",
+      city: "",
       email: "",
       phoneNumber: "",
       companyName: "",
@@ -48,6 +50,7 @@ export default function RegisterPage() {
   }, [form]);
   const selectedRole = useWatch({ control: form.control, name: "role" });
 
+  const [noMiddleName, setNoMiddleName] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [step, setStep] = useState("");
   const [code, setCode] = useState("");
@@ -164,7 +167,7 @@ export default function RegisterPage() {
                 ) : (
                   <p>
                     {step === "consent"
-                      ? "Разрешить Careeria доступ к имени и данным профиля?"
+                      ? "Разрешить Careeria доступ к профилю, почте и телефону?"
                       : "Отложить настройку дополнительной защиты входа?"}
                   </p>
                 )}
@@ -234,6 +237,57 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
+                <div className="space-y-2">
+                  <Label htmlFor="middle-name">Отчество</Label>
+                  <Input
+                    id="middle-name"
+                    autoComplete="additional-name"
+                    maxLength={255}
+                    {...form.register("middleName")}
+                    disabled={noMiddleName}
+                    placeholder="Если есть"
+                  />
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Switch
+                      checked={noMiddleName}
+                      onCheckedChange={(v) => {
+                        setNoMiddleName(v);
+                        if (v) form.setValue("middleName", "");
+                      }}
+                    />
+                    Нет отчества
+                  </label>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="register-city">Город</Label>
+                    <Input
+                      autoComplete="address-level2"
+                      maxLength={120}
+                      id="register-city"
+                      placeholder="Необязательно"
+                      {...form.register("city")}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="register-phone">Телефон для связи</Label>
+                    <Input
+                      autoComplete="tel"
+                      type="tel"
+                      id="register-phone"
+                      placeholder="+7 999 123-45-67"
+                      {...form.register("phoneNumber")}
+                    />
+                    {form.formState.errors.phoneNumber && (
+                      <p className="text-xs text-red-600">
+                        {form.formState.errors.phoneNumber.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Город и телефон можно пропустить. Для входа используйте почту.
+                </p>
                 {selectedRole !== "CANDIDATE" && (
                   <div>
                     <Label

@@ -203,7 +203,7 @@ export function VacancyBuilderForm({
     })();
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="workspace-page">
       {/* Top Action Header (Fig 4.17) */}
       <Card className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">

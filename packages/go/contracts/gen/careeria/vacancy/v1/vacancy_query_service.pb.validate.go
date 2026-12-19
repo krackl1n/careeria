@@ -38,6 +38,232 @@ var (
 // define the regex for a UUID once up-front
 var _vacancy_query_service_uuidPattern = regexp.MustCompile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
+// Validate checks the field values on GetVacancyContactRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetVacancyContactRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetVacancyContactRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetVacancyContactRequestMultiError, or nil if none found.
+func (m *GetVacancyContactRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetVacancyContactRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if err := m._validateUuid(m.GetVacancyId()); err != nil {
+		err = GetVacancyContactRequestValidationError{
+			field:  "VacancyId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return GetVacancyContactRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+func (m *GetVacancyContactRequest) _validateUuid(uuid string) error {
+	if matched := _vacancy_query_service_uuidPattern.MatchString(uuid); !matched {
+		return errors.New("invalid uuid format")
+	}
+
+	return nil
+}
+
+// GetVacancyContactRequestMultiError is an error wrapping multiple validation
+// errors returned by GetVacancyContactRequest.ValidateAll() if the designated
+// constraints aren't met.
+type GetVacancyContactRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetVacancyContactRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetVacancyContactRequestMultiError) AllErrors() []error { return m }
+
+// GetVacancyContactRequestValidationError is the validation error returned by
+// GetVacancyContactRequest.Validate if the designated constraints aren't met.
+type GetVacancyContactRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetVacancyContactRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetVacancyContactRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetVacancyContactRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetVacancyContactRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetVacancyContactRequestValidationError) ErrorName() string {
+	return "GetVacancyContactRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetVacancyContactRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetVacancyContactRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetVacancyContactRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetVacancyContactRequestValidationError{}
+
+// Validate checks the field values on GetVacancyContactResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *GetVacancyContactResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on GetVacancyContactResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// GetVacancyContactResponseMultiError, or nil if none found.
+func (m *GetVacancyContactResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *GetVacancyContactResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	// no validation rules for PeerIdentityId
+
+	if len(errors) > 0 {
+		return GetVacancyContactResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// GetVacancyContactResponseMultiError is an error wrapping multiple validation
+// errors returned by GetVacancyContactResponse.ValidateAll() if the
+// designated constraints aren't met.
+type GetVacancyContactResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m GetVacancyContactResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m GetVacancyContactResponseMultiError) AllErrors() []error { return m }
+
+// GetVacancyContactResponseValidationError is the validation error returned by
+// GetVacancyContactResponse.Validate if the designated constraints aren't met.
+type GetVacancyContactResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e GetVacancyContactResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e GetVacancyContactResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e GetVacancyContactResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e GetVacancyContactResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e GetVacancyContactResponseValidationError) ErrorName() string {
+	return "GetVacancyContactResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e GetVacancyContactResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sGetVacancyContactResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = GetVacancyContactResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = GetVacancyContactResponseValidationError{}
+
 // Validate checks the field values on GetVacancyByIDRequest with the rules
 // defined in the proto definition for this message. If any rules are
 // violated, the first error encountered is returned, or nil if there are no violations.

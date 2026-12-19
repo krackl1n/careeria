@@ -14,6 +14,7 @@ export function Choice<T extends string>({
   onChange,
   options,
   className,
+  disabled,
   triggerRef,
   onBlur,
 }: {
@@ -22,11 +23,12 @@ export function Choice<T extends string>({
   onChange: (value: T) => void;
   options: readonly { value: T; label: string }[];
   className?: string;
+  disabled?: boolean;
   triggerRef?: React.Ref<HTMLButtonElement>;
   onBlur?: () => void;
 }) {
   return (
-    <Select value={value} onValueChange={onChange}>
+    <Select disabled={disabled} value={value} onValueChange={onChange}>
       <SelectTrigger
         ref={triggerRef}
         onBlur={onBlur}

@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +56,9 @@ import type { InterviewSession } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
 
 export default function RecruiterCalendarPage() {
-  const { data } = useQuery<{ interviews: InterviewSession[] }>({
+  const { data, isLoading, isError, refetch } = useQuery<{
+    interviews: InterviewSession[];
+  }>({
     refetchInterval: 10000,
     queryKey: ["bff", "interviews"],
     queryFn: () => bffFetch("/api/bff/interviews"),
@@ -67,10 +70,10 @@ export default function RecruiterCalendarPage() {
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="workspace-page">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
-          Календарь технических и скрининг-собеседований
+          Календарь собеседований
         </h1>
         <p className="mt-1 text-xs text-slate-500">
           Время встреч указано в вашем часовом поясе.
@@ -78,6 +81,33 @@ export default function RecruiterCalendarPage() {
       </div>
 
       <div className="space-y-3.5">
+        {isLoading ? (
+          <p role="status">Загружаем встречи…</p>
+        ) : isError ? (
+          <WorkspaceError retry={() => refetch()} />
+        ) : (
+          !interviews.length && (
+            <WorkspaceState
+              kind="calendar"
+              title="Встреч пока нет"
+              description={
+                session?.user?.role === "CANDIDATE"
+                  ? "Когда работодатель предложит время интервью, приглашение появится здесь."
+                  : "Здесь появятся назначенные собеседования и ссылки для подключения."
+              }
+              action={
+                session?.user?.role === "CANDIDATE"
+                  ? {
+                      label: "К моим откликам",
+                      href: "/candidate/applications",
+                    }
+                  : session?.user?.role === "HIRING_MANAGER"
+                    ? undefined
+                    : { label: "К воронке найма", href: "/recruiter/pipeline" }
+              }
+            />
+          )
+        )}
         {interviews.map((iv) => (
           <Card
             key={iv.interviewId}

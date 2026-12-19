@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
@@ -17,7 +18,9 @@ export default function ManagerApprovalsPage() {
   const qc = useQueryClient();
   const { notify } = useAppUi();
 
-  const { data, isLoading } = useQuery<{ applications: JobApplication[] }>({
+  const { data, isLoading, isError, refetch } = useQuery<{
+    applications: JobApplication[];
+  }>({
     queryKey: ["bff", "applications", "manager"],
     refetchInterval: 10000,
     queryFn: () => bffFetch("/api/bff/applications"),
@@ -52,7 +55,7 @@ export default function ManagerApprovalsPage() {
     onError: (err) => notify(err.message, "error"),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
-      notify("Анкета отклонена с сохранением причины в журнале FSM", "info");
+      notify("Анкета отклонена. Причина сохранена в истории отбора", "info");
     },
   });
 
@@ -64,7 +67,7 @@ export default function ManagerApprovalsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="workspace-page">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
           Согласование кандидатов и допуск к техническому интервью
@@ -77,6 +80,14 @@ export default function ManagerApprovalsPage() {
 
       {isLoading ? (
         <Skeleton className="h-64 rounded-xl" />
+      ) : isError ? (
+        <WorkspaceError retry={() => refetch()} />
+      ) : !apps.length ? (
+        <WorkspaceState
+          kind="people"
+          title="Нет заявок на согласование"
+          description="Здесь появятся кандидаты, которых рекрутер передаст вам на согласование."
+        />
       ) : (
         <div className="space-y-4">
           {apps.map((app) => (

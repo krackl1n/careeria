@@ -11,5 +11,5 @@ func (a *App) DirectoryHandler() (*handler.Handler, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create identity directory service: %w", err)
 	}
-	return handler.NewHandler(service)
+	return handler.NewHandler(service, a.IdentityProfiles())
 }

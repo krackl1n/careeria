@@ -16,6 +16,7 @@ func (a *App) ConversationHandler() (*handler.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	h.Names = a.dependencies.Identities
 	a.conversationHandler = h
 	return h, nil
 }

@@ -33,3 +33,7 @@
 ### [6. Промпт-инжиниринг ПО](06-prompt-engineering/index.md)
 - [6.1. Сравнительный анализ и обоснование выбора LLM-моделей разработки ПО](06-prompt-engineering/01-llm-comparative-analysis.md)
 - [6.2. Промпт ПО по технологии](06-prompt-engineering/02-prompt-engineering-patterns.md)
+
+### [7. ML-генерация кода MVP](07-mvp/index.md)
+- [7.1 Описание MVP](07-mvp/01-description.md)
+- [7.2 Демонстрация MVP](07-mvp/02-demonstration.md)

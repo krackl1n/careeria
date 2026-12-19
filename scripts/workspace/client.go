@@ -26,6 +26,6 @@ func main() {
 	defer cancel()
 	_, err = pb.NewSigningKeyAdminServiceClient(conn).CreateSigningKey(ctx, &pb.CreateSigningKeyRequest{}, grpc.WaitForReady(true))
 	check(err)
-	_, err = pb.NewOAuthClientAdminServiceClient(conn).CreatePublicOAuthClient(ctx, &pb.CreatePublicOAuthClientRequest{ClientId: "careeria-web-local-http", Name: "Careeria Web", RedirectUris: []string{"http://127.0.0.1:13000/api/bff/auth/callback"}, Scopes: []string{"openid", "profile"}, EnableRefreshTokens: true})
+	_, err = pb.NewOAuthClientAdminServiceClient(conn).CreatePublicOAuthClient(ctx, &pb.CreatePublicOAuthClientRequest{ClientId: "careeria-web-profile-http", Name: "Careeria Web", RedirectUris: []string{"http://127.0.0.1:13000/api/bff/auth/callback"}, Scopes: []string{"openid", "profile", "email", "phone"}, EnableRefreshTokens: true})
 	check(err)
 }

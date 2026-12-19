@@ -12,9 +12,11 @@ import (
 type Profile struct {
 	IdentityID identitydomain.ID
 
-	FamilyName string
-	GivenName  string
-	MiddleName *string
+	FamilyName   string
+	GivenName    string
+	MiddleName   *string
+	City         *string
+	ContactPhone *string
 
 	Source         Source
 	AssuranceLevel AssuranceLevel

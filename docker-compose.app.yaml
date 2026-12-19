@@ -180,7 +180,7 @@ services:
       API_GATEWAY_URL: http://api-gateway:8080
       GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
       BFF_COOKIE_SECURE: "false"
-      OAUTH_CLIENT_ID: careeria-web-local-http
+      OAUTH_CLIENT_ID: careeria-web-profile-http
       OAUTH_REDIRECT_URI: http://127.0.0.1:13000/api/bff/auth/callback
     secrets: [session, offer.crt, offer.p12, signing]
     networks: [frontend, transfers, ingress]

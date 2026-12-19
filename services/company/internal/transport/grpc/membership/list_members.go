@@ -30,6 +30,17 @@ func (h *Handler) ListMembers(ctx context.Context, req *pb.ListMembersRequest) (
 		return nil, fmt.Errorf("membership.ListMembers response: %w", err)
 	}
 
+	if h.Names != nil && len(response.Members) > 0 {
+		ids := make([]string, 0, len(response.Members))
+		for _, m := range response.Members {
+			ids = append(ids, m.IdentityId)
+		}
+		if names, err := h.Names.DisplayNames(ctx, ids); err == nil {
+			for _, m := range response.Members {
+				m.DisplayName = names[m.IdentityId]
+			}
+		}
+	}
 	return response, nil
 }
 

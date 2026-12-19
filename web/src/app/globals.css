@@ -163,3 +163,25 @@ body:has(.cookie-notice) {
     scale: 0.98;
   }
 }
+
+@media (min-width: 64rem) {
+  body:has(.workspace-sidebar) footer {
+    margin-left: 16rem;
+  }
+}
+
+@layer components {
+  .workspace-page {
+    @apply w-full min-w-0 space-y-5 sm:space-y-6;
+  }
+  .workspace-heading {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+  .workspace-page h1 {
+    @apply text-2xl font-semibold leading-tight text-foreground;
+    overflow-wrap: anywhere;
+  }
+  .workspace-page h2 {
+    @apply font-semibold leading-snug;
+  }
+}

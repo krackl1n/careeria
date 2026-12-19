@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "test:gateway": "TEST_REAL_GATEWAY=1 vitest run tests/gateway.integration.test.ts",
     "test:live": "node e2e/live.mjs",
+    "test:portals": "node e2e/portals.mjs",
     "test:browser": "node e2e/candidate.mjs",
     "test:e2e": "npm run test:gateway"
   },

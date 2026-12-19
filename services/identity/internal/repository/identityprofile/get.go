@@ -19,7 +19,7 @@ func (r *PostgresRepository) Get(
 			identity_id,
 			family_name,
 			given_name,
-			middle_name,
+			middle_name, city, contact_phone,
 			source,
 			assurance_level,
 			version,
