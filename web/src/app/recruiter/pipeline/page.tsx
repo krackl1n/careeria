@@ -1,4 +1,9 @@
 "use client";
+import {
+  DateTimePicker,
+  emptyTime,
+  localTimeValue,
+} from "@/components/date-time-picker";
 import { ApplicationMaterials } from "@/components/application-materials";
 import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 import { Card } from "@/components/ui/card";
@@ -125,7 +130,8 @@ function Pipeline() {
   const [requestedStage, setTargetStage] = useState<PipelineStage>("INTERVIEW");
   const [reason, setReason] = useState("");
   const [rejectCode, setRejectCode] = useState<RejectCode>("NOT_QUALIFIED");
-  const [interviewDate, setInterviewDate] = useState("");
+  const [interviewDateFields, setInterviewDate] = useState(emptyTime);
+  const interviewDate = localTimeValue(interviewDateFields);
   const [location, setLocation] = useState("");
   const [meetingFormat, setMeetingFormat] =
     useState<MeetingFormat>("ONLINE_LIVEKIT");
@@ -136,10 +142,11 @@ function Pipeline() {
   );
   const [offerSalary, setOfferSalary] = useState(0);
   const [offerGrade, setOfferGrade] = useState("");
-  const [offerExpiry, setOfferExpiry] = useState("");
+  const [offerExpiryFields, setOfferExpiry] = useState(emptyTime);
+  const offerExpiry = localTimeValue(offerExpiryFields);
   const openOffer = (app: JobApplication) => {
     setOfferGrade("");
-    setOfferExpiry("");
+    setOfferExpiry(emptyTime);
     setOfferSalary(0);
     setOfferModalApp(app);
   };
@@ -232,7 +239,7 @@ function Pipeline() {
   ) => {
     setSelectedAppId(app.applicationId);
     setReason("");
-    setInterviewDate("");
+    setInterviewDate(emptyTime);
     const nextList = recruiterStages(app);
     const chosen =
       preferredNext && nextList.includes(preferredNext)
@@ -267,7 +274,7 @@ function Pipeline() {
       await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
       await qc.invalidateQueries({ queryKey: ["bff", "interviews"] });
       setReason("");
-      setInterviewDate("");
+      setInterviewDate(emptyTime);
       notify(
         `Этап кандидата ${selectedApp?.candidateName} переведён в «${targetStage && PIPELINE_STAGE_LABELS[targetStage]}»`,
         "success",
@@ -990,20 +997,11 @@ function Pipeline() {
 
                         {targetStage === "INTERVIEW" && (
                           <>
-                            <div>
-                              <Label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                Дата и время встречи
-                              </Label>
-                              <Input
-                                aria-label="Дата и время встречи"
-                                type="datetime-local"
-                                value={interviewDate}
-                                onChange={(e) =>
-                                  setInterviewDate(e.target.value)
-                                }
-                                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium"
-                              />
-                            </div>
+                            <DateTimePicker
+                              label="Дата и время встречи"
+                              value={interviewDateFields}
+                              onChange={setInterviewDate}
+                            />
 
                             <div>
                               <Label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -1060,7 +1058,10 @@ function Pipeline() {
                             !targetStage ||
                             reason.trim().length < 3 ||
                             transitionMutation.isPending ||
-                            (targetStage === "INTERVIEW" && !interviewDate)
+                            (targetStage === "INTERVIEW" &&
+                              (!interviewDate ||
+                                Date.parse(interviewDate) <=
+                                  new Date().getTime()))
                           }
                           className="h-auto w-full whitespace-normal text-xs"
                         >
@@ -1111,14 +1112,12 @@ function Pipeline() {
                 onChange={(e) => setOfferGrade(e.target.value)}
               />
             </Label>
-            <Label className="grid gap-2 text-sm">
-              Срок действия по местному времени, минимум 24 часа
-              <Input
-                type="datetime-local"
-                value={offerExpiry}
-                onChange={(e) => setOfferExpiry(e.target.value)}
-              />
-            </Label>
+            <DateTimePicker
+              label="Срок действия по местному времени, минимум 24 часа"
+              expiry
+              value={offerExpiryFields}
+              onChange={setOfferExpiry}
+            />
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="outline" onClick={() => setOfferModalApp(null)}>
                 Отмена

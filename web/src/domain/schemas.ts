@@ -102,8 +102,16 @@ export const addSkillSchema = z.object({
 
 export type AddSkillValues = z.infer<typeof addSkillSchema>;
 
-const careerYear = z.coerce.number().int().min(1900).max(9999);
-const careerMonth = z.coerce.number().int().min(1).max(12);
+const careerYear = z.coerce
+  .number({ error: "Выберите год" })
+  .int("Выберите год")
+  .min(1900, "Выберите год начиная с 1900")
+  .max(9999, "Проверьте год");
+const careerMonth = z.coerce
+  .number({ error: "Выберите месяц" })
+  .int("Выберите месяц")
+  .min(1, "Выберите месяц")
+  .max(12, "Выберите месяц");
 export const addExperienceSchema = z
   .object({
     title: z.string().trim().min(1, "Укажите должность").max(300),

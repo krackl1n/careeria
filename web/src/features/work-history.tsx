@@ -11,6 +11,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { Choice } from "@/components/choice";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,7 +19,7 @@ import { WorkspaceState } from "@/components/workspace-state";
 import type { WorkExperience } from "@/domain/types";
 import {
   currentMonth,
-  monthInput,
+  monthNumber,
   durationLabel,
   experienceMonths,
   periodLabel,
@@ -123,6 +124,58 @@ export function WorkHistory({ items }: { items: WorkExperience[] }) {
     </Card>
   );
 }
+type MonthSelection = { year?: number; month?: number };
+const months = Array.from({ length: 12 }, (_, i) => ({
+  value: String(i + 1),
+  label: new Date(2020, i, 1)
+    .toLocaleString("ru-RU", { month: "long" })
+    .replace(/^./, (c) => c.toUpperCase()),
+}));
+function MonthPicker({
+  label,
+  value,
+  onChange,
+  minYear = 1900,
+}: {
+  label: string;
+  value: MonthSelection;
+  onChange: (v: MonthSelection) => void;
+  minYear?: number;
+}) {
+  const now = currentMonth();
+  const limit = value.year === now.year ? now.month : 12;
+  return (
+    <fieldset className="min-w-0 space-y-2">
+      <legend className="text-sm font-medium">{label}</legend>
+      <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
+        <Choice
+          label="Месяц"
+          value={String(value.month ?? "")}
+          options={months.slice(0, limit)}
+          onChange={(m) => onChange({ ...value, month: Number(m) })}
+        />
+        <Choice
+          label="Год"
+          value={String(value.year ?? "")}
+          options={Array.from({ length: now.year - minYear + 1 }, (_, i) => ({
+            value: String(now.year - i),
+            label: String(now.year - i),
+          }))}
+          onChange={(y) => {
+            const year = Number(y);
+            onChange({
+              year,
+              month:
+                year === now.year && value.month && value.month > now.month
+                  ? undefined
+                  : value.month,
+            });
+          }}
+        />
+      </div>
+    </fieldset>
+  );
+}
 function ExperienceEditor({
   item,
   remove,
@@ -130,14 +183,30 @@ function ExperienceEditor({
 }: Editor & { close: () => void }) {
   const client = useQueryClient();
   const [current, setCurrent] = useState(!item?.endedOn);
-  const [start, setStart] = useState(item ? monthInput(item.startedOn) : "");
-  const [end, setEnd] = useState(item?.endedOn ? monthInput(item.endedOn) : "");
+  const [start, setStart] = useState<MonthSelection>(item?.startedOn ?? {});
+  const [end, setEnd] = useState<MonthSelection>(item?.endedOn ?? {});
+  const [attempted, setAttempted] = useState(false);
   const [issue, setIssue] = useState("");
-  const max = monthInput(currentMonth());
-  const [startYear, startMonth] = start.split("-").map(Number);
-  const [endYear, endMonth] = end.split("-").map(Number);
-  const valid =
-    start && start <= max && (current || (end >= start && end <= max));
+  const { year: startYear, month: startMonth } = start;
+  const { year: endYear, month: endMonth } = end;
+  const first =
+    startYear && startMonth
+      ? { year: startYear, month: startMonth, day: 1 }
+      : undefined;
+  const last =
+    endYear && endMonth
+      ? { year: endYear, month: endMonth, day: 1 }
+      : undefined;
+  const dateError = !first
+    ? "Выберите месяц и год начала работы"
+    : current
+      ? ""
+      : !last
+        ? "Выберите месяц и год окончания работы или отметьте «Работаю здесь сейчас»"
+        : monthNumber(last) < monthNumber(first)
+          ? "Окончание работы раньше начала"
+          : "";
+  const valid = first && !dateError;
   const change = useMutation({
     mutationFn: (json: Record<string, unknown>) =>
       bffFetch("/api/bff/candidates/me", { json }),
@@ -181,6 +250,8 @@ function ExperienceEditor({
               change.mutate({ ...target, action: "remove_experience" });
               return;
             }
+            setAttempted(true);
+            if (dateError) return;
             const parsed = addExperienceSchema.safeParse({
               ...Object.fromEntries(new FormData(event.currentTarget)),
               startYear,
@@ -223,29 +294,22 @@ function ExperienceEditor({
                 />
               </Label>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Label className="grid min-w-0 gap-2">
-                  Начало работы
-                  <Input
-                    type="month"
-                    min="1900-01"
-                    max={max}
-                    required
-                    value={start}
-                    onChange={(e) => setStart(e.target.value)}
+                <MonthPicker
+                  label="Начало работы"
+                  value={start}
+                  onChange={(v) => {
+                    setStart(v);
+                    if (v.year && end.year && v.year > end.year) setEnd({});
+                  }}
+                />
+                {!current && (
+                  <MonthPicker
+                    label="Окончание работы"
+                    minYear={start.year}
+                    value={end}
+                    onChange={setEnd}
                   />
-                </Label>
-                <Label className="grid min-w-0 gap-2">
-                  Окончание работы
-                  <Input
-                    type="month"
-                    disabled={current}
-                    required={!current}
-                    min={start || "1900-01"}
-                    max={max}
-                    value={current ? "" : end}
-                    onChange={(e) => setEnd(e.target.value)}
-                  />
-                </Label>
+                )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label className="flex items-center gap-2">
@@ -255,7 +319,7 @@ function ExperienceEditor({
                   />
                   Работаю здесь сейчас
                 </Label>
-                {valid && (
+                {valid && first && (
                   <span
                     className="text-sm text-muted-foreground"
                     aria-live="polite"
@@ -263,14 +327,8 @@ function ExperienceEditor({
                     {durationLabel(
                       experienceMonths([
                         {
-                          startedOn: {
-                            year: startYear,
-                            month: startMonth,
-                            day: 1,
-                          },
-                          endedOn: current
-                            ? undefined
-                            : { year: endYear, month: endMonth, day: 1 },
+                          startedOn: first,
+                          endedOn: current ? undefined : last,
                         },
                       ]),
                     )}
@@ -289,10 +347,18 @@ function ExperienceEditor({
               </Label>
             </fieldset>
           )}
-          {(issue || change.error) && (
+          {!remove &&
+          dateError &&
+          (attempted || (!current && first && last)) ? (
             <p role="alert" className="text-sm text-destructive">
-              {issue || change.error?.message}
+              {dateError}
             </p>
+          ) : (
+            (issue || change.error) && (
+              <p role="alert" className="text-sm text-destructive">
+                {issue || change.error?.message}
+              </p>
+            )
           )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button

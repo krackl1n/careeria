@@ -1,16 +1,22 @@
 "use client";
+import {
+  DateTimePicker,
+  emptyTime,
+  localTimeValue,
+} from "@/components/date-time-picker";
 import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import React from "react";
-import { Input } from "@/components/ui/input";
+
 import { useAppUi, useSessionQuery } from "@/components/providers";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 function Reschedule({ iv }: { iv: InterviewSession }) {
-  const [date, setDate] = React.useState("");
+  const [when, setDate] = React.useState(emptyTime);
+  const date = localTimeValue(when);
   const qc = useQueryClient();
   const { notify } = useAppUi();
   const change = useMutation({
@@ -25,23 +31,23 @@ function Reschedule({ iv }: { iv: InterviewSession }) {
       }),
     onError: (err) => notify(err.message, "error"),
     onSuccess: () => {
-      setDate("");
+      setDate(emptyTime);
       qc.invalidateQueries({ queryKey: ["bff"] });
       notify("Новое время отправлено кандидату", "success");
     },
   });
   return (
     <div className="flex flex-wrap gap-2">
-      <Input
-        type="datetime-local"
-        aria-label="Новое время встречи"
-        className="w-auto max-w-full"
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
+      <DateTimePicker
+        label="Новое время встречи"
+        value={when}
+        onChange={setDate}
       />
       <Button
         variant="outline"
-        disabled={!date || change.isPending}
+        disabled={
+          !date || Date.parse(date) <= new Date().getTime() || change.isPending
+        }
         onClick={() => change.mutate()}
       >
         Предложить другое время

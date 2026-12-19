@@ -139,9 +139,20 @@ try {
       const dialog = page.getByRole("dialog");
       await dialog.getByLabel("Компания", { exact: true }).fill("Бюро данных");
       await dialog.getByLabel("Должность").fill("Аналитик");
-      await dialog.getByLabel("Начало работы").fill("2020-03");
+      const pick = async (group, field, option) => {
+        await dialog
+          .getByRole("group", { name: group, exact: true })
+          .getByRole("combobox", { name: field })
+          .click();
+        await page.getByRole("option", { name: option, exact: true }).click();
+      };
+      await click("Сохранить опыт");
+      await dialog.getByText("Выберите месяц и год начала работы").waitFor();
+      await pick("Начало работы", "Год", "2020");
+      await pick("Начало работы", "Месяц", "Март");
       await dialog.getByRole("checkbox").click();
-      await dialog.getByLabel("Окончание работы").fill("2022-05");
+      await pick("Окончание работы", "Год", "2022");
+      await pick("Окончание работы", "Месяц", "Май");
       await change("Сохранить опыт");
       await click("Изменить опыт в Бюро данных");
       await dialog.getByLabel("Должность").fill("Старший аналитик");
