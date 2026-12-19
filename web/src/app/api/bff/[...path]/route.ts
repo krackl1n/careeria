@@ -34,8 +34,19 @@ async function route(
     if (
       path.join("/") === "session" &&
       ["GET", "DELETE", "POST"].includes(req.method)
-    )
-      return await sessionRoute(req, req.method === "DELETE" ? raw : session);
+    ) {
+      const result = await sessionRoute(
+        req,
+        req.method === "DELETE" ? raw : session,
+      );
+      if (
+        !session &&
+        req.method === "GET" &&
+        req.cookies.has(SESSION_COOKIE_NAME)
+      )
+        result.cookies.delete(SESSION_COOKIE_NAME);
+      return result;
+    }
     if (!session && !(path[0] === "vacancies" && req.method === "GET"))
       throw new GatewayError(401, "Войдите в систему");
     if (
@@ -46,11 +57,21 @@ async function route(
       throw new GatewayError(400, "Некорректный идентификатор");
     return await domain(req, path, session);
   } catch (e) {
-    if (e instanceof GatewayError)
-      return NextResponse.json(
-        { error: { message: e.message }, requestId: e.requestId },
+    if (e instanceof GatewayError) {
+      const expired = e.status === 401 && path[0] !== "auth";
+      const response = NextResponse.json(
+        {
+          error: {
+            message: e.message,
+            code: expired ? "SESSION_EXPIRED" : undefined,
+          },
+          requestId: e.requestId,
+        },
         { status: e.status },
       );
+      if (expired) response.cookies.delete(SESSION_COOKIE_NAME);
+      return response;
+    }
     if (e instanceof SyntaxError || e instanceof ZodError)
       return NextResponse.json(
         {

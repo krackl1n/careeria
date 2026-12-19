@@ -1699,6 +1699,31 @@ func (m *ListApplicationsRequest) validate(all bool) error {
 			errors = append(errors, err)
 		}
 
+	case *ListApplicationsRequest_ReviewCompanyId:
+		if v == nil {
+			err := ListApplicationsRequestValidationError{
+				field:  "Scope",
+				reason: "oneof value cannot be a typed-nil",
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+		oneofScopePresent = true
+
+		if err := m._validateUuid(m.GetReviewCompanyId()); err != nil {
+			err = ListApplicationsRequestValidationError{
+				field:  "ReviewCompanyId",
+				reason: "value must be a valid UUID",
+				cause:  err,
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
 	default:
 		_ = v // ensures v is used
 	}
@@ -1938,3 +1963,536 @@ var _ interface {
 	Cause() error
 	ErrorName() string
 } = ListApplicationsResponseValidationError{}
+
+// Validate checks the field values on ReviewApplicationRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ReviewApplicationRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ReviewApplicationRequest with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ReviewApplicationRequestMultiError, or nil if none found.
+func (m *ReviewApplicationRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ReviewApplicationRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if err := m._validateUuid(m.GetApplicationId()); err != nil {
+		err = ReviewApplicationRequestValidationError{
+			field:  "ApplicationId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if m.GetExpectedVersion() <= 0 {
+		err := ReviewApplicationRequestValidationError{
+			field:  "ExpectedVersion",
+			reason: "value must be greater than 0",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if _, ok := _ReviewApplicationRequest_Decision_InLookup[m.GetDecision()]; !ok {
+		err := ReviewApplicationRequestValidationError{
+			field:  "Decision",
+			reason: "value must be in list [REQUESTED APPROVED DECLINED]",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if len(errors) > 0 {
+		return ReviewApplicationRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+func (m *ReviewApplicationRequest) _validateUuid(uuid string) error {
+	if matched := _application_service_uuidPattern.MatchString(uuid); !matched {
+		return errors.New("invalid uuid format")
+	}
+
+	return nil
+}
+
+// ReviewApplicationRequestMultiError is an error wrapping multiple validation
+// errors returned by ReviewApplicationRequest.ValidateAll() if the designated
+// constraints aren't met.
+type ReviewApplicationRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ReviewApplicationRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ReviewApplicationRequestMultiError) AllErrors() []error { return m }
+
+// ReviewApplicationRequestValidationError is the validation error returned by
+// ReviewApplicationRequest.Validate if the designated constraints aren't met.
+type ReviewApplicationRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ReviewApplicationRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ReviewApplicationRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ReviewApplicationRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ReviewApplicationRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ReviewApplicationRequestValidationError) ErrorName() string {
+	return "ReviewApplicationRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ReviewApplicationRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sReviewApplicationRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ReviewApplicationRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ReviewApplicationRequestValidationError{}
+
+var _ReviewApplicationRequest_Decision_InLookup = map[string]struct{}{
+	"REQUESTED": {},
+	"APPROVED":  {},
+	"DECLINED":  {},
+}
+
+// Validate checks the field values on ReviewApplicationResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *ReviewApplicationResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on ReviewApplicationResponse with the
+// rules defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// ReviewApplicationResponseMultiError, or nil if none found.
+func (m *ReviewApplicationResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *ReviewApplicationResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if all {
+		switch v := interface{}(m.GetApplication()).(type) {
+		case interface{ ValidateAll() error }:
+			if err := v.ValidateAll(); err != nil {
+				errors = append(errors, ReviewApplicationResponseValidationError{
+					field:  "Application",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		case interface{ Validate() error }:
+			if err := v.Validate(); err != nil {
+				errors = append(errors, ReviewApplicationResponseValidationError{
+					field:  "Application",
+					reason: "embedded message failed validation",
+					cause:  err,
+				})
+			}
+		}
+	} else if v, ok := interface{}(m.GetApplication()).(interface{ Validate() error }); ok {
+		if err := v.Validate(); err != nil {
+			return ReviewApplicationResponseValidationError{
+				field:  "Application",
+				reason: "embedded message failed validation",
+				cause:  err,
+			}
+		}
+	}
+
+	if len(errors) > 0 {
+		return ReviewApplicationResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// ReviewApplicationResponseMultiError is an error wrapping multiple validation
+// errors returned by ReviewApplicationResponse.ValidateAll() if the
+// designated constraints aren't met.
+type ReviewApplicationResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m ReviewApplicationResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m ReviewApplicationResponseMultiError) AllErrors() []error { return m }
+
+// ReviewApplicationResponseValidationError is the validation error returned by
+// ReviewApplicationResponse.Validate if the designated constraints aren't met.
+type ReviewApplicationResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e ReviewApplicationResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e ReviewApplicationResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e ReviewApplicationResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e ReviewApplicationResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e ReviewApplicationResponseValidationError) ErrorName() string {
+	return "ReviewApplicationResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e ReviewApplicationResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sReviewApplicationResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = ReviewApplicationResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = ReviewApplicationResponseValidationError{}
+
+// Validate checks the field values on EditSubmissionRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *EditSubmissionRequest) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on EditSubmissionRequest with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// EditSubmissionRequestMultiError, or nil if none found.
+func (m *EditSubmissionRequest) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *EditSubmissionRequest) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if err := m._validateUuid(m.GetApplicationId()); err != nil {
+		err = EditSubmissionRequestValidationError{
+			field:  "ApplicationId",
+			reason: "value must be a valid UUID",
+			cause:  err,
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if m.GetExpectedRevision() <= 0 {
+		err := EditSubmissionRequestValidationError{
+			field:  "ExpectedRevision",
+			reason: "value must be greater than 0",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	if utf8.RuneCountInString(m.GetCoverLetter()) > 4000 {
+		err := EditSubmissionRequestValidationError{
+			field:  "CoverLetter",
+			reason: "value length must be at most 4000 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
+	// no validation rules for ResumeId
+
+	// no validation rules for ResumeVersionId
+
+	// no validation rules for Hide
+
+	if len(errors) > 0 {
+		return EditSubmissionRequestMultiError(errors)
+	}
+
+	return nil
+}
+
+func (m *EditSubmissionRequest) _validateUuid(uuid string) error {
+	if matched := _application_service_uuidPattern.MatchString(uuid); !matched {
+		return errors.New("invalid uuid format")
+	}
+
+	return nil
+}
+
+// EditSubmissionRequestMultiError is an error wrapping multiple validation
+// errors returned by EditSubmissionRequest.ValidateAll() if the designated
+// constraints aren't met.
+type EditSubmissionRequestMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m EditSubmissionRequestMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m EditSubmissionRequestMultiError) AllErrors() []error { return m }
+
+// EditSubmissionRequestValidationError is the validation error returned by
+// EditSubmissionRequest.Validate if the designated constraints aren't met.
+type EditSubmissionRequestValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e EditSubmissionRequestValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e EditSubmissionRequestValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e EditSubmissionRequestValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e EditSubmissionRequestValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e EditSubmissionRequestValidationError) ErrorName() string {
+	return "EditSubmissionRequestValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e EditSubmissionRequestValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sEditSubmissionRequest.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = EditSubmissionRequestValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = EditSubmissionRequestValidationError{}
+
+// Validate checks the field values on EditSubmissionResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the first error encountered is returned, or nil if there are no violations.
+func (m *EditSubmissionResponse) Validate() error {
+	return m.validate(false)
+}
+
+// ValidateAll checks the field values on EditSubmissionResponse with the rules
+// defined in the proto definition for this message. If any rules are
+// violated, the result is a list of violation errors wrapped in
+// EditSubmissionResponseMultiError, or nil if none found.
+func (m *EditSubmissionResponse) ValidateAll() error {
+	return m.validate(true)
+}
+
+func (m *EditSubmissionResponse) validate(all bool) error {
+	if m == nil {
+		return nil
+	}
+
+	var errors []error
+
+	if len(errors) > 0 {
+		return EditSubmissionResponseMultiError(errors)
+	}
+
+	return nil
+}
+
+// EditSubmissionResponseMultiError is an error wrapping multiple validation
+// errors returned by EditSubmissionResponse.ValidateAll() if the designated
+// constraints aren't met.
+type EditSubmissionResponseMultiError []error
+
+// Error returns a concatenation of all the error messages it wraps.
+func (m EditSubmissionResponseMultiError) Error() string {
+	msgs := make([]string, 0, len(m))
+	for _, err := range m {
+		msgs = append(msgs, err.Error())
+	}
+	return strings.Join(msgs, "; ")
+}
+
+// AllErrors returns a list of validation violation errors.
+func (m EditSubmissionResponseMultiError) AllErrors() []error { return m }
+
+// EditSubmissionResponseValidationError is the validation error returned by
+// EditSubmissionResponse.Validate if the designated constraints aren't met.
+type EditSubmissionResponseValidationError struct {
+	field  string
+	reason string
+	cause  error
+	key    bool
+}
+
+// Field function returns field value.
+func (e EditSubmissionResponseValidationError) Field() string { return e.field }
+
+// Reason function returns reason value.
+func (e EditSubmissionResponseValidationError) Reason() string { return e.reason }
+
+// Cause function returns cause value.
+func (e EditSubmissionResponseValidationError) Cause() error { return e.cause }
+
+// Key function returns key value.
+func (e EditSubmissionResponseValidationError) Key() bool { return e.key }
+
+// ErrorName returns error name.
+func (e EditSubmissionResponseValidationError) ErrorName() string {
+	return "EditSubmissionResponseValidationError"
+}
+
+// Error satisfies the builtin error interface
+func (e EditSubmissionResponseValidationError) Error() string {
+	cause := ""
+	if e.cause != nil {
+		cause = fmt.Sprintf(" | caused by: %v", e.cause)
+	}
+
+	key := ""
+	if e.key {
+		key = "key for "
+	}
+
+	return fmt.Sprintf(
+		"invalid %sEditSubmissionResponse.%s: %s%s",
+		key,
+		e.field,
+		e.reason,
+		cause)
+}
+
+var _ error = EditSubmissionResponseValidationError{}
+
+var _ interface {
+	Field() string
+	Reason() string
+	Key() bool
+	Cause() error
+	ErrorName() string
+} = EditSubmissionResponseValidationError{}

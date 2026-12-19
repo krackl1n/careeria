@@ -20,7 +20,8 @@ type InterviewRepository interface {
 }
 
 type ApplicationStageChecker interface {
-	GetStage(ctx context.Context, appID uuid.UUID) (applicationdomain.PipelineStage, error)
+	GetByID(context.Context, uuid.UUID) (*applicationdomain.JobApplication, error)
+	Lock(context.Context, uuid.UUID) (*applicationdomain.JobApplication, error)
 	LockStage(context.Context, uuid.UUID) (applicationdomain.PipelineStage, error)
 }
 
@@ -29,6 +30,7 @@ type OutboxRepository interface {
 }
 
 type Authorizer interface {
+	CanViewApplication(context.Context, uuid.UUID, uuid.UUID) error
 	CanManageInterview(ctx context.Context, actorID, appID uuid.UUID) error
 	CanSubmitFeedback(ctx context.Context, actorID, interviewID uuid.UUID) error
 	CanAccessInterview(context.Context, uuid.UUID, uuid.UUID) error

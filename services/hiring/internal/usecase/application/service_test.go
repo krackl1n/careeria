@@ -341,10 +341,34 @@ func TestGetPipelineHistory(t *testing.T) {
 
 type allowedEligibility struct{}
 
-func (allowedEligibility) RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error {
-	return nil
+func (allowedEligibility) RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (a.VacancySnapshot, error) {
+	return a.VacancySnapshot{}, nil
 }
 
 func (allowedEligibility) ResumeTitle(context.Context, uuid.UUID, uuid.UUID, string, string) (string, error) {
 	return "CV.pdf", nil
+}
+
+func TestInterviewReview(t *testing.T) {
+	for _, review := range []string{"REQUESTED", "DECLINED", "APPROVED"} {
+		t.Run(review, func(t *testing.T) {
+			s, store, _, clock, app, actor := fixture(t)
+			if err := app.ChangeStage(a.StageScreening, actor, "screen", clock.Time); err != nil {
+				t.Fatal(err)
+			}
+			app.ReviewStatus = review
+			version := app.Version
+			err := s.ChangeStage(context.Background(), app.ID, actor, version, a.StageInterview, "technical interview")
+			saved := store.Apps[app.ID]
+			if review == "APPROVED" {
+				if err != nil || saved.CurrentStage != a.StageInterview || saved.Version != version+1 || len(store.Messages) != 1 {
+					t.Fatalf("expected one transition after approval: %v", err)
+				}
+				return
+			}
+			if !apperr.IsType(err, apperr.TypeConflict) || saved.CurrentStage != a.StageScreening || saved.Version != version || len(store.Messages) != 0 {
+				t.Fatalf("unapproved interview changed the application: %v", err)
+			}
+		})
+	}
 }

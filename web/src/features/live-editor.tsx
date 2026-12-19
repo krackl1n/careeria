@@ -14,7 +14,14 @@ import {
   type RemoteParticipant,
 } from "livekit-client";
 import * as Y from "yjs";
-import { Textarea } from "@/components/ui/textarea";
+import { basicSetup } from "codemirror";
+import { EditorView, keymap, placeholder } from "@codemirror/view";
+import { go } from "@codemirror/lang-go";
+import { python } from "@codemirror/lang-python";
+import { javascript } from "@codemirror/lang-javascript";
+import { oneDark } from "@codemirror/theme-one-dark";
+import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
+import { indentWithTab } from "@codemirror/commands";
 
 const chunk = 12000;
 const maxBytes = 1024 * 1024;
@@ -29,14 +36,14 @@ export function LiveEditor({
   task: string;
   label: string;
   allowed: string[];
-  onChange: (code: string, language: Language) => void;
+  onChange?: (code: string, language: Language) => void;
 }) {
   const room = useRoomContext();
   const connected = useConnectionState() === ConnectionState.Connected;
   const participants = useParticipants();
   const [doc] = useState(() => new Y.Doc());
   const [warning, setWarning] = useState("");
-  const editor = useRef<HTMLTextAreaElement>(null);
+  const editor = useRef<HTMLDivElement>(null);
   const meta = doc.getMap<string>("settings");
   const options = supported(allowed);
   const [language, setLanguage] = useState(options[0]);
@@ -47,39 +54,50 @@ export function LiveEditor({
         supported(allowed).find((k) => k === meta.get("language")) ??
         supported(allowed)[0];
       setLanguage(l);
-      onChange(doc.getText(l).toString(), l);
+      onChange?.(doc.getText(l).toString(), l);
     }
     meta.observe(sync);
     return () => meta.unobserve(sync);
   }, [meta, doc, allowed, onChange]);
   useEffect(() => {
-    const input = editor.current!;
-    function display(event: Y.YTextEvent) {
-      const code = text.toString();
-      if (event.transaction.origin === remote) {
-        let cursor = input.selectionStart;
-        let index = 0;
-        for (const op of event.delta) {
-          if (op.retain) index += op.retain;
-          if (typeof op.insert === "string") {
-            if (index <= cursor) cursor += op.insert.length;
-            index += op.insert.length;
-          }
-          if (op.delete && index < cursor)
-            cursor -= Math.min(op.delete, cursor - index);
-        }
-        input.value = code;
-        input.setSelectionRange(cursor, cursor);
-      }
-      if (
-        (supported(allowed).find((k) => k === meta.get("language")) ??
-          supported(allowed)[0]) === language
-      )
-        onChange(code, language);
-    }
+    const display = () => onChange?.(text.toString(), language);
     text.observe(display);
     return () => text.unobserve(display);
-  }, [text, onChange, language, meta, allowed]);
+  }, [text, onChange, language]);
+  useEffect(() => {
+    if (!editor.current) return;
+    const manager = new Y.UndoManager(text);
+    const view = new EditorView({
+      parent: editor.current,
+      doc: text.toString(),
+      extensions: [
+        keymap.of([...yUndoManagerKeymap, indentWithTab]),
+        basicSetup,
+        oneDark,
+        { go, python, javascript }[language](),
+        placeholder(runtimes[language].sample),
+        EditorView.contentAttributes.of({
+          "aria-label": "Код на " + runtimes[language].label + " · " + label,
+        }),
+        EditorView.editable.of(connected),
+        EditorView.theme({
+          "&": { height: "100%", fontSize: "14px" },
+          ".cm-scroller": {
+            fontFamily: "ui-monospace,Menlo,monospace",
+            lineHeight: "1.65",
+            overflow: "auto",
+          },
+          ".cm-content": { padding: "16px 0" },
+          ".cm-line": { paddingLeft: "12px" },
+        }),
+        yCollab(text, null, { undoManager: manager }),
+      ],
+    });
+    return () => {
+      view.destroy();
+      manager.destroy();
+    };
+  }, [text, language, label, connected]);
   useEffect(() => {
     if (!connected) return;
     const prefix = "go/" + task + "/";
@@ -183,36 +201,15 @@ export function LiveEditor({
         value={language}
         onChange={(l) => meta.set("language", l)}
       />
-      <Textarea
-        key={language}
-        defaultValue={text.toString()}
-        ref={editor}
-        aria-label={"Код на " + runtimes[language].label + " · " + label}
-        disabled={!connected}
-        spellCheck={false}
-        maxLength={262144}
-        className="min-h-72 font-mono"
-        placeholder={runtimes[language].sample}
-        onChange={(event) => {
-          const before = text.toString(),
-            after = event.target.value;
-          let left = 0,
-            right = 0;
-          while (left < before.length && before[left] === after[left]) left++;
-          while (
-            right < Math.min(before.length, after.length) - left &&
-            before[before.length - 1 - right] ===
-              after[after.length - 1 - right]
-          )
-            right++;
-          doc.transact(() => {
-            const removed = before.length - left - right;
-            if (removed) text.delete(left, removed);
-            const added = after.slice(left, after.length - right);
-            if (added) text.insert(left, added);
-          });
-        }}
-      />
+      <div className="overflow-hidden rounded-xl border border-white/10 bg-[#21252b] text-slate-200">
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-xs">
+          <span>
+            main.{{ go: "go", python: "py", javascript: "js" }[language]}
+          </span>
+          <span className="text-slate-400">UTF-8 · Tab ⇥</span>
+        </div>
+        <div ref={editor} className="h-[clamp(240px,45dvh,1000px)]" />
+      </div>
       {warning && <p role="alert">{warning}</p>}
     </div>
   );

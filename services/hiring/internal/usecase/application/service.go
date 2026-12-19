@@ -14,7 +14,7 @@ import (
 
 type Eligibility interface {
 	ResumeTitle(context.Context, uuid.UUID, uuid.UUID, string, string) (string, error)
-	RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error
+	RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (applicationdomain.VacancySnapshot, error)
 }
 
 type ApplicationRepository interface {
@@ -55,6 +55,8 @@ type IDGenerator interface {
 }
 
 type Service struct {
+	reviews       ReviewStore
+	directory     ReviewDirectory
 	eligibility   Eligibility
 	appRepo       ApplicationRepository
 	interviewRepo InterviewRepository

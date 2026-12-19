@@ -21,6 +21,8 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	ApplicationService_ListApplications_FullMethodName    = "/careeria.hiring.v1.ApplicationService/ListApplications"
 	ApplicationService_ApplyVacancy_FullMethodName        = "/careeria.hiring.v1.ApplicationService/ApplyVacancy"
+	ApplicationService_EditSubmission_FullMethodName      = "/careeria.hiring.v1.ApplicationService/EditSubmission"
+	ApplicationService_ReviewApplication_FullMethodName   = "/careeria.hiring.v1.ApplicationService/ReviewApplication"
 	ApplicationService_ChangeStage_FullMethodName         = "/careeria.hiring.v1.ApplicationService/ChangeStage"
 	ApplicationService_RejectApplication_FullMethodName   = "/careeria.hiring.v1.ApplicationService/RejectApplication"
 	ApplicationService_WithdrawApplication_FullMethodName = "/careeria.hiring.v1.ApplicationService/WithdrawApplication"
@@ -34,6 +36,8 @@ const (
 type ApplicationServiceClient interface {
 	ListApplications(ctx context.Context, in *ListApplicationsRequest, opts ...grpc.CallOption) (*ListApplicationsResponse, error)
 	ApplyVacancy(ctx context.Context, in *ApplyVacancyRequest, opts ...grpc.CallOption) (*ApplyVacancyResponse, error)
+	EditSubmission(ctx context.Context, in *EditSubmissionRequest, opts ...grpc.CallOption) (*EditSubmissionResponse, error)
+	ReviewApplication(ctx context.Context, in *ReviewApplicationRequest, opts ...grpc.CallOption) (*ReviewApplicationResponse, error)
 	ChangeStage(ctx context.Context, in *ChangeStageRequest, opts ...grpc.CallOption) (*ChangeStageResponse, error)
 	RejectApplication(ctx context.Context, in *RejectApplicationRequest, opts ...grpc.CallOption) (*RejectApplicationResponse, error)
 	WithdrawApplication(ctx context.Context, in *WithdrawApplicationRequest, opts ...grpc.CallOption) (*WithdrawApplicationResponse, error)
@@ -63,6 +67,26 @@ func (c *applicationServiceClient) ApplyVacancy(ctx context.Context, in *ApplyVa
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ApplyVacancyResponse)
 	err := c.cc.Invoke(ctx, ApplicationService_ApplyVacancy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *applicationServiceClient) EditSubmission(ctx context.Context, in *EditSubmissionRequest, opts ...grpc.CallOption) (*EditSubmissionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EditSubmissionResponse)
+	err := c.cc.Invoke(ctx, ApplicationService_EditSubmission_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *applicationServiceClient) ReviewApplication(ctx context.Context, in *ReviewApplicationRequest, opts ...grpc.CallOption) (*ReviewApplicationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReviewApplicationResponse)
+	err := c.cc.Invoke(ctx, ApplicationService_ReviewApplication_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -125,6 +149,8 @@ func (c *applicationServiceClient) GetPipelineHistory(ctx context.Context, in *G
 type ApplicationServiceServer interface {
 	ListApplications(context.Context, *ListApplicationsRequest) (*ListApplicationsResponse, error)
 	ApplyVacancy(context.Context, *ApplyVacancyRequest) (*ApplyVacancyResponse, error)
+	EditSubmission(context.Context, *EditSubmissionRequest) (*EditSubmissionResponse, error)
+	ReviewApplication(context.Context, *ReviewApplicationRequest) (*ReviewApplicationResponse, error)
 	ChangeStage(context.Context, *ChangeStageRequest) (*ChangeStageResponse, error)
 	RejectApplication(context.Context, *RejectApplicationRequest) (*RejectApplicationResponse, error)
 	WithdrawApplication(context.Context, *WithdrawApplicationRequest) (*WithdrawApplicationResponse, error)
@@ -145,6 +171,12 @@ func (UnimplementedApplicationServiceServer) ListApplications(context.Context, *
 }
 func (UnimplementedApplicationServiceServer) ApplyVacancy(context.Context, *ApplyVacancyRequest) (*ApplyVacancyResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ApplyVacancy not implemented")
+}
+func (UnimplementedApplicationServiceServer) EditSubmission(context.Context, *EditSubmissionRequest) (*EditSubmissionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method EditSubmission not implemented")
+}
+func (UnimplementedApplicationServiceServer) ReviewApplication(context.Context, *ReviewApplicationRequest) (*ReviewApplicationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReviewApplication not implemented")
 }
 func (UnimplementedApplicationServiceServer) ChangeStage(context.Context, *ChangeStageRequest) (*ChangeStageResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ChangeStage not implemented")
@@ -214,6 +246,42 @@ func _ApplicationService_ApplyVacancy_Handler(srv interface{}, ctx context.Conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ApplicationServiceServer).ApplyVacancy(ctx, req.(*ApplyVacancyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApplicationService_EditSubmission_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EditSubmissionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApplicationServiceServer).EditSubmission(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApplicationService_EditSubmission_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApplicationServiceServer).EditSubmission(ctx, req.(*EditSubmissionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ApplicationService_ReviewApplication_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReviewApplicationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ApplicationServiceServer).ReviewApplication(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ApplicationService_ReviewApplication_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ApplicationServiceServer).ReviewApplication(ctx, req.(*ReviewApplicationRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -322,6 +390,14 @@ var ApplicationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ApplyVacancy",
 			Handler:    _ApplicationService_ApplyVacancy_Handler,
+		},
+		{
+			MethodName: "EditSubmission",
+			Handler:    _ApplicationService_EditSubmission_Handler,
+		},
+		{
+			MethodName: "ReviewApplication",
+			Handler:    _ApplicationService_ReviewApplication_Handler,
 		},
 		{
 			MethodName: "ChangeStage",

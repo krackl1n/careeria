@@ -84,7 +84,7 @@ func TestRequireApplicable(t *testing.T) {
 			}
 			calls := 0
 			client := New(candidateStub{result: &candidatepb.GetMyProfileResponse{Profile: &candidatepb.MyProfile{Profile: profile}}, err: tc.candidateError, actor: actor, t: t}, vacancyStub{id: resultID, err: tc.vacancyError, calls: &calls})
-			err := client.RequireApplicable(t.Context(), actor, candidate, vacancy)
+			_, err := client.RequireApplicable(t.Context(), actor, candidate, vacancy)
 			if (err != nil) != tc.failure || (tc.want != nil && !errors.Is(err, tc.want)) || calls != tc.vacancyCalls {
 				t.Fatalf("error=%v, calls=%d", err, calls)
 			}

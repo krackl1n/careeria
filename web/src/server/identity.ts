@@ -522,6 +522,7 @@ export async function sessionRoute(
   return sessionResponse({
     googleEnabled: Boolean(process.env.GOOGLE_CLIENT_ID),
     authenticated: !!token,
+    expiresAt: session?.accessTokenExpiresAt,
     user: session?.user ?? null,
     gatewayMode: "gateway",
     gatewayConnected: await checkGatewayHealth(),

@@ -30,5 +30,10 @@ func (h *Handler) CreateDirectConversation(ctx context.Context, req *pb.CreateDi
 		return nil, fmt.Errorf("conversation.CreateDirectConversation response: %w", err)
 	}
 
+	if h.Topics != nil && req.DirectTopic != "" {
+		if err := h.Topics.SaveTopic(ctx, value.ID, req.DirectTopic); err != nil {
+			return nil, fmt.Errorf("conversation.SaveTopic: %w", err)
+		}
+	}
 	return response, nil
 }

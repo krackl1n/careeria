@@ -55,7 +55,6 @@ export async function renderOffer(
           body: [
             ["Кандидат", app.candidateName],
             ["Должность", offer.positionTitle],
-            ["Подразделение", offer.department],
             [
               "Оклад на руки",
               offer.salaryNet.toLocaleString("ru-RU") +
@@ -63,8 +62,6 @@ export async function renderOffer(
                 offer.currency +
                 " в месяц",
             ],
-            ["Формат", offer.workFormatLabel],
-            ["Дата выхода", offer.startDate],
             ["Действительно до", offer.expiresAt],
           ],
         },

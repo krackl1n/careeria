@@ -11,7 +11,6 @@ import InterviewCall from "@/features/interview-call";
 import { LiveEditor } from "@/features/live-editor";
 import { Result, type Details } from "@/features/assessment-result";
 
-type Access = { access: { serverUrl: string; participantToken: string } };
 function TaskEditor({
   task,
   sessionId,
@@ -84,64 +83,53 @@ export default function Live({ params }: { params: Promise<{ id: string }> }) {
     refetchInterval: 10000,
     retry: false,
   });
-  const join = useMutation({
-    mutationFn: () => bffFetch<Access>(url + "/live-coding", { json: {} }),
-  });
-  const [expanded, setExpanded] = useState(false);
   const current = details.data;
   const candidate =
     !!user?.candidateId && user.candidateId === current?.session.candidateId;
   const active = current?.session.status === "SESSION_STATUS_IN_PROGRESS";
+  if (user && active && current)
+    return (
+      <InterviewCall
+        endpoint={url + "/live-coding"}
+        title={current.overview.title}
+        subtitle={`Техническая оценка · ${current.overview.timeLimitMinutes} минут`}
+      >
+        <div className="space-y-4 text-foreground">
+          {current.tasks.map((task) => (
+            <TaskEditor
+              key={task.id}
+              task={task}
+              sessionId={id}
+              candidate={candidate}
+              version={current.session.version}
+              onSent={() => void details.refetch()}
+            />
+          ))}
+          <p className="text-sm text-white">
+            Код хранится у участников до выхода из комнаты. Отправленные решения
+            сохраняются в задании.
+          </p>
+        </div>
+      </InterviewCall>
+    );
   return (
-    <main className="max-w-6xl mx-auto p-5 space-y-5">
-      <h1 className="text-2xl font-semibold">
-        {current?.overview.title || "Совместное программирование"}
+    <main className="grid min-h-dvh place-content-center gap-5 bg-slate-950 p-6 text-white">
+      <h1 className="text-xl">
+        {current?.overview.title || "Техническая оценка"}
       </h1>
-      {!session.isPending && !user && (
+      {!session.isPending && !user ? (
         <Button onClick={() => openAuthModal("CANDIDATE", "/live/" + id)}>
           Войти в Careeria
         </Button>
-      )}
-      {details.error && <p role="alert">{details.error.message}</p>}
-      {current && !active && (
+      ) : (
         <p>
-          {current.session.status === "SESSION_STATUS_SCHEDULED"
-            ? "Кандидат должен начать задание в личном кабинете."
-            : "Сессия завершена."}
+          {details.error?.message ??
+            (!current
+              ? "Проверяем доступ…"
+              : current.session.status === "SESSION_STATUS_SCHEDULED"
+                ? "Кандидат должен начать задание в личном кабинете."
+                : "Сессия завершена.")}
         </p>
-      )}
-      {join.error && <p role="alert">{join.error.message}</p>}
-      {active && !join.data && (
-        <Button disabled={join.isPending} onClick={() => join.mutate()}>
-          Подключиться к комнате
-        </Button>
-      )}
-      {user && active && join.data && (
-        <InterviewCall
-          url={join.data.access.serverUrl}
-          token={join.data.access.participantToken}
-          leave={() => join.reset()}
-          expanded={expanded}
-          toggle={() => setExpanded(!expanded)}
-          mediaOnJoin={false}
-        >
-          <div className="space-y-4 text-foreground">
-            {current.tasks.map((task) => (
-              <TaskEditor
-                key={task.id}
-                task={task}
-                sessionId={id}
-                candidate={candidate}
-                version={current.session.version}
-                onSent={() => void details.refetch()}
-              />
-            ))}
-            <p className="text-sm text-white">
-              Код хранится у участников до выхода из комнаты. Отправленные
-              решения сохраняются в задании.
-            </p>
-          </div>
-        </InterviewCall>
       )}
     </main>
   );

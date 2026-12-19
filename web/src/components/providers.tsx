@@ -53,6 +53,9 @@ export function useSessionQuery() {
     queryKey: ["bff", "session"],
     queryFn: () => bffFetch<BffSessionResponse>("/api/bff/session"),
     staleTime: 30_000,
+    refetchOnWindowFocus: "always",
+    refetchInterval: (query) =>
+      query.state.data?.authenticated ? 30000 : false,
   });
 }
 
@@ -80,6 +83,44 @@ function usePreference<T extends string>(
   return [current, toggle] as const;
 }
 
+function SessionWatch({ client }: { client: QueryClient }) {
+  const { data } = useSessionQuery();
+  const authenticated = React.useRef(false);
+  useEffect(() => {
+    const exit = () => {
+      client.clear();
+      window.location.replace("/");
+    };
+    const privateRoute =
+      /^\/(candidate|recruiter|admin|manager|interview|live)(\/|$)/.test(
+        window.location.pathname,
+      );
+    if (
+      !data?.authenticated &&
+      data &&
+      (authenticated.current || privateRoute)
+    ) {
+      exit();
+      return;
+    }
+    if (data) authenticated.current = !!data.authenticated;
+    function expired() {
+      if (authenticated.current || privateRoute) exit();
+    }
+    window.addEventListener("careeria:expired", expired);
+    const timer = data?.expiresAt
+      ? window.setTimeout(
+          () => client.invalidateQueries({ queryKey: ["bff", "session"] }),
+          Math.max(0, data.expiresAt - Date.now() + 100),
+        )
+      : undefined;
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("careeria:expired", expired);
+    };
+  }, [client, data]);
+  return null;
+}
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -166,6 +207,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SessionWatch client={queryClient} />
       <AppUiContext.Provider value={value}>
         {children}
         <AuthModal />

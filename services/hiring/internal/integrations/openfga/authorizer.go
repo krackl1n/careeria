@@ -38,13 +38,28 @@ func (a *Authorizer) Require(ctx context.Context, actor, id uuid.UUID, kind, per
 	check := authz.Access{Actor: authz.Actor{Type: "user", ID: actor.String()}, Tenant: authz.Tenant{ID: a.tenant}, Resource: authz.Resource(kind, id.String()), Permission: permission, Consistency: authz.ConsistencyHigherConsistency}
 	if a.relationships != nil {
 		var relation string
-		if kind == "application" {
+		if kind == "interview" {
+			if directory, ok := a.relationships.(interface {
+				InterviewPermission(context.Context, uuid.UUID, uuid.UUID, string) (bool, error)
+			}); ok {
+				allowed, err := directory.InterviewPermission(ctx, actor, id, permission)
+				if err != nil {
+					return errors.Join(access.ErrUnavailable, err)
+				}
+				if allowed {
+					relation = permission
+				}
+			}
+		} else if kind == "application" {
 			role, err := a.relationships.ApplicationRole(ctx, actor, id)
 			if errors.Is(err, domain.ErrNotFound) {
 				return access.ErrDenied
 			}
 			if err != nil {
 				return errors.Join(access.ErrUnavailable, err)
+			}
+			if role == "reviewer" && permission == "view_application" {
+				relation = permission
 			}
 			if role == "applicant" || role == "vacancy_author" {
 				relation = role

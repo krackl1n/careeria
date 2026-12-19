@@ -158,13 +158,6 @@ async function handlePOST(request: NextRequest) {
       skillKey: key,
       displayName: parsed.data.displayName,
       selfAssessedLevel: parsed.data.selfAssessedLevel,
-      years: parsed.data.years,
-      subTags: parsed.data.subTags
-        ? parsed.data.subTags
-            .split(",")
-            .map((t) => t.trim())
-            .filter(Boolean)
-        : [],
     };
     if (existingIdx >= 0) {
       profile.skills[existingIdx] = newSkill;

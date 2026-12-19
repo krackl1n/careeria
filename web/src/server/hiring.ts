@@ -11,6 +11,12 @@ import { stageTransitionSchema } from "@/domain/schemas";
 import { hiringMetrics } from "@/domain/hiring-metrics";
 const base = "/api/v1/hiring/applications";
 type Row = {
+  submissionRevision?: string;
+  vacancyTitle?: string;
+  companyId?: string;
+  companyName?: string;
+  reviewStatus?: JobApplication["reviewStatus"];
+  reviewVacancyTitle?: string;
   resumeId?: string;
   resumeVersionId?: string;
   resumeTitle?: string;
@@ -46,9 +52,11 @@ function application(row: Row, user: SessionUser): JobApplication {
     coverLetter: row.coverLetter || undefined,
     applicationCode: row.id.slice(0, 8),
     vacancyId: row.vacancyId,
-    vacancyTitle: "Вакансия недоступна",
-    companyId: user.companyId || "",
-    companyName: user.companyName || "",
+    submissionRevision: row.submissionRevision,
+    vacancyTitle:
+      row.vacancyTitle || row.reviewVacancyTitle || "Вакансия недоступна",
+    companyId: row.companyId || user.companyId || "",
+    companyName: row.companyName || user.companyName || "",
     department: "",
     candidateId: row.candidateId,
     candidateName: mine ? user.displayName : "Соискатель",
@@ -66,7 +74,8 @@ function application(row: Row, user: SessionUser): JobApplication {
       0,
       Math.floor((Date.now() - Date.parse(row.updatedAt)) / 3600000),
     ),
-    managerApproved: false,
+    reviewStatus: row.reviewStatus || undefined,
+    managerApproved: row.reviewStatus === "APPROVED",
     transitions: [],
     appliedAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -103,7 +112,7 @@ async function offerFor(app: JobApplication, token: string) {
     candidateId: app.candidateId,
     vacancyId: app.vacancyId,
     companyName: app.companyName,
-    positionTitle: o.grade,
+    positionTitle: app.vacancyTitle + " · " + o.grade,
     department: "",
     salaryNet: Number(o.compensation),
     currency: o.currency,
@@ -120,13 +129,18 @@ async function offerFor(app: JobApplication, token: string) {
   return { ...offer, version: o.version };
 }
 async function list(token: string, user: SessionUser, req: NextRequest) {
-  const vacancies = await listVacancies(token, user);
+  const manager = user.companyRole === "HIRING_MANAGER" && user.companyId;
+  let vacancies =
+    manager || user.candidateId ? [] : await listVacancies(token, user);
+  let loadedCatalog = false;
   const vacancyId = req.nextUrl.searchParams.get("vacancyId");
-  const scopes = user.candidateId
-    ? ["candidate_id=" + user.candidateId]
-    : vacancies
-        .filter((v) => !vacancyId || v.vacancyId === vacancyId)
-        .map((v) => "vacancy_id=" + v.vacancyId);
+  const scopes = manager
+    ? ["review_company_id=" + manager]
+    : user.candidateId
+      ? ["candidate_id=" + user.candidateId]
+      : vacancies
+          .filter((v) => !vacancyId || v.vacancyId === vacancyId)
+          .map((v) => "vacancy_id=" + v.vacancyId);
   const applications: JobApplication[] = [];
   const offers: JobOffer[] = [];
   for (const scope of scopes) {
@@ -139,7 +153,19 @@ async function list(token: string, user: SessionUser, req: NextRequest) {
       for (const row of result.applications) {
         if (vacancyId && row.vacancyId !== vacancyId) continue;
         const app = application(row, user);
-        const vacancy = vacancies.find((v) => v.vacancyId === row.vacancyId);
+        if (
+          !manager &&
+          user.candidateId &&
+          !loadedCatalog &&
+          (!row.companyName || !row.vacancyTitle)
+        ) {
+          vacancies = await listVacancies(token, user);
+          loadedCatalog = true;
+        }
+        const vacancy =
+          user.candidateId && row.companyName && row.vacancyTitle
+            ? undefined
+            : vacancies.find((v) => v.vacancyId === row.vacancyId);
         if (vacancy) {
           app.vacancyTitle = vacancy.title;
           app.companyId = vacancy.companyId;
@@ -159,13 +185,20 @@ async function list(token: string, user: SessionUser, req: NextRequest) {
       cursor = result.nextPageToken;
     } while (cursor);
   }
-  if (user.companyId) {
+  if (user.companyId && !manager) {
     for (let i = 0; i < applications.length; i += 6)
       await Promise.all(
         applications.slice(i, i + 6).map((app) => addCandidate(app, token)),
       );
   }
   return { applications, offers, vacancies };
+}
+async function meetings(app: JobApplication, token: string) {
+  const { interviews } = await api<{ interviews: InterviewRow[] }>(
+    base + "/" + app.applicationId + "/interviews",
+    token,
+  );
+  return interviews.map((row) => interviewSummary(row, app));
 }
 export async function hiring(
   req: NextRequest,
@@ -183,8 +216,46 @@ export async function hiring(
       );
       return NextResponse.json({ url: access.joinUrl, token: access.token });
     }
-    if (req.method === "GET" && !sub)
-      return NextResponse.json(await api(target, token));
+    const { interview } = await api<{ interview: InterviewRow }>(target, token);
+    if (sub === "finish" && req.method === "POST") {
+      if (!user.companyId)
+        throw new GatewayError(
+          403,
+          "Только интервьюер может завершить встречу",
+        );
+      const { score, notes } = z
+        .object({
+          score: z.number().int().min(1).max(5),
+          notes: z.string().trim().min(3).max(2000),
+        })
+        .parse(await req.json());
+      let expectedVersion = interview.version;
+      if (
+        !interview.feedback.some((f) => f.interviewerIdentityId === user.id)
+      ) {
+        await api(target + "/feedback", token, {
+          score,
+          notes,
+          expectedVersion,
+        });
+        expectedVersion = (
+          await api<{ interview: InterviewRow }>(target, token)
+        ).interview.version;
+      }
+      await api(target + "/complete", token, { expectedVersion });
+      return NextResponse.json({ completed: true });
+    }
+    if (req.method === "GET" && !sub) {
+      const { application: row } = await api<{ application: Row }>(
+        base + "/" + interview.applicationId,
+        token,
+      );
+      return NextResponse.json({
+        interview: interviewSummary(interview, application(row, user)),
+        employer: !!user.companyId,
+      });
+    }
+    throw new GatewayError(404, "Операция недоступна");
   }
   if (!id && req.method === "GET") {
     const data = await list(token, user, req);
@@ -195,15 +266,16 @@ export async function hiring(
     const interviews = (
       await Promise.all(
         data.applications
-          .filter((a) => user.companyId && a.currentStage === "INTERVIEW")
-          .map(async (a) =>
-            (
-              await api<{ interviews: InterviewRow[] }>(
-                base + "/" + a.applicationId + "/interviews",
-                token,
-              )
-            ).interviews.map((row) => interviewSummary(row, a)),
-          ),
+          .filter((a) => a.currentStage === "INTERVIEW")
+          .map(async (app) => {
+            const items = await meetings(app, token);
+            const scheduled = items.find((i) => i.status === "SCHEDULED");
+            if (scheduled) {
+              app.interviewId = scheduled.interviewId;
+              app.nextInterviewLabel = "Открыть встречу";
+            }
+            return items;
+          }),
       )
     ).flat();
     return NextResponse.json({ ...data, interviews });
@@ -254,6 +326,54 @@ export async function hiring(
   if (req.method === "PATCH") {
     const data = await req.json();
     const expectedVersion = row.version;
+    if (
+      data.action === "edit_submission" ||
+      data.action === "hide_submission"
+    ) {
+      if (!user.candidateId || user.candidateId !== row.candidateId)
+        throw new GatewayError(403, "Отклик недоступен");
+      const expectedRevision = z
+        .string()
+        .regex(/^[1-9]\d*$/)
+        .parse(data.expectedRevision);
+      const changes =
+        data.action === "hide_submission"
+          ? { hide: true }
+          : z
+              .object({
+                coverLetter: z.string().trim().max(4000),
+                resumeId: z.string().uuid().optional(),
+                resumeVersionId: z.string().uuid().optional(),
+              })
+              .parse(data);
+      await api(
+        target + "/submission",
+        token,
+        { expectedRevision, ...changes },
+        "PATCH",
+      );
+      return NextResponse.json({ saved: true });
+    }
+    if (
+      ["request_review", "manager_approve", "manager_decline"].includes(
+        data.action,
+      )
+    ) {
+      const decision =
+        data.action === "request_review"
+          ? "REQUESTED"
+          : data.action === "manager_approve"
+            ? "APPROVED"
+            : "DECLINED";
+      const result = await api<{ application: Row }>(
+        target + "/review",
+        token,
+        { expectedVersion, decision },
+      );
+      return NextResponse.json({
+        application: application(result.application, user),
+      });
+    }
     if (data.action === "withdraw")
       await api(target + "/withdraw", token, {
         expectedVersion,
@@ -308,7 +428,51 @@ export async function hiring(
         expectedVersion: offer.version,
       });
     } else if (!data.action) {
-      const { toStage, reason, rejectCode } = stageTransitionSchema.parse(data);
+      const { toStage, reason, rejectCode, scheduledAt, meetingFormat } =
+        stageTransitionSchema.parse(data);
+      if (toStage === "INTERVIEW") {
+        if (!user.companyId || row.reviewStatus !== "APPROVED")
+          throw new GatewayError(
+            403,
+            "Сначала согласуйте интервью с руководителем",
+          );
+        if (!scheduledAt || Date.parse(scheduledAt) <= Date.now())
+          throw new GatewayError(400, "Укажите будущее время встречи");
+        const location =
+          meetingFormat === "ONSITE"
+            ? z.string().trim().min(3).max(400).parse(data.location)
+            : undefined;
+        const { transitions } = await api<{
+          transitions: { changedBy: string; toStage: string }[];
+        }>(target + "/history", token);
+        const applicant = transitions.find(
+          (t) => t.toStage === "PIPELINE_STAGE_APPLIED",
+        )?.changedBy;
+        if (!applicant)
+          throw new GatewayError(
+            409,
+            "Не удалось определить участника отклика",
+          );
+        const existing = await meetings(application(row, user), token);
+        if (!existing.some((i) => i.status === "SCHEDULED")) {
+          await api(target + "/interviews", token, {
+            interviewType: "INTERVIEW_TYPE_TECHNICAL",
+            format: "MEETING_FORMAT_" + meetingFormat,
+            location,
+            scheduledStartAt: scheduledAt,
+            scheduledEndAt: new Date(
+              Date.parse(scheduledAt) + 3600000,
+            ).toISOString(),
+            participants: [
+              {
+                identityId: user.id,
+                role: "PARTICIPANT_ROLE_LEAD_INTERVIEWER",
+              },
+              { identityId: applicant, role: "PARTICIPANT_ROLE_CANDIDATE" },
+            ],
+          });
+        }
+      }
       if (toStage === "REJECTED")
         await api(target + "/reject", token, {
           expectedVersion,
@@ -326,11 +490,14 @@ export async function hiring(
     row = await get();
   }
   const app = application(row, user);
-  const vacancy = await getVacancy(row.vacancyId, token, user).catch((err) => {
-    if (err instanceof GatewayError && [403, 404].includes(err.status))
-      return null;
-    throw err;
-  });
+  const vacancy =
+    row.companyName && row.vacancyTitle && row.companyId
+      ? null
+      : await getVacancy(row.vacancyId, token, user).catch((err) => {
+          if (err instanceof GatewayError && [403, 404].includes(err.status))
+            return null;
+          throw err;
+        });
   if (vacancy) {
     app.vacancyTitle = vacancy.title;
     app.companyName = vacancy.companyName;
@@ -370,11 +537,20 @@ export async function hiring(
       transitions: history.transitions.map((r) => ({
         ...r,
         actorId: r.changedBy,
+        occurredAt: r.changedAt,
+        reason:
+          r.reason === "application submitted"
+            ? "Отклик отправлен работодателю"
+            : r.reason,
         actorName: r.changedBy === user.id ? "Вы" : "Команда подбора",
         fromStage: r.fromStage.replace(/^PIPELINE_STAGE_/, ""),
         toStage: r.toStage.replace(/^PIPELINE_STAGE_/, ""),
       })),
     },
     offer,
+    interview:
+      app.currentStage === "INTERVIEW"
+        ? (await meetings(app, token)).find((i) => i.status === "SCHEDULED")
+        : undefined,
   });
 }

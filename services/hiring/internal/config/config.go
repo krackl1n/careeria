@@ -22,6 +22,7 @@ type Config struct {
 	IntegrationTimeout time.Duration
 	CandidateClient    grpcclient.Config
 	VacancyClient      grpcclient.Config
+	CompanyClient      grpcclient.Config
 
 	Authorization       openfga.Config
 	AuthorizationClient grpcclient.Config
@@ -49,6 +50,9 @@ func (c Config) Validate() error {
 	}
 	if err := c.VacancyClient.Validate(); err != nil {
 		return fmt.Errorf("validate vacancy client: %w", err)
+	}
+	if err := c.CompanyClient.Validate(); err != nil {
+		return fmt.Errorf("validate company client: %w", err)
 	}
 
 	if c.MigrationTimeout <= 0 {

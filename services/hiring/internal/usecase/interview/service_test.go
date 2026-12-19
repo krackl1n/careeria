@@ -398,3 +398,22 @@ func TestListInterviewsByApplication(t *testing.T) {
 		})
 	}
 }
+
+func TestCandidateMeetingExcludesEvaluation(t *testing.T) {
+	s, _, _, clock, _, meeting, reviewer, _ := fixture(t)
+	candidate := uuid.New()
+	meeting.Participants = append(meeting.Participants, i.Participant{UserID: candidate, Role: i.RoleCandidate})
+	feedback, err := i.NewFeedback(reviewer, 4, "Internal review", clock.Time)
+	if err != nil {
+		t.Fatal(err)
+	}
+	meeting.Feedbacks = []i.Feedback{feedback}
+	view, err := s.GetInterview(context.Background(), meeting.ID, candidate)
+	if err != nil || len(view.Feedbacks) != 0 {
+		t.Fatalf("candidate received internal feedback: %v", err)
+	}
+	original, err := s.GetInterview(context.Background(), meeting.ID, reviewer)
+	if err != nil || len(original.Feedbacks) != 1 {
+		t.Fatalf("original feedback lost: %v", err)
+	}
+}

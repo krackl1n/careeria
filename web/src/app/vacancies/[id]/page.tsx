@@ -119,7 +119,13 @@ export default function VacancyDetailsPage() {
 
   return (
     <CatalogShell>
-      <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
+      <main
+        className={
+          session?.authenticated
+            ? "w-full min-w-0 px-4 py-7 sm:px-6 lg:px-8"
+            : "mx-auto w-full max-w-6xl px-4 py-7 sm:px-6"
+        }
+      >
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-brand-600"
@@ -139,7 +145,13 @@ export default function VacancyDetailsPage() {
           <Skeleton className="mt-4 h-72 rounded-xl" />
         ) : (
           <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-8 only:lg:col-span-12 space-y-6">
+            <div
+              className={
+                session?.authenticated && session.user?.role !== "CANDIDATE"
+                  ? "min-w-0 lg:col-span-12 space-y-6"
+                  : "min-w-0 lg:col-span-8 space-y-6"
+              }
+            >
               <Card className="p-6">
                 <div className="flex flex-wrap items-center gap-2">
                   {vacancy.badges.map((b) => (

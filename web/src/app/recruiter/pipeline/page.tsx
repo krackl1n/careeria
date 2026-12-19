@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 import {
@@ -23,7 +22,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Choice } from "@/components/choice";
@@ -128,11 +126,9 @@ function Pipeline() {
   const [reason, setReason] = useState("");
   const [rejectCode, setRejectCode] = useState<RejectCode>("NOT_QUALIFIED");
   const [interviewDate, setInterviewDate] = useState("");
+  const [location, setLocation] = useState("");
   const [meetingFormat, setMeetingFormat] =
     useState<MeetingFormat>("ONLINE_LIVEKIT");
-  const [comment, setComment] = useState("");
-  const [notifyCandidate, setNotifyCandidate] = useState(true);
-  const [sendCalendar, setSendCalendar] = useState(true);
 
   // Offer Modal State
   const [offerModalApp, setOfferModalApp] = useState<JobApplication | null>(
@@ -212,6 +208,18 @@ function Pipeline() {
             (stage !== "INTERVIEW" ||
               (app.managerApproved && app.currentStage !== "OFFER_PENDING")),
         );
+  const requestReview = useMutation({
+    mutationFn: (id: string) =>
+      bffFetch(`/api/bff/applications/${id}`, {
+        method: "PATCH",
+        json: { action: "request_review" },
+      }),
+    onError: (err) => notify(err.message, "error"),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
+      notify("Отклик передан руководителю", "success");
+    },
+  });
   const allowedNext = selectedApp ? recruiterStages(selectedApp) : [];
 
   const targetStage = allowedNext.includes(requestedStage)
@@ -224,7 +232,6 @@ function Pipeline() {
   ) => {
     setSelectedAppId(app.applicationId);
     setReason("");
-    setComment("");
     setInterviewDate("");
     const nextList = recruiterStages(app);
     const chosen =
@@ -251,10 +258,7 @@ function Pipeline() {
               ? new Date(interviewDate).toISOString()
               : undefined,
           meetingFormat,
-          interviewers: ["Елена Романова (Рекрутер)", "А. Волков (Tech Lead)"],
-          comment,
-          notifyCandidate,
-          notifyManager: sendCalendar,
+          location,
         },
       });
     },
@@ -263,7 +267,6 @@ function Pipeline() {
       await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
       await qc.invalidateQueries({ queryKey: ["bff", "interviews"] });
       setReason("");
-      setComment("");
       setInterviewDate("");
       notify(
         `Этап кандидата ${selectedApp?.candidateName} переведён в «${targetStage && PIPELINE_STAGE_LABELS[targetStage]}»`,
@@ -539,7 +542,7 @@ function Pipeline() {
                       Этап отбора
                     </TableHead>
                     <TableHead className="px-4 py-3 font-semibold">
-                      Совпадение
+                      Резюме
                     </TableHead>
                     <TableHead className="px-4 py-3 font-semibold">
                       Руководитель
@@ -563,11 +566,17 @@ function Pipeline() {
                           {PIPELINE_STAGE_LABELS[app.currentStage]}
                         </Badge>
                       </TableCell>
-                      <TableCell className="px-4 py-3 font-semibold text-emerald-600">
-                        {app.matchScore}%
+                      <TableCell className="max-w-56 whitespace-normal break-all px-4 py-3">
+                        {app.resumeFilename || "Без резюме"}
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        {app.managerApproved ? "Согласован ✓" : "Ожидает"}
+                        {app.managerApproved
+                          ? "Согласовано"
+                          : app.reviewStatus === "DECLINED"
+                            ? "Не согласовано"
+                            : app.reviewStatus === "REQUESTED"
+                              ? "На рассмотрении"
+                              : "Не запрошено"}
                       </TableCell>
                       <TableCell className="px-4 py-3">
                         <Button
@@ -814,7 +823,9 @@ function Pipeline() {
 
                               {!isHired && (
                                 <div className="flex flex-wrap items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-2 text-[10px] text-slate-400">
-                                  <span>{app.matchScore}% совпадение</span>
+                                  <span className="min-w-0 break-all">
+                                    {app.resumeFilename || "Без резюме"}
+                                  </span>
                                   <Button
                                     variant="link"
                                     size="sm"
@@ -872,12 +883,34 @@ function Pipeline() {
                           variant="outline"
                           className="mt-1 inline-block rounded-md bg-brand-100 dark:bg-brand-900 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:text-brand-200"
                         >
-                          Совпадение на {selectedApp.matchScore}%
+                          {PIPELINE_STAGE_LABELS[selectedApp.currentStage]}
                         </Badge>
                       </div>
                     </div>
 
                     <ApplicationMaterials app={selectedApp} />
+                    {["SCREENING", "TECH_ASSESSMENT"].includes(
+                      selectedApp.currentStage,
+                    ) &&
+                      (selectedApp.reviewStatus ? (
+                        <p className="text-sm font-medium">
+                          {selectedApp.managerApproved
+                            ? "Интервью согласовано"
+                            : selectedApp.reviewStatus === "DECLINED"
+                              ? "Руководитель не согласовал интервью"
+                              : "Ожидается решение руководителя"}
+                        </p>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          disabled={requestReview.isPending}
+                          onClick={() =>
+                            requestReview.mutate(selectedApp.applicationId)
+                          }
+                        >
+                          Передать руководителю
+                        </Button>
+                      ))}
 
                     {/* Route Transition Box */}
                     <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5">
@@ -1005,68 +1038,20 @@ function Pipeline() {
                                 </Button>
                               </div>
                             </div>
-
-                            <div>
-                              <Label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                                Интервьюеры
-                              </Label>
-                              <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-2.5">
-                                <Badge
-                                  variant="outline"
-                                  className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold"
-                                >
-                                  Елена Романова (Рекрутер)
-                                </Badge>
-                                <Badge
-                                  variant="outline"
-                                  className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold"
-                                >
-                                  А. Волков (Tech Lead)
-                                </Badge>
-                              </div>
-                            </div>
+                            {meetingFormat === "ONSITE" ? (
+                              <Input
+                                aria-label="Адрес встречи"
+                                placeholder="Адрес встречи"
+                                value={location}
+                                onChange={(e) => setLocation(e.target.value)}
+                              />
+                            ) : (
+                              <p className="text-xs text-muted-foreground">
+                                Видеовстреча в Careeria · 60 минут
+                              </p>
+                            )}
                           </>
                         )}
-
-                        <div>
-                          <Label
-                            htmlFor="field-comment"
-                            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-                          >
-                            Комментарий для команды
-                          </Label>
-                          <Textarea
-                            id="field-comment"
-                            rows={2}
-                            value={comment}
-                            onChange={(e) => setComment(e.target.value)}
-                            className="bg-slate-50 dark:bg-slate-800 p-2.5 text-xs"
-                          />
-                        </div>
-
-                        <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                          <Label className="flex items-center gap-2 cursor-pointer">
-                            <Checkbox
-                              checked={notifyCandidate}
-                              onCheckedChange={(value) =>
-                                setNotifyCandidate(value === true)
-                              }
-                            />
-                            Уведомить соискателя в кабинете
-                          </Label>
-                          <Label className="flex items-center gap-2 cursor-pointer">
-                            <Checkbox
-                              disabled={targetStage !== "INTERVIEW"}
-                              checked={
-                                targetStage === "INTERVIEW" && sendCalendar
-                              }
-                              onCheckedChange={(value) =>
-                                setSendCalendar(value === true)
-                              }
-                            />
-                            Уведомить руководителя о встрече
-                          </Label>
-                        </div>
 
                         <Button
                           type="button"

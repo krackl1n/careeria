@@ -35,6 +35,30 @@
       ],
       "type": "object"
     },
+    "ApplicationServiceEditSubmissionBody": {
+      "properties": {
+        "coverLetter": {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "expectedRevision": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "hide": {
+          "type": "boolean"
+        },
+        "resumeId": {
+          "type": "string"
+        },
+        "resumeVersionId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "ApplicationServiceRejectApplicationBody": {
       "properties": {
         "code": {
@@ -63,6 +87,25 @@
         "expectedVersion",
         "code"
       ],
+      "type": "object"
+    },
+    "ApplicationServiceReviewApplicationBody": {
+      "properties": {
+        "decision": {
+          "enum": [
+            "REQUESTED",
+            "APPROVED",
+            "DECLINED"
+          ],
+          "type": "string"
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
       "type": "object"
     },
     "ApplicationServiceWithdrawApplicationBody": {
@@ -2041,6 +2084,12 @@
         "candidateId": {
           "type": "string"
         },
+        "companyId": {
+          "type": "string"
+        },
+        "companyName": {
+          "type": "string"
+        },
         "coverLetter": {
           "type": "string"
         },
@@ -2063,11 +2112,24 @@
         "resumeVersionId": {
           "type": "string"
         },
+        "reviewStatus": {
+          "type": "string"
+        },
+        "reviewVacancyTitle": {
+          "type": "string"
+        },
+        "submissionRevision": {
+          "format": "int64",
+          "type": "string"
+        },
         "updatedAt": {
           "format": "date-time",
           "type": "string"
         },
         "vacancyId": {
+          "type": "string"
+        },
+        "vacancyTitle": {
           "type": "string"
         },
         "version": {
@@ -3910,6 +3972,11 @@
     },
     "v1CreateDirectConversationRequest": {
       "properties": {
+        "directTopic": {
+          "description": "Opaque, participant-bound display context. Never used for access control.",
+          "maxLength": 4096,
+          "type": "string"
+        },
         "operationId": {
           "format": "uuid",
           "type": "string"
@@ -4189,6 +4256,9 @@
           "$ref": "#/definitions/v1ConversationMessageView"
         }
       },
+      "type": "object"
+    },
+    "v1EditSubmissionResponse": {
       "type": "object"
     },
     "v1Education": {
@@ -4852,6 +4922,9 @@
       "properties": {
         "conversation": {
           "$ref": "#/definitions/v1Conversation"
+        },
+        "directTopic": {
+          "type": "string"
         },
         "lastReadSequence": {
           "format": "int64",
@@ -7406,6 +7479,14 @@
         },
         "sha256": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ReviewApplicationResponse": {
+      "properties": {
+        "application": {
+          "$ref": "#/definitions/v1Application"
         }
       },
       "type": "object"
@@ -13213,7 +13294,7 @@
     },
     "/api/v1/hiring/applications": {
       "get": {
-        "description": "Укажите ровно один фильтр, candidateId или vacancyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken.",
+        "description": "Укажите ровно один фильтр, candidateId, vacancyId или reviewCompanyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken.",
         "operationId": "ListApplications",
         "parameters": [
           {
@@ -13227,6 +13308,13 @@
             "format": "uuid",
             "in": "query",
             "name": "vacancyId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "query",
+            "name": "reviewCompanyId",
             "required": false,
             "type": "string"
           },
@@ -13515,6 +13603,44 @@
         ]
       }
     },
+    "/api/v1/hiring/applications/{applicationId}/review": {
+      "post": {
+        "description": "Автор вакансии запрашивает согласование. Руководитель организации принимает решение однократно.",
+        "operationId": "HiringReviewApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApplicationServiceReviewApplicationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ReviewApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Согласовать интервью",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
     "/api/v1/hiring/applications/{applicationId}/stage": {
       "patch": {
         "description": "Выполняет допустимый переход с проверкой ожидаемой версии.",
@@ -13548,6 +13674,44 @@
           }
         },
         "summary": "Изменить этап отклика",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/submission": {
+      "patch": {
+        "description": "Доступно только автору. Передайте новую редакцию письма и при необходимости замену резюме либо флаг удаления из личного списка.",
+        "operationId": "HiringEditSubmission",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApplicationServiceEditSubmissionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1EditSubmissionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить материалы нового отклика или убрать завершённый отклик из личного списка",
         "tags": [
           "Hiring Application"
         ]

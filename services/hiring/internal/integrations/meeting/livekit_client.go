@@ -120,7 +120,7 @@ func (c *LiveKitClient) IssueToken(ctx context.Context, room string, actor uuid.
 	if room == "" || actor == uuid.Nil || !role.Valid() {
 		return "", fmt.Errorf("valid room, participant and role are required")
 	}
-	return c.token(actor.String(), map[string]any{"room": room, "roomJoin": true, "canSubscribe": true, "canPublish": role != interview.RoleObserver, "canPublishData": false})
+	return c.token(actor.String(), map[string]any{"room": room, "roomJoin": true, "canSubscribe": true, "canPublish": role != interview.RoleObserver, "canPublishData": role != interview.RoleObserver})
 }
 
 func (c *LiveKitClient) EndRoom(ctx context.Context, room string) error {

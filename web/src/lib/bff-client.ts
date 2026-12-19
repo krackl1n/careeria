@@ -121,6 +121,12 @@ export async function bffFetch<T>(
   const data = text ? JSON.parse(text) : {};
 
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      data?.error?.code === "SESSION_EXPIRED" &&
+      typeof window !== "undefined"
+    )
+      window.dispatchEvent(new Event("careeria:expired"));
     const errMsg =
       data?.error?.message || `Ошибка запроса (${response.status})`;
     const errCode = data?.error?.code || "HTTP_ERROR";

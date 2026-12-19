@@ -15,7 +15,13 @@ type Submission struct {
 	CoverLetter     string
 }
 
+type VacancySnapshot struct{ VacancyTitle, CompanyName, CompanyID string }
 type JobApplication struct {
+	VacancySnapshot
+	SubmissionRevision int64
+	ReviewCompanyID    string
+	ReviewStatus       string
+	ReviewVacancyTitle string
 	Submission
 	ID           uuid.UUID
 	VacancyID    uuid.UUID
@@ -77,6 +83,10 @@ func New(
 	return app, nil
 }
 
+func (a *JobApplication) InterviewAllowed() bool {
+	return a.ReviewStatus == "" || a.ReviewStatus == "APPROVED"
+}
+
 func (a *JobApplication) ChangeStage(
 	targetStage PipelineStage,
 	actorID uuid.UUID,
@@ -90,7 +100,7 @@ func (a *JobApplication) ChangeStage(
 		return ErrEmptyActorID
 	}
 
-	if !a.CurrentStage.CanTransitionTo(targetStage) {
+	if (targetStage == StageInterview && !a.InterviewAllowed()) || !a.CurrentStage.CanTransitionTo(targetStage) {
 		return fmt.Errorf("%w: cannot transition from %s to %s", ErrInvalidStageTransition, a.CurrentStage, targetStage)
 	}
 

@@ -133,6 +133,18 @@ func (m *Application) validate(all bool) error {
 
 	// no validation rules for CoverLetter
 
+	// no validation rules for ReviewStatus
+
+	// no validation rules for ReviewVacancyTitle
+
+	// no validation rules for VacancyTitle
+
+	// no validation rules for CompanyName
+
+	// no validation rules for SubmissionRevision
+
+	// no validation rules for CompanyId
+
 	if len(errors) > 0 {
 		return ApplicationMultiError(errors)
 	}

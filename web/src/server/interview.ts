@@ -1,6 +1,7 @@
 import type { InterviewSession, JobApplication } from "@/domain/types";
 
 export type InterviewRow = {
+  version?: string;
   id: string;
   applicationId: string;
   interviewType: string;
@@ -60,7 +61,7 @@ export function interviewSummary(
           f.score <= 5 &&
           panel.includes(f.interviewerIdentityId),
       ),
-    interviewerNames: panel,
+    interviewerNames: panel.map(() => "Интервьюер"),
     livekitRoomName: "",
     taskTitle: "",
     taskDescription: "",

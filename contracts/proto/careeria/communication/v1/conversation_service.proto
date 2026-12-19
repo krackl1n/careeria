@@ -124,6 +124,8 @@ service ConversationService {
   }
 }
 message CreateDirectConversationRequest {
+  // Opaque, participant-bound display context. Never used for access control.
+  string direct_topic = 3 [(validate.rules).string.max_len = 4096];
   string operation_id = 1 [
     (validate.rules).string.uuid = true,
     (google.api.field_behavior) = REQUIRED
@@ -178,6 +180,7 @@ message GetConversationRequest {
   ];
 }
 message GetConversationResponse {
+  string direct_topic = 5;
   Conversation conversation = 1;
   repeated ConversationParticipant participants = 2;
   int64 visible_from_sequence = 3;

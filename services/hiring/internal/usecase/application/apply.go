@@ -29,7 +29,8 @@ func (s *Service) ApplyVacancy(ctx context.Context, vacancyID, candidateID, acto
 		}
 		return uuid.Nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
 	}
-	if err := s.eligibility.RequireApplicable(ctx, actorID, candidateID, vacancyID); err != nil {
+	snapshot, err := s.eligibility.RequireApplicable(ctx, actorID, candidateID, vacancyID)
+	if err != nil {
 		if errors.Is(err, a.ErrNotFound) {
 			return uuid.Nil, apperr.NotFound("application_source_not_found", "candidate or published vacancy was not found", err)
 		}
@@ -91,6 +92,8 @@ func (s *Service) ApplyVacancy(ctx context.Context, vacancyID, candidateID, acto
 		if err != nil {
 			return apperr.InvalidArgument("application_invalid_input", "invalid hiring data", err)
 		}
+		app.VacancySnapshot = snapshot
+		app.SubmissionRevision = 1
 		app.Submission = submission
 		if err := s.appRepo.Create(txCtx, app); err != nil {
 			if errors.Is(err, a.ErrNotFound) {

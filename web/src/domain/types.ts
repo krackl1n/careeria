@@ -144,6 +144,7 @@ export interface SessionUser {
 }
 
 export interface BffSessionResponse {
+  expiresAt?: number;
   googleEnabled?: boolean;
   workspaces?: { value: string; label: string }[];
   invitations?: {
@@ -413,6 +414,7 @@ export interface InterviewSession {
 }
 
 export interface JobApplication {
+  submissionRevision?: string;
   resumeDownloadable?: boolean;
   applicationId: string;
   applicationCode: string;
@@ -435,6 +437,7 @@ export interface JobApplication {
   currentStage: PipelineStage;
   matchScore: number;
   waitingHours: number;
+  reviewStatus?: "REQUESTED" | "APPROVED" | "DECLINED";
   managerApproved: boolean;
   managerApprovalNote?: string;
   interviewScore?: number;

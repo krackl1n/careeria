@@ -1,4 +1,5 @@
 import { CookieNotice } from "@/components/cookie-notice";
+import { SiteExtras } from "@/components/site-extras";
 import { LegalFooter } from "@/components/legal-footer";
 import type { Metadata } from "next";
 import "./globals.css";
@@ -20,8 +21,10 @@ export default function RootLayout({
       <body className="min-h-screen font-sans">
         <AppProviders>
           {children}
-          <LegalFooter />
-          <CookieNotice />
+          <SiteExtras>
+            <LegalFooter />
+            <CookieNotice />
+          </SiteExtras>
         </AppProviders>
       </body>
     </html>

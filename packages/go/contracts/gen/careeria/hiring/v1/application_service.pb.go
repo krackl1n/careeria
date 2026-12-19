@@ -639,6 +639,7 @@ type ListApplicationsRequest struct {
 	//
 	//	*ListApplicationsRequest_CandidateId
 	//	*ListApplicationsRequest_VacancyId
+	//	*ListApplicationsRequest_ReviewCompanyId
 	Scope         isListApplicationsRequest_Scope `protobuf_oneof:"scope"`
 	PageToken     string                          `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -700,6 +701,15 @@ func (x *ListApplicationsRequest) GetVacancyId() string {
 	return ""
 }
 
+func (x *ListApplicationsRequest) GetReviewCompanyId() string {
+	if x != nil {
+		if x, ok := x.Scope.(*ListApplicationsRequest_ReviewCompanyId); ok {
+			return x.ReviewCompanyId
+		}
+	}
+	return ""
+}
+
 func (x *ListApplicationsRequest) GetPageToken() string {
 	if x != nil {
 		return x.PageToken
@@ -719,9 +729,15 @@ type ListApplicationsRequest_VacancyId struct {
 	VacancyId string `protobuf:"bytes,2,opt,name=vacancy_id,json=vacancyId,proto3,oneof"`
 }
 
+type ListApplicationsRequest_ReviewCompanyId struct {
+	ReviewCompanyId string `protobuf:"bytes,4,opt,name=review_company_id,json=reviewCompanyId,proto3,oneof"`
+}
+
 func (*ListApplicationsRequest_CandidateId) isListApplicationsRequest_Scope() {}
 
 func (*ListApplicationsRequest_VacancyId) isListApplicationsRequest_Scope() {}
+
+func (*ListApplicationsRequest_ReviewCompanyId) isListApplicationsRequest_Scope() {}
 
 type ListApplicationsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -775,6 +791,230 @@ func (x *ListApplicationsResponse) GetNextPageToken() string {
 	return ""
 }
 
+type ReviewApplicationRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ApplicationId   string                 `protobuf:"bytes,1,opt,name=application_id,json=applicationId,proto3" json:"application_id,omitempty"`
+	ExpectedVersion int64                  `protobuf:"varint,2,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	Decision        string                 `protobuf:"bytes,3,opt,name=decision,proto3" json:"decision,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ReviewApplicationRequest) Reset() {
+	*x = ReviewApplicationRequest{}
+	mi := &file_careeria_hiring_v1_application_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReviewApplicationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReviewApplicationRequest) ProtoMessage() {}
+
+func (x *ReviewApplicationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_hiring_v1_application_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReviewApplicationRequest.ProtoReflect.Descriptor instead.
+func (*ReviewApplicationRequest) Descriptor() ([]byte, []int) {
+	return file_careeria_hiring_v1_application_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ReviewApplicationRequest) GetApplicationId() string {
+	if x != nil {
+		return x.ApplicationId
+	}
+	return ""
+}
+
+func (x *ReviewApplicationRequest) GetExpectedVersion() int64 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+func (x *ReviewApplicationRequest) GetDecision() string {
+	if x != nil {
+		return x.Decision
+	}
+	return ""
+}
+
+type ReviewApplicationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Application   *Application           `protobuf:"bytes,1,opt,name=application,proto3" json:"application,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReviewApplicationResponse) Reset() {
+	*x = ReviewApplicationResponse{}
+	mi := &file_careeria_hiring_v1_application_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReviewApplicationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReviewApplicationResponse) ProtoMessage() {}
+
+func (x *ReviewApplicationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_hiring_v1_application_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReviewApplicationResponse.ProtoReflect.Descriptor instead.
+func (*ReviewApplicationResponse) Descriptor() ([]byte, []int) {
+	return file_careeria_hiring_v1_application_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ReviewApplicationResponse) GetApplication() *Application {
+	if x != nil {
+		return x.Application
+	}
+	return nil
+}
+
+type EditSubmissionRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ApplicationId    string                 `protobuf:"bytes,1,opt,name=application_id,json=applicationId,proto3" json:"application_id,omitempty"`
+	ExpectedRevision int64                  `protobuf:"varint,2,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	CoverLetter      string                 `protobuf:"bytes,3,opt,name=cover_letter,json=coverLetter,proto3" json:"cover_letter,omitempty"`
+	ResumeId         string                 `protobuf:"bytes,4,opt,name=resume_id,json=resumeId,proto3" json:"resume_id,omitempty"`
+	ResumeVersionId  string                 `protobuf:"bytes,5,opt,name=resume_version_id,json=resumeVersionId,proto3" json:"resume_version_id,omitempty"`
+	Hide             bool                   `protobuf:"varint,6,opt,name=hide,proto3" json:"hide,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *EditSubmissionRequest) Reset() {
+	*x = EditSubmissionRequest{}
+	mi := &file_careeria_hiring_v1_application_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditSubmissionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditSubmissionRequest) ProtoMessage() {}
+
+func (x *EditSubmissionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_hiring_v1_application_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EditSubmissionRequest.ProtoReflect.Descriptor instead.
+func (*EditSubmissionRequest) Descriptor() ([]byte, []int) {
+	return file_careeria_hiring_v1_application_service_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *EditSubmissionRequest) GetApplicationId() string {
+	if x != nil {
+		return x.ApplicationId
+	}
+	return ""
+}
+
+func (x *EditSubmissionRequest) GetExpectedRevision() int64 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
+func (x *EditSubmissionRequest) GetCoverLetter() string {
+	if x != nil {
+		return x.CoverLetter
+	}
+	return ""
+}
+
+func (x *EditSubmissionRequest) GetResumeId() string {
+	if x != nil {
+		return x.ResumeId
+	}
+	return ""
+}
+
+func (x *EditSubmissionRequest) GetResumeVersionId() string {
+	if x != nil {
+		return x.ResumeVersionId
+	}
+	return ""
+}
+
+func (x *EditSubmissionRequest) GetHide() bool {
+	if x != nil {
+		return x.Hide
+	}
+	return false
+}
+
+type EditSubmissionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EditSubmissionResponse) Reset() {
+	*x = EditSubmissionResponse{}
+	mi := &file_careeria_hiring_v1_application_service_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditSubmissionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditSubmissionResponse) ProtoMessage() {}
+
+func (x *EditSubmissionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_careeria_hiring_v1_application_service_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EditSubmissionResponse.ProtoReflect.Descriptor instead.
+func (*EditSubmissionResponse) Descriptor() ([]byte, []int) {
+	return file_careeria_hiring_v1_application_service_proto_rawDescGZIP(), []int{17}
+}
+
 var File_careeria_hiring_v1_application_service_proto protoreflect.FileDescriptor
 
 const file_careeria_hiring_v1_application_service_proto_rawDesc = "" +
@@ -817,22 +1057,41 @@ const file_careeria_hiring_v1_application_service_proto_rawDesc = "" +
 	"\x0eapplication_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\rapplicationId\"\xa6\x01\n" +
 	"\x1aGetPipelineHistoryResponse\x12A\n" +
 	"\vapplication\x18\x01 \x01(\v2\x1f.careeria.hiring.v1.ApplicationR\vapplication\x12E\n" +
-	"\vtransitions\x18\x02 \x03(\v2#.careeria.hiring.v1.StageTransitionR\vtransitions\"\xa0\x01\n" +
+	"\vtransitions\x18\x02 \x03(\v2#.careeria.hiring.v1.StageTransitionR\vtransitions\"\xd8\x01\n" +
 	"\x17ListApplicationsRequest\x12-\n" +
 	"\fcandidate_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01H\x00R\vcandidateId\x12)\n" +
 	"\n" +
-	"vacancy_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01H\x00R\tvacancyId\x12\x1d\n" +
+	"vacancy_id\x18\x02 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01H\x00R\tvacancyId\x126\n" +
+	"\x11review_company_id\x18\x04 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01H\x00R\x0freviewCompanyId\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x03 \x01(\tR\tpageTokenB\f\n" +
 	"\x05scope\x12\x03\xf8B\x01\"\x87\x01\n" +
 	"\x18ListApplicationsResponse\x12C\n" +
 	"\fapplications\x18\x01 \x03(\v2\x1f.careeria.hiring.v1.ApplicationR\fapplications\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xcb\x15\n" +
-	"\x12ApplicationService\x12\x9d\x04\n" +
-	"\x10ListApplications\x12+.careeria.hiring.v1.ListApplicationsRequest\x1a,.careeria.hiring.v1.ListApplicationsResponse\"\xad\x03\x92A\x82\x03\n" +
-	"\vApplication\x12JПолучить отклики кандидата или вакансии\x1a\x94\x02Укажите ровно один фильтр, candidateId или vacancyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken.*\x10ListApplications\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/v1/hiring/applications\x12\xc4\x03\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xc1\x01\n" +
+	"\x18ReviewApplicationRequest\x12/\n" +
+	"\x0eapplication_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\rapplicationId\x122\n" +
+	"\x10expected_version\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x0fexpectedVersion\x12@\n" +
+	"\bdecision\x18\x03 \x01(\tB$\xfaB!r\x1fR\tREQUESTEDR\bAPPROVEDR\bDECLINEDR\bdecision\"^\n" +
+	"\x19ReviewApplicationResponse\x12A\n" +
+	"\vapplication\x18\x01 \x01(\v2\x1f.careeria.hiring.v1.ApplicationR\vapplication\"\x88\x02\n" +
+	"\x15EditSubmissionRequest\x12/\n" +
+	"\x0eapplication_id\x18\x01 \x01(\tB\b\xfaB\x05r\x03\xb0\x01\x01R\rapplicationId\x124\n" +
+	"\x11expected_revision\x18\x02 \x01(\x03B\a\xfaB\x04\"\x02 \x00R\x10expectedRevision\x12+\n" +
+	"\fcover_letter\x18\x03 \x01(\tB\b\xfaB\x05r\x03\x18\xa0\x1fR\vcoverLetter\x12\x1b\n" +
+	"\tresume_id\x18\x04 \x01(\tR\bresumeId\x12*\n" +
+	"\x11resume_version_id\x18\x05 \x01(\tR\x0fresumeVersionId\x12\x12\n" +
+	"\x04hide\x18\x06 \x01(\bR\x04hide\"\x18\n" +
+	"\x16EditSubmissionResponse2\x8f\x1e\n" +
+	"\x12ApplicationService\x12\xae\x04\n" +
+	"\x10ListApplications\x12+.careeria.hiring.v1.ListApplicationsRequest\x1a,.careeria.hiring.v1.ListApplicationsResponse\"\xbe\x03\x92A\x93\x03\n" +
+	"\vApplication\x12JПолучить отклики кандидата или вакансии\x1a\xa5\x02Укажите ровно один фильтр, candidateId, vacancyId или reviewCompanyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken.*\x10ListApplications\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/v1/hiring/applications\x12\xc4\x03\n" +
 	"\fApplyVacancy\x12'.careeria.hiring.v1.ApplyVacancyRequest\x1a(.careeria.hiring.v1.ApplyVacancyResponse\"\xe0\x02\x92A\xb2\x02\n" +
-	"\x12Hiring Application\x12\x1bСоздать отклик\x1a\xea\x01Создаёт отклик. При выборе резюме указываются документ и его текущая проверенная версия. Письмо может содержать до 4000 символов.*\x12HiringApplyVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/api/v1/hiring/applications\x12\xe6\x02\n" +
+	"\x12Hiring Application\x12\x1bСоздать отклик\x1a\xea\x01Создаёт отклик. При выборе резюме указываются документ и его текущая проверенная версия. Письмо может содержать до 4000 символов.*\x12HiringApplyVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/api/v1/hiring/applications\x12\xe7\x04\n" +
+	"\x0eEditSubmission\x12).careeria.hiring.v1.EditSubmissionRequest\x1a*.careeria.hiring.v1.EditSubmissionResponse\"\xfd\x03\x92A\xb3\x03\n" +
+	"\x12Hiring Application\x12\x98\x01Изменить материалы нового отклика или убрать завершённый отклик из личного списка\x1a\xeb\x01Доступно только автору. Передайте новую редакцию письма и при необходимости замену резюме либо флаг удаления из личного списка.*\x14HiringEditSubmission\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02<:\x01*27/api/v1/hiring/applications/{application_id}/submission\x12\xc6\x03\n" +
+	"\x11ReviewApplication\x12,.careeria.hiring.v1.ReviewApplicationRequest\x1a-.careeria.hiring.v1.ReviewApplicationResponse\"\xd3\x02\x92A\x8d\x02\n" +
+	"\x12Hiring Application\x12'Согласовать интервью\x1a\xb4\x01Автор вакансии запрашивает согласование. Руководитель организации принимает решение однократно.*\x17HiringReviewApplication\x88\xb5\x18\x01\x82\xd3\xe4\x93\x028:\x01*\"3/api/v1/hiring/applications/{application_id}/review\x12\xe6\x02\n" +
 	"\vChangeStage\x12&.careeria.hiring.v1.ChangeStageRequest\x1a'.careeria.hiring.v1.ChangeStageResponse\"\x85\x02\x92A\xc0\x01\n" +
 	"\x12Hiring Application\x12(Изменить этап отклика\x1amВыполняет допустимый переход с проверкой ожидаемой версии.*\x11HiringChangeStage\x88\xb5\x18\x01\x82\xd3\xe4\x93\x027:\x01*22/api/v1/hiring/applications/{application_id}/stage\x12\xda\x02\n" +
 	"\x11RejectApplication\x12,.careeria.hiring.v1.RejectApplicationRequest\x1a-.careeria.hiring.v1.RejectApplicationResponse\"\xe7\x01\x92A\xa1\x01\n" +
@@ -856,7 +1115,7 @@ func file_careeria_hiring_v1_application_service_proto_rawDescGZIP() []byte {
 	return file_careeria_hiring_v1_application_service_proto_rawDescData
 }
 
-var file_careeria_hiring_v1_application_service_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_careeria_hiring_v1_application_service_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_careeria_hiring_v1_application_service_proto_goTypes = []any{
 	(*ApplyVacancyRequest)(nil),         // 0: careeria.hiring.v1.ApplyVacancyRequest
 	(*ApplyVacancyResponse)(nil),        // 1: careeria.hiring.v1.ApplyVacancyResponse
@@ -872,37 +1131,46 @@ var file_careeria_hiring_v1_application_service_proto_goTypes = []any{
 	(*GetPipelineHistoryResponse)(nil),  // 11: careeria.hiring.v1.GetPipelineHistoryResponse
 	(*ListApplicationsRequest)(nil),     // 12: careeria.hiring.v1.ListApplicationsRequest
 	(*ListApplicationsResponse)(nil),    // 13: careeria.hiring.v1.ListApplicationsResponse
-	(PipelineStage)(0),                  // 14: careeria.hiring.v1.PipelineStage
-	(RejectCode)(0),                     // 15: careeria.hiring.v1.RejectCode
-	(*Application)(nil),                 // 16: careeria.hiring.v1.Application
-	(*StageTransition)(nil),             // 17: careeria.hiring.v1.StageTransition
+	(*ReviewApplicationRequest)(nil),    // 14: careeria.hiring.v1.ReviewApplicationRequest
+	(*ReviewApplicationResponse)(nil),   // 15: careeria.hiring.v1.ReviewApplicationResponse
+	(*EditSubmissionRequest)(nil),       // 16: careeria.hiring.v1.EditSubmissionRequest
+	(*EditSubmissionResponse)(nil),      // 17: careeria.hiring.v1.EditSubmissionResponse
+	(PipelineStage)(0),                  // 18: careeria.hiring.v1.PipelineStage
+	(RejectCode)(0),                     // 19: careeria.hiring.v1.RejectCode
+	(*Application)(nil),                 // 20: careeria.hiring.v1.Application
+	(*StageTransition)(nil),             // 21: careeria.hiring.v1.StageTransition
 }
 var file_careeria_hiring_v1_application_service_proto_depIdxs = []int32{
-	14, // 0: careeria.hiring.v1.ChangeStageRequest.stage:type_name -> careeria.hiring.v1.PipelineStage
-	15, // 1: careeria.hiring.v1.RejectApplicationRequest.code:type_name -> careeria.hiring.v1.RejectCode
-	16, // 2: careeria.hiring.v1.GetApplicationResponse.application:type_name -> careeria.hiring.v1.Application
-	16, // 3: careeria.hiring.v1.GetPipelineHistoryResponse.application:type_name -> careeria.hiring.v1.Application
-	17, // 4: careeria.hiring.v1.GetPipelineHistoryResponse.transitions:type_name -> careeria.hiring.v1.StageTransition
-	16, // 5: careeria.hiring.v1.ListApplicationsResponse.applications:type_name -> careeria.hiring.v1.Application
-	12, // 6: careeria.hiring.v1.ApplicationService.ListApplications:input_type -> careeria.hiring.v1.ListApplicationsRequest
-	0,  // 7: careeria.hiring.v1.ApplicationService.ApplyVacancy:input_type -> careeria.hiring.v1.ApplyVacancyRequest
-	2,  // 8: careeria.hiring.v1.ApplicationService.ChangeStage:input_type -> careeria.hiring.v1.ChangeStageRequest
-	4,  // 9: careeria.hiring.v1.ApplicationService.RejectApplication:input_type -> careeria.hiring.v1.RejectApplicationRequest
-	6,  // 10: careeria.hiring.v1.ApplicationService.WithdrawApplication:input_type -> careeria.hiring.v1.WithdrawApplicationRequest
-	8,  // 11: careeria.hiring.v1.ApplicationService.GetApplication:input_type -> careeria.hiring.v1.GetApplicationRequest
-	10, // 12: careeria.hiring.v1.ApplicationService.GetPipelineHistory:input_type -> careeria.hiring.v1.GetPipelineHistoryRequest
-	13, // 13: careeria.hiring.v1.ApplicationService.ListApplications:output_type -> careeria.hiring.v1.ListApplicationsResponse
-	1,  // 14: careeria.hiring.v1.ApplicationService.ApplyVacancy:output_type -> careeria.hiring.v1.ApplyVacancyResponse
-	3,  // 15: careeria.hiring.v1.ApplicationService.ChangeStage:output_type -> careeria.hiring.v1.ChangeStageResponse
-	5,  // 16: careeria.hiring.v1.ApplicationService.RejectApplication:output_type -> careeria.hiring.v1.RejectApplicationResponse
-	7,  // 17: careeria.hiring.v1.ApplicationService.WithdrawApplication:output_type -> careeria.hiring.v1.WithdrawApplicationResponse
-	9,  // 18: careeria.hiring.v1.ApplicationService.GetApplication:output_type -> careeria.hiring.v1.GetApplicationResponse
-	11, // 19: careeria.hiring.v1.ApplicationService.GetPipelineHistory:output_type -> careeria.hiring.v1.GetPipelineHistoryResponse
-	13, // [13:20] is the sub-list for method output_type
-	6,  // [6:13] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	18, // 0: careeria.hiring.v1.ChangeStageRequest.stage:type_name -> careeria.hiring.v1.PipelineStage
+	19, // 1: careeria.hiring.v1.RejectApplicationRequest.code:type_name -> careeria.hiring.v1.RejectCode
+	20, // 2: careeria.hiring.v1.GetApplicationResponse.application:type_name -> careeria.hiring.v1.Application
+	20, // 3: careeria.hiring.v1.GetPipelineHistoryResponse.application:type_name -> careeria.hiring.v1.Application
+	21, // 4: careeria.hiring.v1.GetPipelineHistoryResponse.transitions:type_name -> careeria.hiring.v1.StageTransition
+	20, // 5: careeria.hiring.v1.ListApplicationsResponse.applications:type_name -> careeria.hiring.v1.Application
+	20, // 6: careeria.hiring.v1.ReviewApplicationResponse.application:type_name -> careeria.hiring.v1.Application
+	12, // 7: careeria.hiring.v1.ApplicationService.ListApplications:input_type -> careeria.hiring.v1.ListApplicationsRequest
+	0,  // 8: careeria.hiring.v1.ApplicationService.ApplyVacancy:input_type -> careeria.hiring.v1.ApplyVacancyRequest
+	16, // 9: careeria.hiring.v1.ApplicationService.EditSubmission:input_type -> careeria.hiring.v1.EditSubmissionRequest
+	14, // 10: careeria.hiring.v1.ApplicationService.ReviewApplication:input_type -> careeria.hiring.v1.ReviewApplicationRequest
+	2,  // 11: careeria.hiring.v1.ApplicationService.ChangeStage:input_type -> careeria.hiring.v1.ChangeStageRequest
+	4,  // 12: careeria.hiring.v1.ApplicationService.RejectApplication:input_type -> careeria.hiring.v1.RejectApplicationRequest
+	6,  // 13: careeria.hiring.v1.ApplicationService.WithdrawApplication:input_type -> careeria.hiring.v1.WithdrawApplicationRequest
+	8,  // 14: careeria.hiring.v1.ApplicationService.GetApplication:input_type -> careeria.hiring.v1.GetApplicationRequest
+	10, // 15: careeria.hiring.v1.ApplicationService.GetPipelineHistory:input_type -> careeria.hiring.v1.GetPipelineHistoryRequest
+	13, // 16: careeria.hiring.v1.ApplicationService.ListApplications:output_type -> careeria.hiring.v1.ListApplicationsResponse
+	1,  // 17: careeria.hiring.v1.ApplicationService.ApplyVacancy:output_type -> careeria.hiring.v1.ApplyVacancyResponse
+	17, // 18: careeria.hiring.v1.ApplicationService.EditSubmission:output_type -> careeria.hiring.v1.EditSubmissionResponse
+	15, // 19: careeria.hiring.v1.ApplicationService.ReviewApplication:output_type -> careeria.hiring.v1.ReviewApplicationResponse
+	3,  // 20: careeria.hiring.v1.ApplicationService.ChangeStage:output_type -> careeria.hiring.v1.ChangeStageResponse
+	5,  // 21: careeria.hiring.v1.ApplicationService.RejectApplication:output_type -> careeria.hiring.v1.RejectApplicationResponse
+	7,  // 22: careeria.hiring.v1.ApplicationService.WithdrawApplication:output_type -> careeria.hiring.v1.WithdrawApplicationResponse
+	9,  // 23: careeria.hiring.v1.ApplicationService.GetApplication:output_type -> careeria.hiring.v1.GetApplicationResponse
+	11, // 24: careeria.hiring.v1.ApplicationService.GetPipelineHistory:output_type -> careeria.hiring.v1.GetPipelineHistoryResponse
+	16, // [16:25] is the sub-list for method output_type
+	7,  // [7:16] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_careeria_hiring_v1_application_service_proto_init() }
@@ -914,6 +1182,7 @@ func file_careeria_hiring_v1_application_service_proto_init() {
 	file_careeria_hiring_v1_application_service_proto_msgTypes[12].OneofWrappers = []any{
 		(*ListApplicationsRequest_CandidateId)(nil),
 		(*ListApplicationsRequest_VacancyId)(nil),
+		(*ListApplicationsRequest_ReviewCompanyId)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -921,7 +1190,7 @@ func file_careeria_hiring_v1_application_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_careeria_hiring_v1_application_service_proto_rawDesc), len(file_careeria_hiring_v1_application_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

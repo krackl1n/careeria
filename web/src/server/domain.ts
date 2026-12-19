@@ -3,12 +3,21 @@ import { assessmentSession } from "./assessment";
 import { NextRequest, NextResponse } from "next/server";
 import type { ServerSessionPayload } from "./session";
 import { api, GatewayError } from "./gateway";
-import { vacancies } from "./vacancies";
+import { seal, open } from "./session";
+import { getVacancy, listVacancies, vacancies } from "./vacancies";
 import { candidates, downloadResume } from "./candidates";
 import { hiring } from "./hiring";
 import { z } from "zod";
 import { chatMessageSchema } from "@/domain/schemas";
 
+type ChatTopic = {
+  companyName: string;
+  vacancyTitle?: string;
+  vacancyId?: string;
+};
+function topicKey(a: string, b: string) {
+  return "direct-topic:" + [a, b].sort().join(":");
+}
 async function conversations(
   req: NextRequest,
   token: string,
@@ -21,6 +30,7 @@ async function conversations(
     let id: string;
     if (data.vacancyId || data.candidateId) {
       let peerIdentityId: string;
+      let topic: ChatTopic;
       if (data.candidateId) {
         if (!user.companyId || user.role === "CANDIDATE")
           throw new GatewayError(403, "Нужен профиль работодателя");
@@ -29,11 +39,18 @@ async function conversations(
           "/api/v1/candidates/" + candidateId + "?resolve_chat_recipient=true",
           token,
         );
+        topic = { companyName: user.companyName || "" };
         peerIdentityId = z.string().uuid().parse(result.peerIdentityId);
       } else {
         if (user.role !== "CANDIDATE")
           throw new GatewayError(403, "Нужен профиль соискателя");
         const vacancy = z.string().uuid().parse(data.vacancyId);
+        const v = await getVacancy(vacancy, token);
+        topic = {
+          companyName: v.companyName,
+          vacancyTitle: v.title,
+          vacancyId: vacancy,
+        };
         ({ peerIdentityId } = await api<{ peerIdentityId: string }>(
           "/api/v1/vacancies/" + vacancy + "/contact",
           token,
@@ -44,7 +61,11 @@ async function conversations(
       const result = await api<{ conversation: { id: string } }>(
         "/api/v1/communication/direct-conversations",
         token,
-        { operationId: crypto.randomUUID(), peerIdentityId },
+        {
+          operationId: crypto.randomUUID(),
+          peerIdentityId,
+          directTopic: seal(topic, topicKey(user.id, peerIdentityId)),
+        },
       );
       id = result.conversation.id;
     } else id = z.string().uuid().parse(data.conversationId);
@@ -70,70 +91,125 @@ async function conversations(
     };
     lastReadSequence: string;
   };
-  const { conversations } = await api<{ conversations: Summary[] }>(
-    base + "?page_size=50",
-    token,
-  );
-  const items = await Promise.all(
-    (conversations ?? []).map(async ({ conversation: c, lastReadSequence }) => {
-      const meta = api<{
-        participants: { identityId: string; displayName?: string }[];
-      }>(base + "/" + c.id, token).catch(() => null);
-      const { messages = [] } = await api<{
-        messages: {
-          message: {
-            id: string;
-            content: string;
-            senderId: string;
-            sequence: string;
-            createdAt: string;
-          };
-        }[];
-      }>(base + "/" + c.id + "/messages?page_size=50", token);
-      const contextType = c.type.replace("CONVERSATION_TYPE_", "");
-      const participants = (await meta)?.participants ?? [];
-      const peer = participants
-        .find((p) => p.identityId !== user.id)
-        ?.displayName?.trim();
-      const name =
-        peer && !/^test\s+user$/i.test(peer)
-          ? peer
-          : contextType === "APPLICATION"
-            ? "Обсуждение отклика"
-            : user.role === "CANDIDATE"
-              ? "Представитель компании"
-              : "Соискатель";
-      return {
-        conversationId: c.id,
-        contextType,
-        applicationId: contextType === "APPLICATION" ? c.contextId : undefined,
-        participantName: name,
-        participantInitials: name
-          .split(/\s+/)
-          .slice(0, 2)
-          .map((p) => p[0])
-          .join("")
-          .toUpperCase(),
-        participantSubtitle: "",
-        readOnly: c.status !== "CONVERSATION_STATUS_ACTIVE",
-        unreadCount:
-          Number(c.lastMessageSequence) - Number(lastReadSequence ?? 0),
-        messages: messages
-          .sort(
-            (a, b) => Number(a.message.sequence) - Number(b.message.sequence),
-          )
-          .map(({ message: m }) => ({
-            messageId: m.id,
-            conversationId: c.id,
-            senderId: m.senderId,
-            senderName: m.senderId === user.id ? "Вы" : name,
-            body: m.content,
-            createdAt: m.createdAt,
-            reactions: [],
-          })),
-      };
-    }),
-  );
+  const filter = req.nextUrl.searchParams.get("vacancyId");
+  const target = filter
+    ? (
+        await api<{ peerIdentityId: string }>(
+          "/api/v1/vacancies/" + z.string().uuid().parse(filter) + "/contact",
+          token,
+        )
+      ).peerIdentityId
+    : undefined;
+  if (filter && !target) throw new GatewayError(404, "Контакт недоступен");
+  let catalog: ReturnType<typeof listVacancies> | undefined;
+  const conversations: Summary[] = [];
+  let cursor = "";
+  do {
+    const page = await api<{
+      conversations: Summary[];
+      nextPageToken?: string;
+    }>(base + "?page_size=50&page_token=" + encodeURIComponent(cursor), token);
+    conversations.push(...(page.conversations ?? []));
+    cursor = page.nextPageToken || "";
+  } while (cursor);
+  async function read({ conversation: c, lastReadSequence }: Summary) {
+    const contextType = c.type.replace("CONVERSATION_TYPE_", "");
+    if (target && contextType !== "DIRECT") return null;
+    const meta = await api<{
+      directTopic?: string;
+      participants: { identityId: string; displayName?: string }[];
+    }>(base + "/" + c.id, token);
+    const other = meta.participants?.find((p) => p.identityId !== user.id);
+    if (target && other?.identityId !== target) return null;
+    let topic = other
+      ? open<ChatTopic>(meta.directTopic, topicKey(user.id, other.identityId))
+      : null;
+    const { messages = [] } = await api<{
+      messages: {
+        message: {
+          id: string;
+          content: string;
+          senderId: string;
+          sequence: string;
+          createdAt: string;
+        };
+      }[];
+    }>(base + "/" + c.id + "/messages?page_size=50", token);
+    const peer = other?.displayName?.trim();
+    if (!topic && other && contextType === "DIRECT") {
+      const title = messages
+        .map(
+          ({ message }) => /^По вакансии «(.+)»\n/.exec(message.content)?.[1],
+        )
+        .find(Boolean);
+      if (title) {
+        catalog ??= listVacancies(token);
+        const matches = (await catalog).filter((v) => v.title === title);
+        // Legacy direct messages only included the vacancy title. A name match alone
+        // cannot establish the company when several employers publish the same role.
+        if (matches.length && matches.length <= 16) {
+          const author = user.role === "CANDIDATE" ? other.identityId : user.id;
+          const verified = await Promise.all(
+            matches.map(async (v) => {
+              const contact = await api<{ peerIdentityId: string }>(
+                "/api/v1/vacancies/" + v.vacancyId + "/contact",
+                token,
+              ).catch(() => null);
+              return contact?.peerIdentityId === author ? v : undefined;
+            }),
+          );
+          const found = verified.filter((v) => v !== undefined);
+          if (found.length && new Set(found.map((v) => v.companyId)).size === 1)
+            topic = { companyName: found[0].companyName, vacancyTitle: title };
+        }
+      }
+    }
+    const name =
+      peer && !/^test\s+user$/i.test(peer)
+        ? peer
+        : contextType === "APPLICATION"
+          ? "Обсуждение отклика"
+          : user.role === "CANDIDATE"
+            ? "Представитель компании"
+            : "Соискатель";
+    return {
+      conversationId: c.id,
+      contextType,
+      applicationId: contextType === "APPLICATION" ? c.contextId : undefined,
+      participantName: name,
+      participantInitials: name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0])
+        .join("")
+        .toUpperCase(),
+      companyName: topic?.companyName,
+      vacancyTitle: topic?.vacancyTitle,
+      participantSubtitle: [topic?.companyName, topic?.vacancyTitle]
+        .filter(Boolean)
+        .join(" · "),
+      readOnly: c.status !== "CONVERSATION_STATUS_ACTIVE",
+      unreadCount:
+        Number(c.lastMessageSequence) - Number(lastReadSequence ?? 0),
+      messages: messages
+        .sort((a, b) => Number(a.message.sequence) - Number(b.message.sequence))
+        .map(({ message: m }) => ({
+          messageId: m.id,
+          conversationId: c.id,
+          senderId: m.senderId,
+          senderName: m.senderId === user.id ? "Вы" : name,
+          body: m.content,
+          createdAt: m.createdAt,
+          reactions: [],
+        })),
+    };
+  }
+  const items = [];
+  for (let i = 0; i < conversations.length; i += 6) {
+    const batch = await Promise.all(conversations.slice(i, i + 6).map(read));
+    items.push(...batch.filter(Boolean));
+    if (target && items.length) break;
+  }
   return NextResponse.json({ conversations: items });
 }
 async function admin(
@@ -293,7 +369,8 @@ export async function domain(
           sub === "offer" ||
           (id && sub === "resume" && path.length === 3))) ||
         (!sub && (id ? method === "PATCH" : method === "POST")))) ||
-    (area === "interviews" && (read || (sub === "join" && method === "POST")))
+    (area === "interviews" &&
+      (read || (id && ["join", "finish"].includes(sub) && method === "POST")))
   )
     return hiring(req, path, token, user);
   if (area === "notifications" && !id && read) {

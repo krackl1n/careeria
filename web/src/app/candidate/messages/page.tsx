@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 
-import { ContactRecruiter } from "@/features/contact-recruiter";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,16 +69,9 @@ export default function CandidateMessagesPage() {
     <div className="workspace-page">
       <div className="workspace-heading">
         <h1>Сообщения</h1>
-        {candidate ? (
-          <ContactRecruiter
-            onSent={(id) => {
-              setSelectedId(id);
-              setText("");
-            }}
-          />
-        ) : (session?.user?.role === "RECRUITER" ||
-            session?.user?.companyRole === "OWNER") &&
-          active ? (
+        {(session?.user?.role === "RECRUITER" ||
+          session?.user?.companyRole === "OWNER") &&
+        active ? (
           <Button asChild>
             <Link href="/recruiter/talents">Найти кандидата</Link>
           </Button>
@@ -99,7 +91,7 @@ export default function CandidateMessagesPage() {
           title="Пока нет переписки"
           description={
             candidate
-              ? "Можно задать вопрос по вакансии ещё до отклика. Выберите вакансию и нажмите «Написать HR»."
+              ? "Начните диалог на странице вакансии или в карточке отклика."
               : "Здесь появятся вопросы соискателей и ответы на ваши сообщения."
           }
           action={
@@ -154,7 +146,19 @@ export default function CandidateMessagesPage() {
                   </Avatar>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">
-                      {c.participantName}
+                      {candidate && c.companyName
+                        ? c.companyName
+                        : c.participantName}
+                    </span>
+                    <span className="block truncate text-xs">
+                      {[
+                        candidate && c.companyName
+                          ? c.participantName
+                          : c.companyName,
+                        c.vacancyTitle,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {latest
@@ -184,7 +188,16 @@ export default function CandidateMessagesPage() {
               >
                 <ArrowLeft />
               </Button>
-              {active.participantName}
+              <div className="min-w-0">
+                <p className="truncate">
+                  {[active.participantName, active.companyName]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <p className="truncate text-xs font-normal text-muted-foreground">
+                  {active.vacancyTitle}
+                </p>
+              </div>
             </div>
             <div
               ref={panel}

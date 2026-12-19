@@ -1,37 +1,26 @@
 "use client";
 import { ApplicationMaterials } from "@/components/application-materials";
-import { ContactRecruiter } from "@/features/contact-recruiter";
+import { SubmissionActions } from "@/components/submission-actions";
+import { ApplicationChat } from "@/components/application-chat";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
-  Briefcase,
-  Building2,
-  Calendar,
   Check,
   CheckCircle2,
-  ExternalLink,
   FileCheck2,
   Lock,
-  Paperclip,
-  Phone,
-  Send,
-  Smile,
   Star,
-  Video,
-  Wallet,
 } from "lucide-react";
 import type {
-  Conversation,
   InterviewSession,
   JobApplication,
   JobOffer,
@@ -71,14 +60,13 @@ export default function CandidateApplicationDetailPage() {
   const params = useParams<{ id: string }>();
   const qc = useQueryClient();
   const { notify } = useAppUi();
-  const [messageInput, setMessageInput] = useState("");
 
   const queryKey = ["bff", "application", params.id];
 
   const { data, isLoading } = useQuery<{
     application: JobApplication;
     offer?: JobOffer;
-    conversation?: Conversation;
+
     interview?: InterviewSession;
   }>({
     queryKey,
@@ -93,52 +81,6 @@ export default function CandidateApplicationDetailPage() {
     },
   );
 
-  const sendMessageMutation = useMutation({
-    mutationFn: (body: string) =>
-      bffFetch("/api/bff/conversations", {
-        method: "POST",
-        json: {
-          conversationId: data?.conversation?.conversationId,
-          body,
-        },
-      }),
-    onError: (err) => notify(err.message, "error"),
-    onSuccess: async () => {
-      setMessageInput("");
-      publishLocal("chat_message", {});
-      await qc.invalidateQueries({ queryKey });
-    },
-  });
-
-  const fileInput = React.useRef<HTMLInputElement>(null);
-  const attach = useMutation({
-    mutationFn: (file: File) => {
-      const form = new FormData();
-      form.append("file", file);
-      return bffFetch(
-        `/api/bff/conversations/${data?.conversation?.conversationId}/attachments`,
-        { method: "POST", body: form },
-      );
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey }),
-    onError: (err) => notify(err.message, "error"),
-  });
-  const slot = useMutation({
-    mutationFn: (accept: boolean) =>
-      bffFetch("/api/bff/applications/" + params.id, {
-        method: "PATCH",
-        json: {
-          action: accept ? "confirm_slot" : "decline_slot",
-          interviewId: data?.interview?.interviewId,
-          scheduledAt: data?.interview?.scheduledAt,
-        },
-      }),
-    onSuccess: () => qc.invalidateQueries({ queryKey }),
-    onError: (err) => {
-      notify(err.message, "error");
-      qc.invalidateQueries({ queryKey });
-    },
-  });
   const offerDecisionMutation = useMutation({
     mutationFn: (action: "accept_offer" | "decline_offer" | "withdraw") =>
       bffFetch(`/api/bff/applications/${params.id}`, {
@@ -181,7 +123,7 @@ export default function CandidateApplicationDetailPage() {
     return <Skeleton className="h-96 rounded-xl" />;
   }
 
-  const { application, offer, conversation, interview } = data;
+  const { application, offer, interview } = data;
   const activeIdx = STAGE_ORDER[application.currentStage] ?? 0;
 
   return (
@@ -220,6 +162,9 @@ export default function CandidateApplicationDetailPage() {
             </Badge>
           </div>
 
+          <div className="mt-4">
+            <SubmissionActions app={application} detail />
+          </div>
           {/* 6-Step Horizontal Pipeline Stepper */}
           <div className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-6">
             {SIX_STEPS.map((step, idx) => {
@@ -302,234 +247,29 @@ export default function CandidateApplicationDetailPage() {
       </Card>
 
       <ApplicationMaterials app={application} />
+      {interview && interview.status === "SCHEDULED" && (
+        <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <h2 className="font-semibold">Техническое собеседование</h2>
+            <p className="text-sm text-muted-foreground">
+              {new Date(interview.scheduledAt).toLocaleString("ru-RU")} ·{" "}
+              {interview.durationMinutes} мин ·{" "}
+              {interview.format === "ONSITE" ? "В офисе" : "Онлайн"}
+            </p>
+          </div>
+          {interview.format !== "ONSITE" && (
+            <Button asChild>
+              <Link href={`/interview/${interview.interviewId}`}>
+                Открыть встречу
+              </Link>
+            </Button>
+          )}
+        </Card>
+      )}
 
       {/* Bottom 2-column grid: Embedded Chat + Official Job Offer (Fig 4.19) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Embedded Recruiter Chat with Interview Room Widget */}
-        {!conversation ? (
-          <Card className="lg:col-span-6 p-5 text-sm text-muted-foreground">
-            <h2 className="text-base font-semibold text-foreground">
-              Вопрос по отклику
-            </h2>
-            <p className="my-3">
-              Уточните у рекрутера условия работы или сроки ответа.
-            </p>
-            <ContactRecruiter
-              vacancyId={application.vacancyId}
-              title={application.vacancyTitle}
-            />
-          </Card>
-        ) : (
-          <Card asChild className="lg:col-span-6 flex flex-col overflow-hidden">
-            <section>
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">
-                    {conversation.participantInitials}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-                      {conversation.participantName || "Рекрутер"}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {conversation.participantSubtitle || "Чат по отклику"}
-                    </div>{" "}
-                  </div>
-                </div>
-
-                {interview &&
-                  interview.format !== "ONSITE" &&
-                  interview.status !== "CANCELLED" &&
-                  (!interview.confirmation ||
-                    interview.confirmation === "CONFIRMED") && (
-                    <Link
-                      href={`/interview/${interview.interviewId}`}
-                      title="Перейти в видеокомнату"
-                      className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    >
-                      <Phone className="h-4 w-4" />
-                    </Link>
-                  )}
-              </div>
-
-              {/* Messages Stream */}
-              <div className="flex-1 space-y-4 overflow-y-auto p-5 max-h-[460px] bg-slate-50/50 dark:bg-slate-950/40">
-                {(conversation?.messages ?? []).map((msg) => {
-                  const isMe = msg.senderRole === "CANDIDATE";
-                  return (
-                    <div
-                      key={msg.messageId}
-                      className={cn(
-                        "flex gap-2.5",
-                        isMe ? "flex-row-reverse" : "flex-row",
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white",
-                          isMe ? "bg-slate-700" : "bg-brand-600",
-                        )}
-                      >
-                        {msg.senderInitials}
-                      </div>
-
-                      <div
-                        className={cn(
-                          "max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed shadow-sm",
-                          isMe
-                            ? "bg-brand-600 text-white"
-                            : "bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-800 dark:text-slate-100",
-                        )}
-                      >
-                        <p>{msg.body}</p>
-
-                        {msg.interviewWidget &&
-                          interview &&
-                          interview.interviewId ===
-                            msg.interviewWidget.interviewId &&
-                          interview.status !== "CANCELLED" && (
-                            <div className="mt-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-3.5 text-slate-800 dark:text-slate-100">
-                              <div className="flex items-center gap-2 font-semibold text-xs">
-                                <Video className="h-4 w-4 text-brand-600" />
-                                {interview.format === "ONSITE"
-                                  ? "Очное собеседование"
-                                  : "Онлайн-собеседование"}
-                              </div>
-                              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                                <Badge
-                                  variant="outline"
-                                  className="rounded-lg bg-emerald-100 dark:bg-emerald-950 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300"
-                                >
-                                  {msg.interviewWidget.scheduledLabel}
-                                </Badge>
-                                {interview.confirmation === "PENDING" ? (
-                                  <>
-                                    <Button
-                                      size="sm"
-                                      disabled={slot.isPending}
-                                      onClick={() => slot.mutate(true)}
-                                    >
-                                      Подтвердить время
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      disabled={slot.isPending}
-                                      onClick={() => slot.mutate(false)}
-                                    >
-                                      Попросить перенос
-                                    </Button>
-                                  </>
-                                ) : interview.confirmation === "DECLINED" ? (
-                                  <span>Запрошен перенос</span>
-                                ) : interview.format === "ONSITE" ? (
-                                  <span>Время подтверждено</span>
-                                ) : (
-                                  <Link
-                                    href={`/interview/${msg.interviewWidget.interviewId}`}
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-600 hover:underline"
-                                  >
-                                    <ExternalLink className="h-3.5 w-3.5" />
-                                    Перейти в комнату
-                                  </Link>
-                                )}
-                              </div>
-                            </div>
-                          )}
-
-                        {msg.attachmentName && (
-                          <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200">
-                            <Paperclip className="h-3 w-3" />
-                            <a
-                              className="underline break-all"
-                              download
-                              href={`/api/bff/conversations/${conversation.conversationId}/attachments?message=${msg.messageId}`}
-                            >
-                              {msg.attachmentName}
-                            </a>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Chat Composer */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!messageInput.trim() || conversation?.readOnly) return;
-                  sendMessageMutation.mutate(messageInput.trim());
-                }}
-                className="flex items-center gap-2 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5"
-              >
-                <Input
-                  type="file"
-                  className="hidden"
-                  accept=".pdf,.docx,.png,.jpeg,.jpg,.txt"
-                  ref={fileInput}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) attach.mutate(file);
-                    e.target.value = "";
-                  }}
-                />
-                <Button
-                  variant="plain"
-                  size="auto"
-                  type="button"
-                  disabled={attach.isPending || conversation.readOnly}
-                  aria-label="Прикрепить файл"
-                  onClick={() => fileInput.current?.click()}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <Paperclip className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="plain"
-                  size="auto"
-                  type="button"
-                  aria-label="Добавить реакцию"
-                  onClick={() => setMessageInput((v) => `${v} 👍`)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <Smile className="h-4 w-4" />
-                </Button>
-                <Input
-                  aria-label={
-                    conversation?.readOnly
-                      ? "Чат переведён в режим «Только чтение»"
-                      : "Написать сообщение..."
-                  }
-                  type="text"
-                  disabled={conversation?.readOnly}
-                  value={messageInput}
-                  onChange={(e) => setMessageInput(e.target.value)}
-                  placeholder={
-                    conversation?.readOnly
-                      ? "Чат переведён в режим «Только чтение»"
-                      : "Написать сообщение..."
-                  }
-                  className="min-w-0 flex-1 bg-slate-50 dark:bg-slate-800 px-3.5 text-xs"
-                />
-                <Button
-                  size="auto"
-                  type="submit"
-                  disabled={
-                    conversation?.readOnly ||
-                    sendMessageMutation.isPending ||
-                    !messageInput.trim()
-                  }
-                  className="gap-1.5 px-4 py-2 text-xs"
-                >
-                  <span className="sr-only sm:not-sr-only">Отправить</span>
-                  <Send className="h-3.5 w-3.5" />
-                </Button>
-              </form>
-            </section>
-          </Card>
-        )}
+        <ApplicationChat app={application} />
         {/* Right: Official Job Offer Card (Fig 4.19) */}
         <Card
           asChild
@@ -556,7 +296,9 @@ export default function CandidateApplicationDetailPage() {
                     Официальное предложение о трудоустройстве
                   </h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    Действительно до {offer.expiresAt} • Статус:{" "}
+                    Действительно до{" "}
+                    {new Date(offer.expiresAt).toLocaleString("ru-RU")} •
+                    Статус:{" "}
                     <strong className="text-emerald-700 dark:text-emerald-400">
                       {offer.status === "ACCEPTED"
                         ? "Принято кандидатом"
@@ -571,94 +313,20 @@ export default function CandidateApplicationDetailPage() {
                   </p>
                 </div>
 
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5">
-                    <Briefcase className="h-4 w-4 text-brand-600 shrink-0" />
-                    <div>
-                      <div className="text-[11px] text-slate-400">
-                        Должность
-                      </div>
-                      <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {offer.positionTitle}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5">
-                    <Building2 className="h-4 w-4 text-brand-600 shrink-0" />
-                    <div>
-                      <div className="text-[11px] text-slate-400">
-                        Подразделение
-                      </div>
-                      <div className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {offer.department}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900 p-4">
-                    <div className="flex items-center gap-2 text-xs text-slate-500">
-                      <Wallet className="h-4 w-4 text-emerald-600" />
-                      Оклад на руки
-                    </div>
-                    <div className="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">
-                      {formatRubles(offer.salaryNet)}{" "}
-                      <span className="text-sm font-medium text-slate-500">
-                        в месяц
-                      </span>
-                    </div>
-                    <Badge
-                      variant="outline"
-                      className="mt-1.5 inline-block rounded bg-emerald-100 dark:bg-emerald-900 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-200"
-                    >
-                      Фиксированный оклад после вычета НДФЛ
-                    </Badge>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5">
-                      <div className="text-[11px] text-slate-400">
-                        Формат работы
-                      </div>
-                      <div className="mt-0.5 text-xs font-semibold text-slate-900 dark:text-white">
-                        {offer.workFormatLabel}
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        Гибкое начало дня
-                      </div>
-                    </div>
-                    <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5">
-                      <div className="flex items-center gap-1 text-[11px] text-slate-400">
-                        <Calendar className="h-3.5 w-3.5 text-brand-600" />
-                        Дата выхода
-                      </div>
-                      <div className="mt-0.5 text-xs font-semibold text-slate-900 dark:text-white">
-                        {offer.startDate}
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        Оформление по ТК РФ
-                      </div>
-                    </div>
+                <div className="space-y-4 rounded-xl bg-muted p-5">
+                  <p className="text-sm text-muted-foreground">
+                    {offer.companyName}
+                  </p>
+                  <p className="text-lg font-semibold">{offer.positionTitle}</p>
+                  <div>
+                    <p className="text-sm text-muted-foreground">
+                      Оклад на руки в месяц
+                    </p>
+                    <p className="text-2xl font-semibold">
+                      {formatRubles(offer.salaryNet)}
+                    </p>
                   </div>
                 </div>
-
-                <div>
-                  <div className="text-[11px] font-semibold  text-slate-400 mb-2">
-                    Корпоративный пакет:
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {offer.benefits.map((b) => (
-                      <Badge
-                        variant="outline"
-                        key={b}
-                        className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300"
-                      >
-                        {b}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-
                 <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs">
                   <Button
                     variant="plain"
@@ -676,9 +344,9 @@ export default function CandidateApplicationDetailPage() {
                     </a>
                   </Button>
                   <span className="text-xs">
-                    {offer.digitalSignatureVerified && offer.signedPdfSha256
-                      ? "PDF подписан сервисом Careeria"
-                      : "Без электронной подписи"}
+                    {offer.status === "DRAFT"
+                      ? "Черновик"
+                      : "При скачивании PDF подписывается сервисом Careeria"}
                   </span>
                 </div>
               </div>

@@ -24,15 +24,10 @@ try {
   await page.getByText("Понятно", { exact: true }).click();
   if (!(await call("conversations")).conversations.length)
     await page.getByText("Пока нет переписки").waitFor();
-  await page.getByRole("button", { name: "Написать HR" }).click();
-  await page.getByLabel("Найти вакансию").fill(owner.companyName);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: new RegExp(owner.companyName) })
-    .first()
-    .click();
-  await page.getByLabel("Вопрос рекрутеру").waitFor();
-  await page.keyboard.press("Escape");
+  assert.equal(
+    await page.getByRole("button", { name: "Написать HR" }).count(),
+    0,
+  );
   await page.goto("/vacancies/" + vacancy.vacancyId, {
     waitUntil: "networkidle",
   });
@@ -76,6 +71,8 @@ try {
     (c) => c.participantName === owner.displayName,
   );
   assert.equal(thread.messages.at(-1).body, answer);
+  assert.equal(thread.companyName, owner.companyName);
+  assert.equal(thread.vacancyTitle, vacancy.title);
   const stranger = await login(browser, "08");
   await stranger.call(
     "conversations",
@@ -96,12 +93,29 @@ try {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Меню", exact: true }).click();
   await page.getByRole("dialog").getByText("Мои отклики").click();
+  await page.waitForURL(/candidate\/applications$/);
+  const search = page.getByLabel("Поиск откликов");
+  await search.fill("несуществующая должность 987654321");
+  await page.getByRole("button", { name: "Сбросить фильтры" }).click();
+  await search.fill(applied[0].companyName);
+  await page
+    .getByRole("link", { name: new RegExp("Открыть отклик") })
+    .first()
+    .waitFor();
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    390,
+  );
   await page.goto("/candidate/applications/" + applied[0].applicationId, {
     waitUntil: "networkidle",
   });
   const heading = await page.locator("h1").first().innerText();
   assert.ok(heading.includes(applied[0].vacancyTitle));
   assert.doesNotMatch(heading, /[0-9a-f]{8}-[0-9a-f]{4}-/i);
+  await page.getByLabel("Сообщение работодателю").waitFor();
+  await page.context().clearCookies({ name: "careeria_session" });
+  await page.goto("/candidate/profile");
+  await page.waitForURL((url) => url.pathname === "/");
   const recipient = await login(browser, "23");
   const { profile } = await recipient.call("candidates/me");
   await employer.page.goto("/recruiter/talents/" + profile.candidateId, {
@@ -124,6 +138,7 @@ try {
   const received = (await recipient.call("conversations")).conversations.find(
     (c) => c.participantName === owner.displayName,
   );
+  assert.equal(received?.companyName, owner.companyName);
   assert.equal(received?.messages.at(-1)?.body, intro);
   console.log("PASS employer writes from candidate profile");
   console.log(

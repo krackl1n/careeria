@@ -30,6 +30,12 @@ func (h *Handler) GetConversation(ctx context.Context, req *pb.GetConversationRe
 		return nil, fmt.Errorf("conversation.GetConversation response: %w", err)
 	}
 
+	if h.Topics != nil && response.Conversation.GetType() == pb.ConversationType_CONVERSATION_TYPE_DIRECT {
+		response.DirectTopic, err = h.Topics.Topic(ctx, value.ID)
+		if err != nil {
+			return nil, fmt.Errorf("conversation.Topic: %w", err)
+		}
+	}
 	// Enrich direct chats only after the service has verified participation.
 	if h.Names != nil && response.Conversation.GetType() == pb.ConversationType_CONVERSATION_TYPE_DIRECT {
 		var ids []string

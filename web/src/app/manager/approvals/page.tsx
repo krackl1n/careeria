@@ -7,9 +7,9 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import React from "react";
-import Link from "next/link";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Eye, ShieldCheck, Video, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import type { JobApplication } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
 import { PIPELINE_STAGE_LABELS } from "@/lib/utils";
@@ -27,46 +27,19 @@ export default function ManagerApprovalsPage() {
     queryFn: () => bffFetch("/api/bff/applications"),
   });
 
-  const approveMutation = useMutation({
-    mutationFn: (applicationId: string) =>
-      bffFetch(`/api/bff/applications/${applicationId}`, {
+  const decision = useMutation({
+    mutationFn: ({ id, approve }: { id: string; approve: boolean }) =>
+      bffFetch(`/api/bff/applications/${id}`, {
         method: "PATCH",
-        json: { action: "manager_approve" },
+        json: { action: approve ? "manager_approve" : "manager_decline" },
       }),
     onError: (err) => notify(err.message, "error"),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
-      notify(
-        "Кандидат согласован руководителем для допуска к техническому собеседованию!",
-        "success",
-      );
+      notify("Решение сохранено", "success");
     },
   });
-
-  const rejectMutation = useMutation({
-    mutationFn: (applicationId: string) =>
-      bffFetch(`/api/bff/applications/${applicationId}`, {
-        method: "PATCH",
-        json: {
-          toStage: "REJECTED",
-          reason: "Отклонён нанимающим руководителем после проверки резюме",
-          rejectCode: "NOT_QUALIFIED",
-        },
-      }),
-    onError: (err) => notify(err.message, "error"),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
-      notify("Анкета отклонена. Причина сохранена в истории отбора", "info");
-    },
-  });
-
-  const apps = (data?.applications ?? []).filter(
-    (a) =>
-      a.currentStage === "SCREENING" ||
-      a.currentStage === "TECH_ASSESSMENT" ||
-      a.currentStage === "INTERVIEW",
-  );
-
+  const apps = data?.applications ?? [];
   return (
     <div className="workspace-page">
       <div>
@@ -74,8 +47,8 @@ export default function ManagerApprovalsPage() {
           Согласование кандидатов и допуск к техническому интервью
         </h1>
         <p className="mt-1 text-xs text-slate-500">
-          Быстрый просмотр анкет, отобранных рекрутером Е. Романовой, без
-          пересылки файлов в сторонних мессенджерах.
+          Проверьте материалы отклика. Рекрутер увидит ваше решение в карточке
+          кандидата.
         </p>
       </div>
 
@@ -104,91 +77,39 @@ export default function ManagerApprovalsPage() {
                   >
                     {PIPELINE_STAGE_LABELS[app.currentStage]}
                   </Badge>
-                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-600">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    {app.matchScore}% совпадение со стеком
-                  </span>
-                  {app.managerApproved && (
-                    <Badge
-                      variant="outline"
-                      className="rounded-full bg-emerald-50 dark:bg-emerald-950 px-2.5 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300"
-                    >
-                      ✓ Согласован руководителем
-                    </Badge>
-                  )}
                 </div>
-
-                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                  {app.candidateName} —{" "}
-                  <span className="font-semibold text-slate-600 dark:text-slate-300">
-                    {app.candidateHeadline}
-                  </span>
-                </h2>
-                <div className="text-xs text-slate-500">
-                  Вакансия: {app.vacancyTitle} • Подразделение: {app.department}
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {app.candidateSkills.map((s) => (
-                    <Badge
-                      variant="outline"
-                      key={s}
-                      className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold"
-                    >
-                      {s}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <Button asChild variant="plain" size="auto">
-                  <Link
-                    href={`/recruiter/talents/${app.candidateId}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
-                  >
-                    <Eye className="h-3.5 w-3.5" />
-                    Резюме
-                  </Link>
-                </Button>
-
+                <h2 className="text-lg font-semibold">{app.vacancyTitle}</h2>
                 <ApplicationMaterials app={app} />
-                {!app.managerApproved ? (
-                  <>
-                    <Button
-                      variant="success"
-                      size="auto"
-                      type="button"
-                      onClick={() => approveMutation.mutate(app.applicationId)}
-                      className="gap-1.5 px-4 py-2 text-xs"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Согласовать интервью
-                    </Button>
-                    <Button
-                      variant="plain"
-                      size="auto"
-                      type="button"
-                      onClick={() => rejectMutation.mutate(app.applicationId)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 px-3 py-2 text-xs font-semibold"
-                    >
-                      <XCircle className="h-3.5 w-3.5" />
-                      Отклонить
-                    </Button>
-                  </>
-                ) : app.interviewId ? (
-                  <Button asChild size="auto">
-                    <Link
-                      href={`/interview/${app.interviewId}`}
-                      className="gap-1.5 px-4 py-2 text-xs"
-                    >
-                      <Video className="h-3.5 w-3.5" />
-                      Провести собеседование
-                    </Link>
-                  </Button>
-                ) : (
-                  <span className="text-sm">Ожидает назначения встречи</span>
-                )}
               </div>
+              {app.reviewStatus === "REQUESTED" ? (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    disabled={decision.isPending}
+                    onClick={() =>
+                      decision.mutate({ id: app.applicationId, approve: true })
+                    }
+                  >
+                    <CheckCircle2 />
+                    Согласовать интервью
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={decision.isPending}
+                    onClick={() =>
+                      decision.mutate({ id: app.applicationId, approve: false })
+                    }
+                  >
+                    <XCircle />
+                    Не согласовать
+                  </Button>
+                </div>
+              ) : (
+                <Badge variant="outline">
+                  {app.managerApproved
+                    ? "Интервью согласовано"
+                    : "Интервью не согласовано"}
+                </Badge>
+              )}
             </Card>
           ))}
         </div>

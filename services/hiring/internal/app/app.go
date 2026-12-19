@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	candidatepb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	companypb "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
 	vacancypb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	"github.com/krackl1n/careeria/services/hiring/internal/integrations/eligibility"
 	"os"
@@ -91,9 +92,9 @@ func New(dependencies *Dependencies, options ...Option) (*App, error) {
 			if dependencies.CandidateConnection == nil || dependencies.VacancyConnection == nil {
 				return nil, errors.New("hiring relationships need Candidate and Vacancy")
 			}
-			authorizer = authorizer.WithRelationships(eligibility.Relationships{
+			authorizer = authorizer.WithRelationships(eligibility.Relationships{Memberships: companypb.NewMembershipServiceClient(dependencies.CompanyConnection),
 				Client:       eligibility.New(candidatepb.NewCandidateQueryServiceClient(dependencies.CandidateConnection), vacancypb.NewVacancyQueryServiceClient(dependencies.VacancyConnection)),
-				Applications: application.Applications(),
+				Applications: application.Applications(), Interviews: application.Interviews(),
 			})
 		}
 		if application.applicationAuthorizer == nil {

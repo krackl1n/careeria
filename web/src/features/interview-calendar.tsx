@@ -152,8 +152,8 @@ export default function RecruiterCalendarPage() {
                 iv.status === "SCHEDULED" &&
                 iv.confirmation && <Reschedule iv={iv} />}
               <div className="text-xs text-slate-500">
-                Участники: {iv.interviewerNames.join(", ")} • Задача:{" "}
-                {iv.taskTitle}
+                {iv.format === "ONSITE" ? "В офисе" : "Онлайн"} · Техническое
+                собеседование
               </div>
             </div>
 

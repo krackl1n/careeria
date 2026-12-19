@@ -98,8 +98,6 @@ export const addSkillSchema = z.object({
     "SKILL_LEVEL_ADVANCED",
     "SKILL_LEVEL_EXPERT",
   ]),
-  years: z.coerce.number().min(0.5).max(30).default(3),
-  subTags: z.string().trim().optional(),
 });
 
 export type AddSkillValues = z.infer<typeof addSkillSchema>;

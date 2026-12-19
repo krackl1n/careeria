@@ -233,6 +233,22 @@ async function profileAction(
 ) {
   const { action } = z.object({ action: z.string() }).parse(raw);
   const expectedProfileVersion = p.profile.version;
+  if (action === "update_about") {
+    const { about } = z
+      .object({ about: z.string().trim().max(2000) })
+      .parse(raw);
+    await api(
+      base,
+      token,
+      {
+        expectedVersion: expectedProfileVersion,
+        details: { about },
+        updateMask: "about",
+      },
+      "PATCH",
+    );
+    return;
+  }
   if (action === "set_search_status") {
     const { searchStatus } = z
       .object({ searchStatus: candidateProfileUpdateSchema.shape.searchStatus })
@@ -245,19 +261,62 @@ async function profileAction(
     );
     return;
   }
-  if (action === "add_education") {
+  if (
+    ["add_education", "update_education", "remove_education"].includes(action)
+  ) {
+    const key = z
+      .object({
+        educationId: z.string().uuid().optional(),
+        version: z.number().optional(),
+      })
+      .parse(raw);
+    const resource = base + "/educations";
+    const item =
+      action === "add_education"
+        ? undefined
+        : (p.educations ?? []).find((e) => e.educationId === key.educationId);
+    if (action !== "add_education" && !item)
+      throw new GatewayError(404, "Запись не найдена");
+    if (item && Number(item.version) !== key.version)
+      throw new GatewayError(409, "Запись изменилась. Обновите профиль.");
+    if (item && action === "remove_education") {
+      const query = new URLSearchParams({
+        expected_profile_version: expectedProfileVersion,
+        expected_version: item.version,
+      });
+      await api(
+        resource + "/" + item.educationId + "?" + query,
+        token,
+        undefined,
+        "DELETE",
+      );
+      return;
+    }
     const details = z
       .object({
+        fieldOfStudy: z.string().trim().max(300).optional(),
         institution: z.string().trim().min(1).max(300),
         degree: z.string().trim().max(200),
         program: z.string().trim().max(300),
       })
       .parse(raw);
-    await api(base + "/educations", token, {
-      expectedProfileVersion,
-      createRequestId: crypto.randomUUID(),
-      details,
-    });
+    if (item)
+      await api(
+        resource + "/" + item.educationId,
+        token,
+        {
+          expectedProfileVersion,
+          expectedVersion: item.version,
+          details: { ...item.details, ...details },
+        },
+        "PUT",
+      );
+    else
+      await api(resource, token, {
+        expectedProfileVersion,
+        createRequestId: crypto.randomUUID(),
+        details,
+      });
     return;
   }
   if (action === "hide_contacts" || action === "set_visibility") {
@@ -284,9 +343,22 @@ async function profileAction(
     );
     return;
   }
-  if (action === "add_skill" || action === "remove_skill") {
+  if (
+    action === "update_skill" ||
+    action === "add_skill" ||
+    action === "remove_skill"
+  ) {
     const skills = [...(p.skills?.skills ?? [])];
-    if (action === "add_skill") {
+    if (action !== "remove_skill") {
+      let index = skills.length;
+      if (action === "update_skill") {
+        const { originalKey } = z
+          .object({ originalKey: z.string() })
+          .parse(raw);
+        index = skills.findIndex((s) => s.skillKey === originalKey);
+        if (index < 0) throw new GatewayError(404, "Навык не найден");
+        skills.splice(index, 1);
+      }
       const { displayName, selfAssessedLevel } = addSkillSchema.parse(raw);
       const skillKey = displayName
         .normalize("NFKC")
@@ -294,7 +366,7 @@ async function profileAction(
         .replace(/\s+/gu, "-");
       if (skills.some((s) => s.skillKey === skillKey))
         throw new GatewayError(409, "Этот навык уже есть в профиле");
-      skills.push({ skillKey, displayName, selfAssessedLevel });
+      skills.splice(index, 0, { skillKey, displayName, selfAssessedLevel });
     } else {
       const { skillKey } = z.object({ skillKey: z.string().min(1) }).parse(raw);
       const index = skills.findIndex((s) => s.skillKey === skillKey);

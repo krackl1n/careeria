@@ -5,6 +5,7 @@ rtc:
   tcp_port: 18881
   udp_port: 18882
   node_ip: 127.0.0.1
+  enable_loopback_candidate: true
   use_external_ip: false
 room:
   auto_create: false

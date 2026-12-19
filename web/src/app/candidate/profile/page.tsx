@@ -31,7 +31,6 @@ import {
   Plus,
   Save,
   Trash2,
-  X,
 } from "lucide-react";
 import { calculateProfileCompleteness } from "@/domain/policies";
 import {
@@ -57,9 +56,14 @@ export default function CandidateProfilePage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [editingHeader, setEditingHeader] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [skillModalOpen, setSkillModalOpen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
+  const [education, setEducation] =
+    useState<CandidateProfile["educations"][number]>();
+  const [removing, setRemoving] = useState(false);
+  const [skill, setSkill] = useState<CandidateProfile["skills"][number]>();
   const [educationOpen, setEducationOpen] = useState(false);
   const { data, isLoading, refetch } = useQuery<{ profile: CandidateProfile }>({
     queryKey: ["bff", "candidates", "me"],
@@ -140,8 +144,6 @@ export default function CandidateProfilePage() {
     defaultValues: {
       displayName: "",
       selfAssessedLevel: "SKILL_LEVEL_ADVANCED",
-      years: 3,
-      subTags: "",
     },
   });
 
@@ -177,11 +179,14 @@ export default function CandidateProfilePage() {
     },
     onSuccess: async (_res, vars) => {
       await qc.invalidateQueries({ queryKey: ["bff", "candidates"] });
-      if (vars.action === "generate_resume") {
+      if (vars.action === "update_about") {
+        setAboutOpen(false);
+        notify("Описание сохранено");
+      } else if (vars.action === "generate_resume") {
         notify("Резюме проверено и сохранено", "success");
-      } else if (vars.action === "add_education") {
+      } else if (String(vars.action).endsWith("_education")) {
         setEducationOpen(false);
-        notify("Образование добавлено", "success");
+        notify("Образование обновлено", "success");
       } else if (
         vars.action === "hide_contacts" ||
         vars.action === "set_visibility"
@@ -191,10 +196,10 @@ export default function CandidateProfilePage() {
         notify("Резюме загружено", "success");
       } else if (vars.action === "set_primary_resume") {
         notify("Основное резюме по умолчанию обновлено", "success");
-      } else if (vars.action === "add_skill") {
+      } else if (String(vars.action).endsWith("_skill")) {
         setSkillModalOpen(false);
         skillForm.reset();
-        notify("Навык добавлен в профиль", "success");
+        notify("Навыки обновлены", "success");
       }
     },
     onError: (err) => {
@@ -455,7 +460,27 @@ export default function CandidateProfilePage() {
       <div className="grid gap-6 xl:grid-cols-12">
         <div className="min-w-0 space-y-6 xl:col-span-8">
           <Card className="space-y-4 p-5 sm:p-6">
-            <h2 className="text-lg font-semibold">О себе</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold">О себе</h2>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setAboutOpen(true)}
+                disabled={editingHeader}
+              >
+                {profile.about ? (
+                  <>
+                    <Pencil />
+                    Изменить
+                  </>
+                ) : (
+                  <>
+                    <Plus />
+                    Добавить описание
+                  </>
+                )}
+              </Button>
+            </div>
             {profile.about ? (
               <p className="whitespace-pre-wrap text-sm leading-7 [overflow-wrap:anywhere]">
                 {profile.about}
@@ -465,7 +490,7 @@ export default function CandidateProfilePage() {
                 compact
                 kind="file"
                 title="Добавьте короткий рассказ о себе"
-                description="В разделе «Редактировать профиль» расскажите о своих проектах и результатах."
+                description="Расскажите о своих проектах и результатах."
               />
             )}
           </Card>
@@ -484,7 +509,14 @@ export default function CandidateProfilePage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setSkillModalOpen(true)}
+                  onClick={() => {
+                    setSkill(undefined);
+                    skillForm.reset({
+                      displayName: "",
+                      selfAssessedLevel: "SKILL_LEVEL_ADVANCED",
+                    });
+                    setSkillModalOpen(true);
+                  }}
                 >
                   <Plus />
                   Добавить навык
@@ -523,29 +555,36 @@ export default function CandidateProfilePage() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {(sk.subTags ?? []).slice(0, 1).map((tag) => (
-                        <Badge
-                          variant="outline"
-                          key={tag}
-                          className="rounded-md bg-brand-100/70 dark:bg-brand-950 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:text-brand-300"
-                        >
-                          {tag}
-                        </Badge>
-                      ))}
                       <Button
-                        variant="plain"
-                        size="auto"
-                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={"Изменить навык " + sk.displayName}
+                        onClick={() => {
+                          setSkill(sk);
+                          skillForm.reset({
+                            displayName: sk.displayName,
+                            selfAssessedLevel:
+                              sk.selfAssessedLevel === "SKILL_LEVEL_UNSPECIFIED"
+                                ? "SKILL_LEVEL_BEGINNER"
+                                : sk.selfAssessedLevel,
+                          });
+                          setSkillModalOpen(true);
+                        }}
+                      >
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={"Удалить навык " + sk.displayName}
                         onClick={() =>
                           profileActionMutation.mutate({
                             action: "remove_skill",
                             skillKey: sk.skillKey,
                           })
                         }
-                        title="Удалить навык"
-                        className="opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 rounded p-1 text-slate-400 hover:text-rose-600 transition"
                       >
-                        <X className="h-3.5 w-3.5" />
+                        <Trash2 />
                       </Button>
                     </div>
                   </div>
@@ -560,7 +599,11 @@ export default function CandidateProfilePage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setEducationOpen(true)}
+                onClick={() => {
+                  setEducation(undefined);
+                  setRemoving(false);
+                  setEducationOpen(true);
+                }}
               >
                 <Plus />
                 Добавить образование
@@ -587,6 +630,32 @@ export default function CandidateProfilePage() {
                         .filter(Boolean)
                         .join(" · ")}
                     </h3>
+                    <div className="flex">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={"Изменить образование " + edu.institution}
+                        onClick={() => {
+                          setEducation(edu);
+                          setRemoving(false);
+                          setEducationOpen(true);
+                        }}
+                      >
+                        <Pencil />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={"Удалить образование " + edu.institution}
+                        onClick={() => {
+                          setEducation(edu);
+                          setRemoving(true);
+                          setEducationOpen(true);
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
                     {edu.endedOn && (
                       <Badge
                         variant="outline"
@@ -836,40 +905,122 @@ export default function CandidateProfilePage() {
           </Card>
         </aside>
       </div>
-      <Dialog open={educationOpen} onOpenChange={setEducationOpen}>
+      <Dialog open={aboutOpen} onOpenChange={setAboutOpen}>
         <DialogContent aria-describedby={undefined}>
-          <DialogTitle>Добавить образование</DialogTitle>
+          <DialogTitle>О себе</DialogTitle>
           <form
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
               profileActionMutation.mutate({
-                action: "add_education",
-                ...Object.fromEntries(new FormData(e.currentTarget)),
+                action: "update_about",
+                about: new FormData(e.currentTarget).get("about"),
               });
             }}
           >
             <Label className="grid gap-2">
-              Учебное заведение
-              <Input
-                name="institution"
-                required
-                maxLength={300}
-                pattern=".*\S.*"
+              Профессиональное описание
+              <Textarea
+                name="about"
+                defaultValue={profile.about}
+                maxLength={2000}
+                className="min-h-36 max-h-80"
+                placeholder="Расскажите о проектах, своей роли и результатах"
               />
             </Label>
-            <Label className="grid gap-2">
-              Программа или специальность
-              <Input name="program" maxLength={300} />
-            </Label>
-            <Label className="grid gap-2">
-              Степень или квалификация
-              <Input name="degree" maxLength={200} />
-            </Label>
-            <Button type="submit" disabled={profileActionMutation.isPending}>
-              Сохранить образование
-            </Button>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setAboutOpen(false)}
+              >
+                Отмена
+              </Button>
+              <Button disabled={profileActionMutation.isPending} type="submit">
+                Сохранить
+              </Button>
+            </div>
           </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={educationOpen} onOpenChange={setEducationOpen}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>
+            {removing
+              ? "Удалить образование?"
+              : education
+                ? "Изменить образование"
+                : "Добавить образование"}
+          </DialogTitle>
+          {removing ? (
+            <>
+              <p>{education?.institution}</p>
+              <Button
+                variant="destructive"
+                disabled={profileActionMutation.isPending}
+                onClick={() =>
+                  profileActionMutation.mutate({
+                    action: "remove_education",
+                    educationId: education?.educationId,
+                    version: education?.version,
+                  })
+                }
+              >
+                Удалить
+              </Button>
+            </>
+          ) : (
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                profileActionMutation.mutate({
+                  action: education ? "update_education" : "add_education",
+                  educationId: education?.educationId,
+                  version: education?.version,
+                  ...Object.fromEntries(new FormData(e.currentTarget)),
+                });
+              }}
+            >
+              <Label className="grid gap-2">
+                Учебное заведение
+                <Input
+                  name="institution"
+                  defaultValue={education?.institution}
+                  required
+                  maxLength={300}
+                  pattern=".*\S.*"
+                />
+              </Label>
+              <Label className="grid gap-2">
+                Специальность
+                <Input
+                  name="fieldOfStudy"
+                  defaultValue={education?.fieldOfStudy}
+                  maxLength={300}
+                />
+              </Label>
+              <Label className="grid gap-2">
+                Программа
+                <Input
+                  name="program"
+                  defaultValue={education?.program}
+                  maxLength={300}
+                />
+              </Label>
+              <Label className="grid gap-2">
+                Степень или квалификация
+                <Input
+                  name="degree"
+                  defaultValue={education?.degree}
+                  maxLength={200}
+                />
+              </Label>
+              <Button type="submit" disabled={profileActionMutation.isPending}>
+                Сохранить образование
+              </Button>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
       {/* Add Skill Modal */}
@@ -884,10 +1035,16 @@ export default function CandidateProfilePage() {
             aria-describedby={undefined}
             className="w-[calc(100%-2rem)] max-h-[92dvh] overflow-auto max-w-md rounded-xl border-border"
           >
-            <DialogTitle className="pr-6">Добавить навык</DialogTitle>
+            <DialogTitle className="pr-6">
+              {skill ? "Изменить навык" : "Добавить навык"}
+            </DialogTitle>
             <form
               onSubmit={skillForm.handleSubmit((vals) =>
-                profileActionMutation.mutate({ action: "add_skill", ...vals }),
+                profileActionMutation.mutate({
+                  action: skill ? "update_skill" : "add_skill",
+                  originalKey: skill?.skillKey,
+                  ...vals,
+                }),
               )}
               className="mt-4 space-y-3"
             >
@@ -901,11 +1058,13 @@ export default function CandidateProfilePage() {
                 <Input
                   id="skill-displayName"
                   {...skillForm.register("displayName")}
-                  placeholder="Например: Kubernetes / OpenFGA"
+                  required
+                  pattern=".*\S.*"
+                  placeholder="Например, PostgreSQL"
                   className="dark:bg-slate-950"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3">
                 <div>
                   <Label className="block text-sm font-medium mb-2">
                     Уровень
@@ -942,47 +1101,19 @@ export default function CandidateProfilePage() {
                     )}
                   />
                 </div>
-                <div>
-                  <Label
-                    htmlFor="field-years"
-                    className="block text-sm font-medium mb-2"
-                  >
-                    Лет опыта
-                  </Label>
-                  <Input
-                    id="field-years"
-                    type="number"
-                    step={0.5}
-                    {...skillForm.register("years")}
-                    className="dark:bg-slate-950 text-xs"
-                  />
-                </div>
-              </div>
-              <div>
-                <Label
-                  htmlFor="field-subTags"
-                  className="block text-sm font-medium mb-2"
-                >
-                  Специализация (теги через запятую)
-                </Label>
-                <Input
-                  id="field-subTags"
-                  {...skillForm.register("subTags")}
-                  placeholder="Helm, Operators"
-                  className="dark:bg-slate-950 text-xs"
-                />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <Button
                   variant="outline"
-                  size="auto"
                   type="button"
                   onClick={() => setSkillModalOpen(false)}
-                  className="px-4 py-2 text-xs"
                 >
                   Отмена
                 </Button>
-                <Button size="auto" type="submit" className="px-4 py-2 text-xs">
+                <Button
+                  disabled={profileActionMutation.isPending}
+                  type="submit"
+                >
                   Сохранить навык
                 </Button>
               </div>

@@ -447,20 +447,26 @@ func (RejectCode) EnumDescriptor() ([]byte, []int) {
 }
 
 type Application struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	VacancyId       string                 `protobuf:"bytes,2,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
-	CandidateId     string                 `protobuf:"bytes,3,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
-	CurrentStage    PipelineStage          `protobuf:"varint,4,opt,name=current_stage,json=currentStage,proto3,enum=careeria.hiring.v1.PipelineStage" json:"current_stage,omitempty"`
-	Version         int64                  `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
-	CreatedAt       *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt       *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	ResumeId        string                 `protobuf:"bytes,8,opt,name=resume_id,json=resumeId,proto3" json:"resume_id,omitempty"`
-	ResumeVersionId string                 `protobuf:"bytes,9,opt,name=resume_version_id,json=resumeVersionId,proto3" json:"resume_version_id,omitempty"`
-	ResumeTitle     string                 `protobuf:"bytes,10,opt,name=resume_title,json=resumeTitle,proto3" json:"resume_title,omitempty"`
-	CoverLetter     string                 `protobuf:"bytes,11,opt,name=cover_letter,json=coverLetter,proto3" json:"cover_letter,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Id                 string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	VacancyId          string                 `protobuf:"bytes,2,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
+	CandidateId        string                 `protobuf:"bytes,3,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
+	CurrentStage       PipelineStage          `protobuf:"varint,4,opt,name=current_stage,json=currentStage,proto3,enum=careeria.hiring.v1.PipelineStage" json:"current_stage,omitempty"`
+	Version            int64                  `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+	CreatedAt          *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt          *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	ResumeId           string                 `protobuf:"bytes,8,opt,name=resume_id,json=resumeId,proto3" json:"resume_id,omitempty"`
+	ResumeVersionId    string                 `protobuf:"bytes,9,opt,name=resume_version_id,json=resumeVersionId,proto3" json:"resume_version_id,omitempty"`
+	ResumeTitle        string                 `protobuf:"bytes,10,opt,name=resume_title,json=resumeTitle,proto3" json:"resume_title,omitempty"`
+	CoverLetter        string                 `protobuf:"bytes,11,opt,name=cover_letter,json=coverLetter,proto3" json:"cover_letter,omitempty"`
+	ReviewStatus       string                 `protobuf:"bytes,12,opt,name=review_status,json=reviewStatus,proto3" json:"review_status,omitempty"`
+	ReviewVacancyTitle string                 `protobuf:"bytes,13,opt,name=review_vacancy_title,json=reviewVacancyTitle,proto3" json:"review_vacancy_title,omitempty"`
+	VacancyTitle       string                 `protobuf:"bytes,14,opt,name=vacancy_title,json=vacancyTitle,proto3" json:"vacancy_title,omitempty"`
+	CompanyName        string                 `protobuf:"bytes,15,opt,name=company_name,json=companyName,proto3" json:"company_name,omitempty"`
+	SubmissionRevision int64                  `protobuf:"varint,16,opt,name=submission_revision,json=submissionRevision,proto3" json:"submission_revision,omitempty"`
+	CompanyId          string                 `protobuf:"bytes,17,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Application) Reset() {
@@ -566,6 +572,48 @@ func (x *Application) GetResumeTitle() string {
 func (x *Application) GetCoverLetter() string {
 	if x != nil {
 		return x.CoverLetter
+	}
+	return ""
+}
+
+func (x *Application) GetReviewStatus() string {
+	if x != nil {
+		return x.ReviewStatus
+	}
+	return ""
+}
+
+func (x *Application) GetReviewVacancyTitle() string {
+	if x != nil {
+		return x.ReviewVacancyTitle
+	}
+	return ""
+}
+
+func (x *Application) GetVacancyTitle() string {
+	if x != nil {
+		return x.VacancyTitle
+	}
+	return ""
+}
+
+func (x *Application) GetCompanyName() string {
+	if x != nil {
+		return x.CompanyName
+	}
+	return ""
+}
+
+func (x *Application) GetSubmissionRevision() int64 {
+	if x != nil {
+		return x.SubmissionRevision
+	}
+	return 0
+}
+
+func (x *Application) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
 	}
 	return ""
 }
@@ -1034,7 +1082,7 @@ var File_careeria_hiring_v1_hiring_proto protoreflect.FileDescriptor
 
 const file_careeria_hiring_v1_hiring_proto_rawDesc = "" +
 	"\n" +
-	"\x1fcareeria/hiring/v1/hiring.proto\x12\x12careeria.hiring.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc6\x03\n" +
+	"\x1fcareeria/hiring/v1/hiring.proto\x12\x12careeria.hiring.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb5\x05\n" +
 	"\vApplication\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -1050,7 +1098,14 @@ const file_careeria_hiring_v1_hiring_proto_rawDesc = "" +
 	"\x11resume_version_id\x18\t \x01(\tR\x0fresumeVersionId\x12!\n" +
 	"\fresume_title\x18\n" +
 	" \x01(\tR\vresumeTitle\x12!\n" +
-	"\fcover_letter\x18\v \x01(\tR\vcoverLetter\"\x93\x02\n" +
+	"\fcover_letter\x18\v \x01(\tR\vcoverLetter\x12#\n" +
+	"\rreview_status\x18\f \x01(\tR\freviewStatus\x120\n" +
+	"\x14review_vacancy_title\x18\r \x01(\tR\x12reviewVacancyTitle\x12#\n" +
+	"\rvacancy_title\x18\x0e \x01(\tR\fvacancyTitle\x12!\n" +
+	"\fcompany_name\x18\x0f \x01(\tR\vcompanyName\x12/\n" +
+	"\x13submission_revision\x18\x10 \x01(\x03R\x12submissionRevision\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x11 \x01(\tR\tcompanyId\"\x93\x02\n" +
 	"\x0fStageTransition\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12@\n" +
 	"\n" +

@@ -18,7 +18,7 @@ service ApplicationService {
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
       tags: "Application"
       summary: "Получить отклики кандидата или вакансии"
-      description: "Укажите ровно один фильтр, candidateId или vacancyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken."
+      description: "Укажите ровно один фильтр, candidateId, vacancyId или reviewCompanyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken."
       operation_id: "ListApplications"
     };
   }
@@ -33,6 +33,32 @@ service ApplicationService {
       summary: "Создать отклик"
       description: "Создаёт отклик. При выборе резюме указываются документ и его текущая проверенная версия. Письмо может содержать до 4000 символов."
       operation_id: "HiringApplyVacancy"
+    };
+  }
+  rpc EditSubmission(EditSubmissionRequest) returns (EditSubmissionResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      patch: "/api/v1/hiring/applications/{application_id}/submission"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Application"
+      summary: "Изменить материалы нового отклика или убрать завершённый отклик из личного списка"
+      description: "Доступно только автору. Передайте новую редакцию письма и при необходимости замену резюме либо флаг удаления из личного списка."
+      operation_id: "HiringEditSubmission"
+    };
+  }
+  rpc ReviewApplication(ReviewApplicationRequest) returns (ReviewApplicationResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {
+      post: "/api/v1/hiring/applications/{application_id}/review"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Hiring Application"
+      summary: "Согласовать интервью"
+      description: "Автор вакансии запрашивает согласование. Руководитель организации принимает решение однократно."
+      operation_id: "HiringReviewApplication"
     };
   }
   rpc ChangeStage(ChangeStageRequest) returns (ChangeStageResponse) {
@@ -204,6 +230,7 @@ message ListApplicationsRequest {
     option (validate.required) = true;
     string candidate_id = 1 [(validate.rules).string.uuid = true];
     string vacancy_id = 2 [(validate.rules).string.uuid = true];
+    string review_company_id = 4 [(validate.rules).string.uuid = true];
   }
   string page_token = 3;
 }
@@ -211,3 +238,30 @@ message ListApplicationsResponse {
   repeated Application applications = 1;
   string next_page_token = 2;
 }
+
+message ReviewApplicationRequest {
+  string application_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_version = 2 [(validate.rules).int64.gt = 0];
+  string decision = 3 [(validate.rules).string = {
+    in: [
+      "REQUESTED",
+      "APPROVED",
+      "DECLINED"
+    ]
+  }];
+}
+
+message ReviewApplicationResponse {
+  Application application = 1;
+}
+
+message EditSubmissionRequest {
+  string application_id = 1 [(validate.rules).string.uuid = true];
+  int64 expected_revision = 2 [(validate.rules).int64.gt = 0];
+  string cover_letter = 3 [(validate.rules).string.max_len = 4000];
+  string resume_id = 4;
+  string resume_version_id = 5;
+  bool hide = 6;
+}
+
+message EditSubmissionResponse {}
