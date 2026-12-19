@@ -72,7 +72,7 @@ function Preview({ video, audio, name }: { name: string } & Devices) {
           autoPlay
           playsInline
           muted
-          className="absolute inset-0 size-full -scale-x-100 object-cover"
+          className="absolute inset-0 size-full object-cover"
         />
       ) : (
         <div className="grid justify-items-center gap-4">
@@ -167,10 +167,7 @@ function Stage({
                 {track && p.isCameraEnabled ? (
                   <VideoTrack
                     trackRef={track}
-                    className={cn(
-                      "absolute inset-0 size-full object-contain",
-                      p.isLocal && "-scale-x-100",
-                    )}
+                    className="absolute inset-0 size-full object-contain"
                   />
                 ) : (
                   <div className="grid size-12 place-items-center rounded-full bg-indigo-400 text-xl font-bold text-slate-950 sm:size-20">
