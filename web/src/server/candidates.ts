@@ -141,8 +141,19 @@ export async function downloadResume(id: string, token: string) {
       (v) => v.status === "RESUME_VERSION_STATUS_READY",
     )?.resumeVersionId;
   if (!version) throw new GatewayError(409, "Нет проверенной версии резюме");
+  return downloadResumeVersion(version, resume.title, token);
+}
+export async function downloadResumeVersion(
+  version: string,
+  title: string,
+  token: string,
+  applicationId?: string,
+) {
+  const scope = applicationId
+    ? "?application_id=" + encodeURIComponent(applicationId)
+    : "";
   const { url } = await api<{ url: string }>(
-    "/api/v1/resume-versions/" + version + "/download-url",
+    "/api/v1/resume-versions/" + version + "/download-url" + scope,
     token,
   );
   const file = await fileTransfer(url, "GET");
@@ -151,7 +162,14 @@ export async function downloadResume(id: string, token: string) {
       "Content-Type": "application/octet-stream",
       "Content-Disposition":
         "attachment; filename=resume." +
-        (resume.title.toLowerCase().endsWith(".pdf") ? "pdf" : "docx"),
+        (title.toLowerCase().endsWith(".pdf") ? "pdf" : "docx") +
+        (applicationId
+          ? "; filename*=UTF-8''" +
+            encodeURIComponent(title.replace(/[\\/]/g, "_")).replace(
+              /'/g,
+              "%27",
+            )
+          : ""),
       "Cache-Control": "private, no-store",
     },
   });

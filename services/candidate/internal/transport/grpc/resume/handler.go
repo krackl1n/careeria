@@ -83,7 +83,7 @@ type Service interface {
 }
 
 type DownloadService interface {
-	GetResumeDownloadURL(context.Context, uuid.UUID, uuid.UUID) (file.Download, error)
+	GetResumeDownloadURL(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (file.Download, error)
 }
 
 type Handler struct {

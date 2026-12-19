@@ -24,9 +24,10 @@ func Application(value *a.JobApplication) (*pb.Application, error) {
 		return nil, err
 	}
 	return &pb.Application{
-		Id:           value.ID.String(),
-		VacancyId:    value.VacancyID.String(),
-		CandidateId:  value.CandidateID.String(),
+		Id:          value.ID.String(),
+		VacancyId:   value.VacancyID.String(),
+		CandidateId: value.CandidateID.String(),
+		ResumeId:    value.ResumeID, ResumeVersionId: value.ResumeVersionID, ResumeTitle: value.ResumeTitle, CoverLetter: value.CoverLetter,
 		CurrentStage: stage,
 		Version:      value.Version,
 		CreatedAt:    created,

@@ -31,7 +31,7 @@ service ApplicationService {
     option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
       tags: "Hiring Application"
       summary: "Создать отклик"
-      description: "Создаёт активный отклик кандидата на вакансию."
+      description: "Создаёт отклик. При выборе резюме указываются документ и его текущая проверенная версия. Письмо может содержать до 4000 символов."
       operation_id: "HiringApplyVacancy"
     };
   }
@@ -105,6 +105,15 @@ message ApplyVacancyRequest {
     (validate.rules).string.uuid = true,
     (google.api.field_behavior) = REQUIRED
   ];
+  string resume_id = 3 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+  string resume_version_id = 4 [(validate.rules).string = {
+    ignore_empty: true
+    uuid: true
+  }];
+  string cover_letter = 5 [(validate.rules).string.max_len = 4000];
 }
 
 message ApplyVacancyResponse {

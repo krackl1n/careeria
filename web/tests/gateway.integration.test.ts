@@ -309,9 +309,47 @@ it.skipIf(!process.env.TEST_REAL_GATEWAY)(
     const ownerJar = new Map(jar);
     jar.clear();
     const peer = await register();
-    const application = (
-      await call("applications", { vacancyId: draft.vacancyId })
-    ).application;
+    async function uploadResume(name: string, text: string) {
+      const upload = new FormData();
+      upload.set("file", new File([text], name, { type: "application/pdf" }));
+      const { resume } = await call(profilePath, upload);
+      const { profile } = await call(profilePath);
+      return profile.resumes.find(
+        (r: { resumeId: string }) => r.resumeId === resume.resumeId,
+      );
+    }
+    const originalContent = "%PDF-1.4\nSubmitted resume\n%%EOF\n";
+    const submitted = await uploadResume("original.pdf", originalContent);
+    const replacement = await uploadResume("replacement.pdf", content);
+    const coverLetter = "Пишу запросы на SQL.\nГотова показать пример.";
+    const submission = {
+      vacancyId: draft.vacancyId,
+      resumeId: submitted.resumeId,
+      resumeVersionId: submitted.activeVersionId,
+      coverLetter,
+    };
+    expect(submission.resumeVersionId).toBeTruthy();
+    await expect(
+      call("applications", {
+        ...submission,
+        resumeVersionId: replacement.activeVersionId,
+      }),
+    ).rejects.toThrow(/400/);
+    await call(profilePath, {
+      action: "set_primary_resume",
+      resumeId: submitted.resumeId,
+    });
+    const application = (await call("applications", submission)).application;
+    await call(profilePath, {
+      action: "set_primary_resume",
+      resumeId: replacement.resumeId,
+    });
+    expect((await call(profilePath)).profile.resumes).toContainEqual(
+      expect.objectContaining({
+        resumeId: replacement.resumeId,
+        isPrimary: true,
+      }),
+    );
     const applicationPath = "applications/" + application.applicationId;
     expect((await call("applications")).applications[0].currentStage).toBe(
       "APPLIED",
@@ -331,6 +369,17 @@ it.skipIf(!process.env.TEST_REAL_GATEWAY)(
     expect((await call("applications")).applications[0].applicationId).toBe(
       application.applicationId,
     );
+    const employerCopy = (await call(applicationPath)).application;
+    expect(employerCopy).toMatchObject(submission);
+    const downloadSubmitted = () =>
+      fetch("http://127.0.0.1:13000/api/bff/" + applicationPath + "/resume", {
+        headers: {
+          cookie: Array.from(jar, ([k, v]) => k + "=" + v).join("; "),
+        },
+      });
+    const attachment = await downloadSubmitted();
+    expect(attachment.status).toBe(200);
+    expect(await attachment.text()).toBe(originalContent);
     expect(
       (
         await call(
@@ -358,6 +407,7 @@ it.skipIf(!process.env.TEST_REAL_GATEWAY)(
       ).application.currentStage,
     ).toBe("WITHDRAWN");
     switchJar(ownerJar);
+    expect([403, 404]).toContain((await downloadSubmitted()).status);
     const invite = async () =>
       (
         await call("admin", {

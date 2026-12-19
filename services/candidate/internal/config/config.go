@@ -33,6 +33,7 @@ type Config struct {
 	Authorization       openfga.Config
 	AuthorizationClient grpcclient.Config
 	FileClient          grpcclient.Config
+	HiringClient        grpcclient.Config
 }
 
 func (c Config) Validate() error {
@@ -85,6 +86,8 @@ func (c Config) Validate() error {
 			c.FileClient.Validate,
 		},
 		{
+			"hiring client", c.HiringClient.Validate,
+		}, {
 			"cleanup retry",
 			c.CleanupRetry.Validate,
 		},

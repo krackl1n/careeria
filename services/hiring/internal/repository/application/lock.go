@@ -8,15 +8,7 @@ import (
 )
 
 func (r *PostgresRepository) Lock(ctx context.Context, id uuid.UUID) (*domain.JobApplication, error) {
-	const query = `
-SELECT id,
- vacancy_id,
- candidate_id,
- current_stage,
- version,
- created_at,
- updated_at
-FROM public.applications
+	const query = selectApplication + `
 WHERE id = $1
 FOR UPDATE
 `

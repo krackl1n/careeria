@@ -1,4 +1,5 @@
 "use client";
+import { ApplicationMaterials } from "@/components/application-materials";
 import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -271,9 +272,7 @@ function Pipeline() {
     },
     onError: (err) => {
       notify(
-        err instanceof Error
-          ? err.message
-          : "На этот этап пока нельзя перейти",
+        err instanceof Error ? err.message : "На этот этап пока нельзя перейти",
         "error",
       );
     },
@@ -845,16 +844,6 @@ function Pipeline() {
                         <ArrowLeftRight className="h-4 w-4 text-brand-600" />
                         Перевод кандидата
                       </div>
-                      {selectedApp.resumeDownloadable && (
-                        <Button asChild size="sm" variant="outline">
-                          <a
-                            download
-                            href={"/api/bff/resumes/" + selectedApp.resumeId}
-                          >
-                            Резюме
-                          </a>
-                        </Button>
-                      )}
                       {selectedApp.interviewId && (
                         <Link
                           href={`/interview/${selectedApp.interviewId}`}
@@ -887,6 +876,8 @@ function Pipeline() {
                         </Badge>
                       </div>
                     </div>
+
+                    <ApplicationMaterials app={selectedApp} />
 
                     {/* Route Transition Box */}
                     <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5">

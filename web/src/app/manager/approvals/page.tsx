@@ -1,4 +1,5 @@
 "use client";
+import { ApplicationMaterials } from "@/components/application-materials";
 import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -150,13 +151,7 @@ export default function ManagerApprovalsPage() {
                   </Link>
                 </Button>
 
-                {app.resumeDownloadable && (
-                  <Button asChild size="sm" variant="outline">
-                    <a download href={"/api/bff/resumes/" + app.resumeId}>
-                      Скачать файл
-                    </a>
-                  </Button>
-                )}
+                <ApplicationMaterials app={app} />
                 {!app.managerApproved ? (
                   <>
                     <Button

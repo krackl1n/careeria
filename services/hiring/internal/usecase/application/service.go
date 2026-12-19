@@ -13,6 +13,7 @@ import (
 )
 
 type Eligibility interface {
+	ResumeTitle(context.Context, uuid.UUID, uuid.UUID, string, string) (string, error)
 	RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error
 }
 

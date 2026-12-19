@@ -2041,6 +2041,9 @@
         "candidateId": {
           "type": "string"
         },
+        "coverLetter": {
+          "type": "string"
+        },
         "createdAt": {
           "format": "date-time",
           "type": "string"
@@ -2049,6 +2052,15 @@
           "$ref": "#/definitions/v1PipelineStage"
         },
         "id": {
+          "type": "string"
+        },
+        "resumeId": {
+          "type": "string"
+        },
+        "resumeTitle": {
+          "type": "string"
+        },
+        "resumeVersionId": {
           "type": "string"
         },
         "updatedAt": {
@@ -2068,6 +2080,18 @@
     "v1ApplyVacancyRequest": {
       "properties": {
         "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "coverLetter": {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "resumeId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "resumeVersionId": {
           "format": "uuid",
           "type": "string"
         },
@@ -13230,7 +13254,7 @@
         ]
       },
       "post": {
-        "description": "Создаёт активный отклик кандидата на вакансию.",
+        "description": "Создаёт отклик. При выборе резюме указываются документ и его текущая проверенная версия. Письмо может содержать до 4000 символов.",
         "operationId": "HiringApplyVacancy",
         "parameters": [
           {
@@ -14126,6 +14150,14 @@
             "in": "path",
             "name": "resumeVersionId",
             "required": true,
+            "type": "string"
+          },
+          {
+            "description": "Отклик, предоставляющий доступ только к отправленной версии.",
+            "format": "uuid",
+            "in": "query",
+            "name": "applicationId",
+            "required": false,
             "type": "string"
           }
         ],

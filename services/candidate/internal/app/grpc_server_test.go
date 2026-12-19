@@ -86,7 +86,7 @@ type queryStub struct {
 	list     func(context.Context, uuid.UUID, uuid.UUID, int, *view.Cursor) (view.ResumePage, error)
 }
 
-func (s *queryStub) GetResumeDownloadURL(ctx context.Context, actor, id uuid.UUID) (file.Download, error) {
+func (s *queryStub) GetResumeDownloadURL(ctx context.Context, actor, id, applicationID uuid.UUID) (file.Download, error) {
 	return s.download(ctx, actor, id)
 }
 

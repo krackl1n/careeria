@@ -84,6 +84,49 @@ func (m *ApplyVacancyRequest) validate(all bool) error {
 		errors = append(errors, err)
 	}
 
+	if m.GetResumeId() != "" {
+
+		if err := m._validateUuid(m.GetResumeId()); err != nil {
+			err = ApplyVacancyRequestValidationError{
+				field:  "ResumeId",
+				reason: "value must be a valid UUID",
+				cause:  err,
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if m.GetResumeVersionId() != "" {
+
+		if err := m._validateUuid(m.GetResumeVersionId()); err != nil {
+			err = ApplyVacancyRequestValidationError{
+				field:  "ResumeVersionId",
+				reason: "value must be a valid UUID",
+				cause:  err,
+			}
+			if !all {
+				return err
+			}
+			errors = append(errors, err)
+		}
+
+	}
+
+	if utf8.RuneCountInString(m.GetCoverLetter()) > 4000 {
+		err := ApplyVacancyRequestValidationError{
+			field:  "CoverLetter",
+			reason: "value length must be at most 4000 runes",
+		}
+		if !all {
+			return err
+		}
+		errors = append(errors, err)
+	}
+
 	if len(errors) > 0 {
 		return ApplyVacancyRequestMultiError(errors)
 	}

@@ -58,3 +58,7 @@ type Eligibility struct{}
 func (Eligibility) RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error {
 	return nil
 }
+
+func (Eligibility) ResumeTitle(context.Context, uuid.UUID, uuid.UUID, string, string) (string, error) {
+	return "CV.pdf", nil
+}

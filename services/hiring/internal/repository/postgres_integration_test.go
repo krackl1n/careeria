@@ -602,7 +602,7 @@ func TestApplyVacancyConcurrent(t *testing.T) {
 			for worker := 0; worker < tc.workers; worker++ {
 				go func() {
 					<-start
-					_, err := service.ApplyVacancy(t.Context(), vacancy, candidate, d.actor)
+					_, err := service.ApplyVacancy(t.Context(), vacancy, candidate, d.actor, a.Submission{})
 					results <- err
 				}()
 			}

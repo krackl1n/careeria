@@ -83,6 +83,10 @@ message Application {
   int64 version = 5;
   google.protobuf.Timestamp created_at = 6;
   google.protobuf.Timestamp updated_at = 7;
+  string resume_id = 8;
+  string resume_version_id = 9;
+  string resume_title = 10;
+  string cover_letter = 11;
 }
 
 message StageTransition {

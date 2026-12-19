@@ -8,7 +8,15 @@ import (
 	"github.com/google/uuid"
 )
 
+type Submission struct {
+	ResumeID        string
+	ResumeVersionID string
+	ResumeTitle     string
+	CoverLetter     string
+}
+
 type JobApplication struct {
+	Submission
 	ID           uuid.UUID
 	VacancyID    uuid.UUID
 	CandidateID  uuid.UUID

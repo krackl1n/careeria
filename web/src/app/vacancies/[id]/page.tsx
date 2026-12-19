@@ -74,6 +74,19 @@ export default function VacancyDetailsPage() {
     queryFn: () => bffFetch("/api/bff/candidates/me"),
   });
 
+  const readyResumes = (meData?.profile.resumes ?? []).filter(
+    (r) =>
+      r.activeVersionId &&
+      r.versions.some(
+        (v) =>
+          v.resumeVersionId === r.activeVersionId &&
+          v.status === "RESUME_VERSION_STATUS_READY",
+      ),
+  );
+  const chosenResume = selectedResumeId
+    ? readyResumes.find((r) => r.resumeId === selectedResumeId)
+    : (readyResumes.find((r) => r.isPrimary) ?? readyResumes[0]);
+
   const applyMutation = useMutation({
     mutationFn: () =>
       bffFetch<{ application: JobApplication; alreadyApplied?: boolean }>(
@@ -82,7 +95,8 @@ export default function VacancyDetailsPage() {
           method: "POST",
           json: {
             vacancyId: params.id,
-            resumeId: selectedResumeId || undefined,
+            resumeId: chosenResume?.resumeId,
+            resumeVersionId: chosenResume?.activeVersionId,
             coverLetter,
           },
         },
@@ -329,8 +343,7 @@ export default function VacancyDetailsPage() {
                   </p>
 
                   {session?.user?.role === "CANDIDATE" &&
-                    meData?.profile?.resumes &&
-                    meData.profile.resumes.length > 0 && (
+                    readyResumes.length > 0 && (
                       <div>
                         <Label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                           Версия резюме для отправки
@@ -339,17 +352,10 @@ export default function VacancyDetailsPage() {
                           <FileText className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-600" />
                           <Choice
                             label="Резюме"
-                            value={
-                              selectedResumeId ||
-                              (
-                                meData.profile.resumes.find(
-                                  (r) => r.isPrimary,
-                                ) ?? meData.profile.resumes[0]
-                              ).resumeId
-                            }
+                            value={chosenResume?.resumeId ?? ""}
                             onChange={setSelectedResumeId}
                             className="pl-9 text-xs"
-                            options={meData.profile.resumes.map((r) => ({
+                            options={readyResumes.map((r) => ({
                               value: r.resumeId,
                               label:
                                 r.title + (r.isPrimary ? " (Основное)" : ""),
@@ -369,6 +375,7 @@ export default function VacancyDetailsPage() {
                     <Textarea
                       id="field-coverLetter"
                       rows={3}
+                      maxLength={4000}
                       value={coverLetter}
                       onChange={(e) => setCoverLetter(e.target.value)}
                       placeholder="Кратко расскажите о релевантном опыте..."
@@ -376,6 +383,17 @@ export default function VacancyDetailsPage() {
                     />
                   </div>
 
+                  {session?.user?.role === "CANDIDATE" &&
+                    !!meData?.profile.resumes.length &&
+                    !chosenResume && (
+                      <p
+                        role="status"
+                        className="text-sm text-muted-foreground"
+                      >
+                        Выберите доступное резюме после завершения проверки
+                        файла.
+                      </p>
+                    )}
                   <Button
                     size="auto"
                     type="button"
@@ -389,7 +407,12 @@ export default function VacancyDetailsPage() {
                       }
                       applyMutation.mutate();
                     }}
-                    disabled={applyMutation.isPending}
+                    disabled={
+                      applyMutation.isPending ||
+                      (session?.user?.role === "CANDIDATE" &&
+                        (!meData ||
+                          (!!meData.profile.resumes.length && !chosenResume)))
+                    }
                     className="w-full py-3 text-sm"
                   >
                     {applyMutation.isPending

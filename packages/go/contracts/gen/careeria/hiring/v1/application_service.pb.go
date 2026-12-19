@@ -26,11 +26,14 @@ const (
 )
 
 type ApplyVacancyRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	VacancyId     string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
-	CandidateId   string                 `protobuf:"bytes,2,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	VacancyId       string                 `protobuf:"bytes,1,opt,name=vacancy_id,json=vacancyId,proto3" json:"vacancy_id,omitempty"`
+	CandidateId     string                 `protobuf:"bytes,2,opt,name=candidate_id,json=candidateId,proto3" json:"candidate_id,omitempty"`
+	ResumeId        string                 `protobuf:"bytes,3,opt,name=resume_id,json=resumeId,proto3" json:"resume_id,omitempty"`
+	ResumeVersionId string                 `protobuf:"bytes,4,opt,name=resume_version_id,json=resumeVersionId,proto3" json:"resume_version_id,omitempty"`
+	CoverLetter     string                 `protobuf:"bytes,5,opt,name=cover_letter,json=coverLetter,proto3" json:"cover_letter,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ApplyVacancyRequest) Reset() {
@@ -73,6 +76,27 @@ func (x *ApplyVacancyRequest) GetVacancyId() string {
 func (x *ApplyVacancyRequest) GetCandidateId() string {
 	if x != nil {
 		return x.CandidateId
+	}
+	return ""
+}
+
+func (x *ApplyVacancyRequest) GetResumeId() string {
+	if x != nil {
+		return x.ResumeId
+	}
+	return ""
+}
+
+func (x *ApplyVacancyRequest) GetResumeVersionId() string {
+	if x != nil {
+		return x.ResumeVersionId
+	}
+	return ""
+}
+
+func (x *ApplyVacancyRequest) GetCoverLetter() string {
+	if x != nil {
+		return x.CoverLetter
 	}
 	return ""
 }
@@ -755,11 +779,14 @@ var File_careeria_hiring_v1_application_service_proto protoreflect.FileDescripto
 
 const file_careeria_hiring_v1_application_service_proto_rawDesc = "" +
 	"\n" +
-	",careeria/hiring/v1/application_service.proto\x12\x12careeria.hiring.v1\x1a%authentication/policy/v1/policy.proto\x1a\x1fcareeria/hiring/v1/hiring.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"q\n" +
+	",careeria/hiring/v1/application_service.proto\x12\x12careeria.hiring.v1\x1a%authentication/policy/v1/policy.proto\x1a\x1fcareeria/hiring/v1/hiring.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a.protoc-gen-openapiv2/options/annotations.proto\x1a\x17validate/validate.proto\"\x81\x02\n" +
 	"\x13ApplyVacancyRequest\x12*\n" +
 	"\n" +
 	"vacancy_id\x18\x01 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\tvacancyId\x12.\n" +
-	"\fcandidate_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\"=\n" +
+	"\fcandidate_id\x18\x02 \x01(\tB\v\xe0A\x02\xfaB\x05r\x03\xb0\x01\x01R\vcandidateId\x12(\n" +
+	"\tresume_id\x18\x03 \x01(\tB\v\xfaB\br\x06\xd0\x01\x01\xb0\x01\x01R\bresumeId\x127\n" +
+	"\x11resume_version_id\x18\x04 \x01(\tB\v\xfaB\br\x06\xd0\x01\x01\xb0\x01\x01R\x0fresumeVersionId\x12+\n" +
+	"\fcover_letter\x18\x05 \x01(\tB\b\xfaB\x05r\x03\x18\xa0\x1fR\vcoverLetter\"=\n" +
 	"\x14ApplyVacancyResponse\x12%\n" +
 	"\x0eapplication_id\x18\x01 \x01(\tR\rapplicationId\"\xdf\x01\n" +
 	"\x12ChangeStageRequest\x122\n" +
@@ -800,12 +827,12 @@ const file_careeria_hiring_v1_application_service_proto_rawDesc = "" +
 	"\x05scope\x12\x03\xf8B\x01\"\x87\x01\n" +
 	"\x18ListApplicationsResponse\x12C\n" +
 	"\fapplications\x18\x01 \x03(\v2\x1f.careeria.hiring.v1.ApplicationR\fapplications\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xb6\x14\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken2\xcb\x15\n" +
 	"\x12ApplicationService\x12\x9d\x04\n" +
 	"\x10ListApplications\x12+.careeria.hiring.v1.ListApplicationsRequest\x1a,.careeria.hiring.v1.ListApplicationsResponse\"\xad\x03\x92A\x82\x03\n" +
-	"\vApplication\x12JПолучить отклики кандидата или вакансии\x1a\x94\x02Укажите ровно один фильтр, candidateId или vacancyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken.*\x10ListApplications\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/v1/hiring/applications\x12\xaf\x02\n" +
-	"\fApplyVacancy\x12'.careeria.hiring.v1.ApplyVacancyRequest\x1a(.careeria.hiring.v1.ApplyVacancyResponse\"\xcb\x01\x92A\x9d\x01\n" +
-	"\x12Hiring Application\x12\x1bСоздать отклик\x1aVСоздаёт активный отклик кандидата на вакансию.*\x12HiringApplyVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/api/v1/hiring/applications\x12\xe6\x02\n" +
+	"\vApplication\x12JПолучить отклики кандидата или вакансии\x1a\x94\x02Укажите ровно один фильтр, candidateId или vacancyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken.*\x10ListApplications\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/v1/hiring/applications\x12\xc4\x03\n" +
+	"\fApplyVacancy\x12'.careeria.hiring.v1.ApplyVacancyRequest\x1a(.careeria.hiring.v1.ApplyVacancyResponse\"\xe0\x02\x92A\xb2\x02\n" +
+	"\x12Hiring Application\x12\x1bСоздать отклик\x1a\xea\x01Создаёт отклик. При выборе резюме указываются документ и его текущая проверенная версия. Письмо может содержать до 4000 символов.*\x12HiringApplyVacancy\x88\xb5\x18\x01\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/api/v1/hiring/applications\x12\xe6\x02\n" +
 	"\vChangeStage\x12&.careeria.hiring.v1.ChangeStageRequest\x1a'.careeria.hiring.v1.ChangeStageResponse\"\x85\x02\x92A\xc0\x01\n" +
 	"\x12Hiring Application\x12(Изменить этап отклика\x1amВыполняет допустимый переход с проверкой ожидаемой версии.*\x11HiringChangeStage\x88\xb5\x18\x01\x82\xd3\xe4\x93\x027:\x01*22/api/v1/hiring/applications/{application_id}/stage\x12\xda\x02\n" +
 	"\x11RejectApplication\x12,.careeria.hiring.v1.RejectApplicationRequest\x1a-.careeria.hiring.v1.RejectApplicationResponse\"\xe7\x01\x92A\xa1\x01\n" +

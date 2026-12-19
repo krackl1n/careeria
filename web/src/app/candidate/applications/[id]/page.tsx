@@ -1,4 +1,5 @@
 "use client";
+import { ApplicationMaterials } from "@/components/application-materials";
 import { ContactRecruiter } from "@/features/contact-recruiter";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
@@ -300,6 +301,8 @@ export default function CandidateApplicationDetailPage() {
         </section>
       </Card>
 
+      <ApplicationMaterials app={application} />
+
       {/* Bottom 2-column grid: Embedded Chat + Official Job Offer (Fig 4.19) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Embedded Recruiter Chat with Interview Room Widget */}
@@ -323,11 +326,15 @@ export default function CandidateApplicationDetailPage() {
                 <div className="flex items-center gap-3">
                   <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">
                     {conversation.participantInitials}
-
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-{conversation.participantName||"Рекрутер"}</div><div className="text-xs text-muted-foreground">{conversation.participantSubtitle||"Чат по отклику"}</div>                  </div>
+                      {conversation.participantName || "Рекрутер"}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {conversation.participantSubtitle || "Чат по отклику"}
+                    </div>{" "}
+                  </div>
                 </div>
 
                 {interview &&

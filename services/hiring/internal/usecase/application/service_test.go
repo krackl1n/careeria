@@ -66,7 +66,7 @@ func TestApplyVacancy(t *testing.T) {
 				auth.Err = access.ErrDenied
 			}
 			store.FailOutbox = tc.outbox
-			id, err := s.ApplyVacancy(context.Background(), vacancy, candidate, actor)
+			id, err := s.ApplyVacancy(context.Background(), vacancy, candidate, actor, a.Submission{})
 			if tc.want != 0 {
 				if !apperr.IsType(err, tc.want) {
 					t.Fatalf("error=%v", err)
@@ -343,4 +343,8 @@ type allowedEligibility struct{}
 
 func (allowedEligibility) RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error {
 	return nil
+}
+
+func (allowedEligibility) ResumeTitle(context.Context, uuid.UUID, uuid.UUID, string, string) (string, error) {
+	return "CV.pdf", nil
 }

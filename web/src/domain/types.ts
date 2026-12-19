@@ -429,6 +429,8 @@ export interface JobApplication {
   candidateSkills: string[];
   resumeId?: string;
   resumeFilename?: string;
+  resumeVersionId?: string;
+  coverLetter?: string;
   source: string;
   currentStage: PipelineStage;
   matchScore: number;

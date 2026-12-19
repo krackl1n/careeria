@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	accessdomain "github.com/krackl1n/careeria/services/hiring/internal/domain/access"
@@ -11,7 +13,7 @@ import (
 	"github.com/krackl1n/careeria/services/hiring/internal/usecase/apperr"
 )
 
-func (s *Service) ApplyVacancy(ctx context.Context, vacancyID, candidateID, actorID uuid.UUID) (result uuid.UUID, resultErr error) {
+func (s *Service) ApplyVacancy(ctx context.Context, vacancyID, candidateID, actorID uuid.UUID, submission a.Submission) (result uuid.UUID, resultErr error) {
 	if actorID == uuid.Nil {
 		return uuid.Nil, apperr.InvalidArgument("application_invalid_input", "invalid hiring data", a.ErrEmptyActorID)
 	}
@@ -35,6 +37,20 @@ func (s *Service) ApplyVacancy(ctx context.Context, vacancyID, candidateID, acto
 			return uuid.Nil, apperr.InvalidArgument("application_ineligible", "candidate and published vacancy are required", err)
 		}
 		return uuid.Nil, apperr.Unavailable("application_source_unavailable", "candidate or vacancy service is unavailable", err)
+	}
+	if (submission.ResumeID == "") != (submission.ResumeVersionID == "") || strings.ContainsRune(submission.CoverLetter, 0) || utf8.RuneCountInString(submission.CoverLetter) > 4000 {
+		return uuid.Nil, apperr.InvalidArgument("application_invalid_submission", "invalid resume or cover letter", nil)
+	}
+	submission.ResumeTitle = ""
+	if submission.ResumeID != "" {
+		title, err := s.eligibility.ResumeTitle(ctx, actorID, candidateID, submission.ResumeID, submission.ResumeVersionID)
+		if errors.Is(err, a.ErrNotFound) || errors.Is(err, a.ErrIneligible) {
+			return uuid.Nil, apperr.Conflict("application_resume_unavailable", "resume version is not available", err)
+		}
+		if err != nil {
+			return uuid.Nil, apperr.Unavailable("resume_unavailable", "resume service unavailable", err)
+		}
+		submission.ResumeTitle = title
 	}
 	resultErr = s.txManager.Do(ctx, func(txCtx context.Context) error {
 		existing, err := s.appRepo.GetActiveByCandidateAndVacancy(txCtx, candidateID, vacancyID)
@@ -75,6 +91,7 @@ func (s *Service) ApplyVacancy(ctx context.Context, vacancyID, candidateID, acto
 		if err != nil {
 			return apperr.InvalidArgument("application_invalid_input", "invalid hiring data", err)
 		}
+		app.Submission = submission
 		if err := s.appRepo.Create(txCtx, app); err != nil {
 			if errors.Is(err, a.ErrNotFound) {
 				return apperr.NotFound("application_not_found", "application was not found", fmt.Errorf("create application: %w", err))

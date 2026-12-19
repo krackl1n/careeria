@@ -42,7 +42,12 @@ type TransactionManager interface {
 	Do(context.Context, func(context.Context) error) error
 }
 
+type SubmissionAccess interface {
+	CheckSubmission(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID) error
+}
+
 type Dependencies struct {
+	Submissions  SubmissionAccess
 	Transactions TransactionManager
 	Profiles     ProfileRepository
 	Resumes      ResumeRepository

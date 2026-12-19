@@ -288,7 +288,10 @@ export async function domain(
     return downloadResume(id, token);
   if (
     (area === "applications" &&
-      ((read && (!sub || sub === "offer")) ||
+      ((read &&
+        (!sub ||
+          sub === "offer" ||
+          (id && sub === "resume" && path.length === 3))) ||
         (!sub && (id ? method === "PATCH" : method === "POST")))) ||
     (area === "interviews" && (read || (sub === "join" && method === "POST")))
   )

@@ -15,6 +15,7 @@ import (
 )
 
 type Candidates interface {
+	GetResume(context.Context, *candidatepb.GetResumeRequest, ...grpc.CallOption) (*candidatepb.GetResumeResponse, error)
 	GetMyProfile(context.Context, *candidatepb.GetMyProfileRequest, ...grpc.CallOption) (*candidatepb.GetMyProfileResponse, error)
 }
 
@@ -68,4 +69,19 @@ func dependencyError(operation string, err error) error {
 	default:
 		return fmt.Errorf("%s: dependency failed (%s)", operation, status.Code(err))
 	}
+}
+
+func (c *Client) ResumeTitle(ctx context.Context, actor, candidate uuid.UUID, id, version string) (string, error) {
+	ctx = metadata.NewOutgoingContext(ctx, metadata.Pairs("x-principal-sub", actor.String()))
+	result, err := c.candidates.GetResume(ctx, &candidatepb.GetResumeRequest{ResumeId: id})
+	if err != nil {
+		return "", dependencyError("read resume", err)
+	}
+	doc, v := result.GetResume(), result.GetActiveVersion()
+	if doc == nil || v == nil || doc.CandidateId != candidate.String() || doc.ResumeId != id ||
+		doc.Lifecycle != candidatepb.ResumeLifecycle_RESUME_LIFECYCLE_ACTIVE || doc.GetActiveVersionId() != version ||
+		v.ResumeId != id || v.ResumeVersionId != version || v.Status != candidatepb.ResumeVersionStatus_RESUME_VERSION_STATUS_READY {
+		return "", domain.ErrIneligible
+	}
+	return doc.Title, nil
 }

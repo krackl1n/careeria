@@ -1059,7 +1059,7 @@ func TestDeleteResume(t *testing.T) {
 			if deleted.Preference.PrimaryResumeID != nil {
 				t.Fatal("deleted primary pointer survived")
 			}
-			_, err = s.Query.GetResumeDownloadURL(ctx, target.ActorID, u.Version.ID)
+			_, err = s.Query.GetResumeDownloadURL(ctx, target.ActorID, u.Version.ID, uuid.Nil)
 			if !errors.Is(err, domain.ErrNotFound) {
 				t.Fatal("deleted download exposed")
 			}
@@ -1295,7 +1295,7 @@ func TestGetResumeDownloadURL(t *testing.T) {
 				must(t, err)
 			}
 			auth.fail = true
-			download, err := s.Query.GetResumeDownloadURL(ctx, target.ActorID, u.Version.ID)
+			download, err := s.Query.GetResumeDownloadURL(ctx, target.ActorID, u.Version.ID, uuid.Nil)
 			if tc.deleted {
 				if !errors.Is(err, domain.ErrNotFound) {
 					t.Fatal(err)

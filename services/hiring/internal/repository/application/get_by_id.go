@@ -8,15 +8,7 @@ import (
 )
 
 func (r *PostgresRepository) GetByID(ctx context.Context, id uuid.UUID) (*domain.JobApplication, error) {
-	const query = `
-SELECT id,
- vacancy_id,
- candidate_id,
- current_stage,
- version,
- created_at,
- updated_at
-FROM public.applications
+	const query = selectApplication + `
 WHERE id = $1
 `
 	source := r.client.Executor(ctx).QueryRow(ctx, query, id)
@@ -28,7 +20,7 @@ WHERE id = $1
 }
 
 func (r *PostgresRepository) ListScoped(ctx context.Context, candidate, vacancy, after uuid.UUID, limit int) ([]*domain.JobApplication, error) {
-	const query = `SELECT id,vacancy_id,candidate_id,current_stage,version,created_at,updated_at FROM public.applications WHERE id>$1 AND (candidate_id=$2 OR vacancy_id=$3) ORDER BY id LIMIT $4`
+	const query = selectApplication + ` WHERE id>$1 AND (candidate_id=$2 OR vacancy_id=$3) ORDER BY id LIMIT $4`
 	rows, err := r.client.Executor(ctx).Query(ctx, query, after, candidate, vacancy, limit)
 	if err != nil {
 		return nil, databaseErrors.Translate("application.ListScoped", err)

@@ -401,6 +401,13 @@ message GetResumeDownloadURLRequest {
     (google.api.field_behavior) = REQUIRED,
     (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Идентификатор файловой версии резюме."}
   ];
+  string application_id = 2 [
+    (validate.rules).string = {
+      ignore_empty: true
+      uuid: true
+    },
+    (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Отклик, предоставляющий доступ только к отправленной версии."}
+  ];
 }
 message GetResumeDownloadURLResponse {
   string url = 1 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Временная ссылка для скачивания файла."}];

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { candidateCard } from "./candidates";
+import { z } from "zod";
+import { candidateCard, downloadResumeVersion } from "./candidates";
 import { interviewSummary, type InterviewRow } from "./interview";
 import { NextRequest, NextResponse } from "next/server";
 import type { JobApplication, JobOffer, SessionUser } from "@/domain/types";
@@ -10,6 +11,10 @@ import { stageTransitionSchema } from "@/domain/schemas";
 import { hiringMetrics } from "@/domain/hiring-metrics";
 const base = "/api/v1/hiring/applications";
 type Row = {
+  resumeId?: string;
+  resumeVersionId?: string;
+  resumeTitle?: string;
+  coverLetter?: string;
   id: string;
   vacancyId: string;
   candidateId: string;
@@ -33,6 +38,12 @@ function application(row: Row, user: SessionUser): JobApplication {
   const mine = user.candidateId === row.candidateId;
   return {
     applicationId: row.id,
+    resumeId: row.resumeId || undefined,
+    resumeVersionId: row.resumeVersionId || undefined,
+    resumeFilename: row.resumeTitle || undefined,
+    resumeDownloadable:
+      !!row.resumeVersionId && row.currentStage !== "PIPELINE_STAGE_WITHDRAWN",
+    coverLetter: row.coverLetter || undefined,
     applicationCode: row.id.slice(0, 8),
     vacancyId: row.vacancyId,
     vacancyTitle: "Вакансия недоступна",
@@ -200,9 +211,21 @@ export async function hiring(
   if (area !== "applications")
     throw new GatewayError(501, "Операция интервью недоступна");
   if (!id && req.method === "POST" && user.candidateId) {
-    const { vacancyId } = await req.json();
+    const { vacancyId, resumeId, resumeVersionId, coverLetter } = z
+      .object({
+        vacancyId: z.string().uuid(),
+        resumeId: z.string().uuid().optional(),
+        resumeVersionId: z.string().uuid().optional(),
+        coverLetter: z.string().max(4000).optional(),
+      })
+      .parse(await req.json());
+    if (!!resumeId !== !!resumeVersionId)
+      throw new GatewayError(400, "Выберите проверенную версию резюме заново");
     const result = await api<{ applicationId: string }>(base, token, {
       vacancyId,
+      resumeId,
+      resumeVersionId,
+      coverLetter,
       candidateId: user.candidateId,
     });
     return NextResponse.json(
@@ -218,6 +241,16 @@ export async function hiring(
   const get = async () =>
     (await api<{ application: Row }>(target, token)).application;
   let row = await get();
+  if (sub === "resume" && req.method === "GET") {
+    if (!row.resumeVersionId || !row.resumeTitle || row.id !== id)
+      throw new GatewayError(404, "В отклике нет резюме");
+    return downloadResumeVersion(
+      row.resumeVersionId,
+      row.resumeTitle,
+      token,
+      row.id,
+    );
+  }
   if (req.method === "PATCH") {
     const data = await req.json();
     const expectedVersion = row.version;
