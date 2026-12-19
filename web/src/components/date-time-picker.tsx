@@ -30,27 +30,47 @@ export function DateTimePicker({
   const minimum = new Date(today.getTime() + (expiry ? 86400000 : 0));
   const full = localTimeValue(value);
   return (
-    <fieldset className="min-w-0 space-y-2">
+    <fieldset lang="ru" className="min-w-0 space-y-2">
       <legend className="text-sm font-medium">{label}</legend>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(6.5rem,0.7fr)] gap-2">
         <Label className="grid min-w-0 gap-1 text-xs">
           Дата
-          <Input
-            className="min-w-0"
-            type="date"
-            min={day(minimum)}
-            value={value.date}
-            onChange={(e) => onChange({ ...value, date: e.target.value })}
-          />
+          <span className="relative">
+            <Input
+              className="peer min-w-0"
+              type="date"
+              min={day(minimum)}
+              value={value.date}
+              onChange={(e) => onChange({ ...value, date: e.target.value })}
+            />
+            {value.date && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-1 left-1 right-8 flex items-center bg-background pl-2 text-sm tabular-nums peer-focus:hidden"
+              >
+                {value.date.split("-").reverse().join(".")}
+              </span>
+            )}
+          </span>
         </Label>
         <Label className="grid min-w-0 gap-1 text-xs">
           Время
-          <Input
-            className="min-w-0"
-            type="time"
-            value={value.time}
-            onChange={(e) => onChange({ ...value, time: e.target.value })}
-          />
+          <span className="relative">
+            <Input
+              className="peer min-w-0"
+              type="time"
+              value={value.time}
+              onChange={(e) => onChange({ ...value, time: e.target.value })}
+            />
+            {value.time && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-1 left-1 right-8 flex items-center bg-background pl-2 text-sm tabular-nums peer-focus:hidden"
+              >
+                {value.time}
+              </span>
+            )}
+          </span>
         </Label>
       </div>
       <div className="flex flex-wrap gap-1">
