@@ -142,7 +142,6 @@ export default function RecruiterTalentsListPage() {
               <div className="flex flex-wrap lg:flex-col items-center lg:items-end gap-3 shrink-0">
                 <ContactCandidate candidate={cand} />
                 <Button asChild variant="outline">
-                  {" "}
                   <Link href={`/recruiter/talents/${cand.candidateId}`}>
                     Открыть анкету кандидата
                     <ArrowRight className="h-3.5 w-3.5" />

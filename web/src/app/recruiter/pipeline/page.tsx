@@ -948,7 +948,7 @@ function Pipeline() {
                             variant="outline"
                             className="rounded-xl bg-emeraldAction px-3 py-2 text-xs font-semibold text-white flex-1 text-center"
                           >
-                            Терминальный этап
+                            Отбор завершён
                           </Badge>
                         )}
                       </div>
