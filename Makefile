@@ -55,7 +55,7 @@ PLANTUML_ARCHITECTURE_SOURCE_DIR := $(PLANTUML_ARCHITECTURE_DIR)/plantuml
 PLANTUML_ARCHITECTURE_OUTPUT_DIR := $(PLANTUML_ARCHITECTURE_DIR)/images/generated
 PLANTUML_ARCHITECTURE_SOURCES := $(shell find $(PLANTUML_ARCHITECTURE_SOURCE_DIR) -type f -name '*.puml' ! -path '*/common/*' ! -path '*/model/*' | sort | sed "s/.*/'&'/")
 
-MODULE_DIRS := $(shell find . -name go.mod -not -path '*/vendor/*' -exec dirname {} \; | sort)
+MODULE_DIRS := $(shell find . \( -path './.local' -o -name node_modules -o -name vendor \) -prune -o -name go.mod -exec dirname {} \; | sort)
 MIGRATION_SERVICES := identity vacancy candidate hiring company notification file communication assessment
 
 .PHONY: \
