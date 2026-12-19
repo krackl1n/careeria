@@ -16,7 +16,7 @@ var (
 )
 
 type CompanyDirectory interface {
-	RequireActive(context.Context, uuid.UUID, uuid.UUID) error
+	ActiveCompanyName(context.Context, uuid.UUID, uuid.UUID) (string, error)
 }
 
 type Repository interface {

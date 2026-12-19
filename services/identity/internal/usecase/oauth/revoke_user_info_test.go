@@ -289,3 +289,29 @@ func newUserInfoIdentityWithID(
 	require.NoError(t, identity.VerifyPhone(identity.Phones[0].ID, now.Add(-6*time.Minute)))
 	return identity
 }
+
+func TestProfileContactRequiresConsentAndIsUnverified(t *testing.T) {
+	now := exchangeTestTime()
+	identity := newUserInfoIdentity(t, now)
+	profile, err := identityprofiledomain.New(identity.ID, "Иванов", "Иван", nil, now)
+	require.NoError(t, err)
+	city, contact := "Казань", "+79991234568"
+	profile.City, profile.ContactPhone = &city, &contact
+	svc := &Service{identities: identityRepositoryStub{entity: identity}, identityProfiles: identityProfileRepositoryStub{entity: profile}}
+	claims := func(scopes ...oauthdomain.Scope) GetUserInfoOutput {
+		t.Helper()
+		out, err := svc.scopedIdentityClaims(context.Background(), identity.ID, scopes)
+		require.NoError(t, err)
+		return out
+	}
+	verified := claims("profile", "phone")
+	require.Equal(t, identitydomain.PhoneNumber("+79991234567"), *verified.PhoneNumber)
+	require.True(t, *verified.PhoneNumberVerified)
+	identity.Phones = nil
+	require.Nil(t, claims("phone").City)
+	require.Nil(t, claims("profile").PhoneNumber)
+	out := claims("profile", "phone")
+	require.Equal(t, city, *out.City)
+	require.Equal(t, identitydomain.PhoneNumber(contact), *out.PhoneNumber)
+	require.False(t, *out.PhoneNumberVerified)
+}

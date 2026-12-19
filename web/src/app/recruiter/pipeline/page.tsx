@@ -1,7 +1,39 @@
 "use client";
+import {
+  DateTimePicker,
+  emptyTime,
+  localTimeValue,
+} from "@/components/date-time-picker";
+import { ApplicationMaterials } from "@/components/application-materials";
+import { WorkspaceState, WorkspaceError } from "@/components/workspace-state";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableHead,
+  TableBody,
+  TableCell,
+} from "@/components/ui/table";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Choice } from "@/components/choice";
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -16,16 +48,12 @@ import {
   Star,
   UserPlus,
   Video,
-  X,
 } from "lucide-react";
-import {
-  canTransitionStage,
-  checkOfferEligibility,
-  getAllowedNextStages,
-} from "@/domain/policies";
+import { checkOfferEligibility, getAllowedNextStages } from "@/domain/policies";
 import type {
   InterviewSession,
   JobApplication,
+  JobOffer,
   MeetingFormat,
   PipelineStage,
   RejectCode,
@@ -74,51 +102,67 @@ const KANBAN_COLUMNS: {
 ];
 
 export default function RecruiterPipelinePage() {
+  return (
+    <React.Suspense fallback={<Skeleton className="h-96" />}>
+      <Pipeline />
+    </React.Suspense>
+  );
+}
+function Pipeline() {
+  const params = useSearchParams();
+
   const qc = useQueryClient();
   const { notify } = useAppUi();
 
-  const [selectedVacancyId, setSelectedVacancyId] = useState("vac-go-senior");
+  const [selectedVacancyId, setSelectedVacancyId] = useState(
+    params.get("vacancyId") ?? "",
+  );
   const [activeTab, setActiveTab] = useState<"board" | "list" | "history">(
-    "board"
+    "board",
   );
-  const [filterMode, setFilterMode] = useState<"all" | "attention" | "approved">(
-    "all"
-  );
+  const [filterMode, setFilterMode] = useState<
+    "all" | "attention" | "approved"
+  >("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedAppId, setSelectedAppId] = useState<string>(
-    "app-kan-sokolov-screen"
-  );
+  const [selectedAppId, setSelectedAppId] = useState<string>("");
 
   // Stage Transition Panel State (Fig 4.18)
-  const [targetStage, setTargetStage] = useState<PipelineStage>("INTERVIEW");
-  const [reason, setReason] = useState(
-    "Успешный отбор и согласование руководителем"
-  );
+  const [requestedStage, setTargetStage] = useState<PipelineStage>("INTERVIEW");
+  const [reason, setReason] = useState("");
   const [rejectCode, setRejectCode] = useState<RejectCode>("NOT_QUALIFIED");
-  const [interviewDate, setInterviewDate] = useState("15 декабря, 15:00");
+  const [interviewDateFields, setInterviewDate] = useState(emptyTime);
+  const interviewDate = localTimeValue(interviewDateFields);
+  const [location, setLocation] = useState("");
   const [meetingFormat, setMeetingFormat] =
     useState<MeetingFormat>("ONLINE_LIVEKIT");
-  const [comment, setComment] = useState(
-    "Опыт и навыки полностью подходят. Назначено онлайн-собеседование."
-  );
-  const [notifyCandidate, setNotifyCandidate] = useState(true);
-  const [sendCalendar, setSendCalendar] = useState(true);
 
   // Offer Modal State
   const [offerModalApp, setOfferModalApp] = useState<JobApplication | null>(
-    null
+    null,
   );
-  const [offerSalary, setOfferSalary] = useState(430000);
-  const [offerStartDate, setOfferStartDate] = useState("21 декабря 2026 г.");
+  const [offerSalary, setOfferSalary] = useState(0);
+  const [offerGrade, setOfferGrade] = useState("");
+  const [offerExpiryFields, setOfferExpiry] = useState(emptyTime);
+  const offerExpiry = localTimeValue(offerExpiryFields);
+  const openOffer = (app: JobApplication) => {
+    setOfferGrade("");
+    setOfferExpiry(emptyTime);
+    setOfferSalary(0);
+    setOfferModalApp(app);
+  };
 
-  const { data, isLoading } = useQuery<{
+  const { data, isLoading, isError, refetch } = useQuery<{
     applications: JobApplication[];
+    offers: JobOffer[];
     interviews: InterviewSession[];
     vacancies: Vacancy[];
   }>({
     queryKey: ["bff", "applications", "pipeline", selectedVacancyId],
+    refetchInterval: 10000,
     queryFn: () =>
-      bffFetch(`/api/bff/applications?vacancyId=${selectedVacancyId}`),
+      bffFetch(
+        `/api/bff/applications?vacancyId=${encodeURIComponent(selectedVacancyId)}`,
+      ),
   });
 
   const { publishLocal } = useRealtimeChannel("pipeline", () => {
@@ -126,25 +170,27 @@ export default function RecruiterPipelinePage() {
   });
 
   const vacancies = (data?.vacancies ?? []).filter(
-    (v) => v.status === "VACANCY_STATUS_PUBLISHED"
+    (v) => v.status === "VACANCY_STATUS_PUBLISHED",
   );
   const currentVacancy =
     vacancies.find((v) => v.vacancyId === selectedVacancyId) ?? vacancies[0];
 
+  if (currentVacancy && selectedVacancyId !== currentVacancy.vacancyId)
+    setSelectedVacancyId(currentVacancy.vacancyId);
   const filteredApps = useMemo(() => {
-    let list = (data?.applications ?? []).filter(
-      (a) => a.applicationId !== "app-2026-481"
-    );
+    let list = data?.applications ?? [];
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       list = list.filter(
         (a) =>
           a.candidateName.toLowerCase().includes(q) ||
-          a.candidateSkills.some((s) => s.toLowerCase().includes(q))
+          a.candidateSkills.some((s) => s.toLowerCase().includes(q)),
       );
     }
     if (filterMode === "attention") {
-      list = list.filter((a) => a.waitingHours >= 3 && a.currentStage !== "HIRED");
+      list = list.filter(
+        (a) => a.waitingHours >= 3 && a.currentStage !== "HIRED",
+      );
     } else if (filterMode === "approved") {
       list = list.filter((a) => a.managerApproved);
     }
@@ -155,58 +201,89 @@ export default function RecruiterPipelinePage() {
     filteredApps.find((a) => a.applicationId === selectedAppId) ??
     filteredApps[0];
 
-  const allowedNext = selectedApp
-    ? getAllowedNextStages(selectedApp.currentStage)
-    : [];
+  const recruiterStages = (app: JobApplication) =>
+    app.currentStage === "OFFER_ACCEPTED"
+      ? []
+      : getAllowedNextStages(
+          app.currentStage,
+          currentVacancy?.pipelineStages,
+        ).filter(
+          (stage) =>
+            !["WITHDRAWN", "OFFER_PENDING", "OFFER_ACCEPTED", "HIRED"].includes(
+              stage,
+            ) &&
+            (stage !== "INTERVIEW" ||
+              (app.managerApproved && app.currentStage !== "OFFER_PENDING")),
+        );
+  const requestReview = useMutation({
+    mutationFn: (id: string) =>
+      bffFetch(`/api/bff/applications/${id}`, {
+        method: "PATCH",
+        json: { action: "request_review" },
+      }),
+    onError: (err) => notify(err.message, "error"),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
+      notify("Отклик передан руководителю", "success");
+    },
+  });
+  const allowedNext = selectedApp ? recruiterStages(selectedApp) : [];
+
+  const targetStage = allowedNext.includes(requestedStage)
+    ? requestedStage
+    : allowedNext.find((s) => !["REJECTED", "CANCELLED"].includes(s));
 
   const selectApplicationForTransition = (
     app: JobApplication,
-    preferredNext?: PipelineStage
+    preferredNext?: PipelineStage,
   ) => {
     setSelectedAppId(app.applicationId);
-    const nextList = getAllowedNextStages(app.currentStage);
+    setReason("");
+    setInterviewDate(emptyTime);
+    const nextList = recruiterStages(app);
     const chosen =
       preferredNext && nextList.includes(preferredNext)
         ? preferredNext
         : nextList.includes("INTERVIEW")
           ? "INTERVIEW"
-          : nextList[0] ?? app.currentStage;
+          : (nextList.find((s) => !["CANCELLED", "REJECTED"].includes(s)) ??
+            app.currentStage);
     setTargetStage(chosen);
   };
 
   const transitionMutation = useMutation({
     mutationFn: () => {
-      if (!selectedApp) throw new Error("Кандидат не выбран");
+      if (!selectedApp || !targetStage) throw new Error("Кандидат не выбран");
       return bffFetch(`/api/bff/applications/${selectedApp.applicationId}`, {
         method: "PATCH",
         json: {
           toStage: targetStage,
           reason,
           rejectCode: targetStage === "REJECTED" ? rejectCode : undefined,
-          interviewDateLabel: interviewDate,
+          scheduledAt:
+            targetStage === "INTERVIEW" && interviewDate
+              ? new Date(interviewDate).toISOString()
+              : undefined,
           meetingFormat,
-          interviewers: [
-            "Елена Романова (Рекрутер)",
-            "А. Волков (Tech Lead)",
-          ],
-          comment,
-          notifyCandidate,
-          sendCalendarInvite: sendCalendar,
+          location,
         },
       });
     },
     onSuccess: async () => {
       publishLocal("stage_transition", {});
       await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
+      await qc.invalidateQueries({ queryKey: ["bff", "interviews"] });
+      setReason("");
+      setInterviewDate(emptyTime);
       notify(
-        `Этап кандидата ${selectedApp?.candidateName} переведён в «${PIPELINE_STAGE_LABELS[targetStage]}» (записано в журнал FSM)`,
-        "success"
+        `Этап кандидата ${selectedApp?.candidateName} переведён в «${targetStage && PIPELINE_STAGE_LABELS[targetStage]}»`,
+        "success",
       );
     },
     onError: (err) => {
       notify(
-        err instanceof Error ? err.message : "Переход заблокирован политикой FSM",
-        "error"
+        err instanceof Error ? err.message : "На этот этап пока нельзя перейти",
+        "error",
       );
     },
   });
@@ -217,21 +294,25 @@ export default function RecruiterPipelinePage() {
         method: "PATCH",
         json: {
           action: "create_offer",
-          positionTitle: currentVacancy?.title || app.vacancyTitle,
-          department: app.department,
+          grade: offerGrade.trim(),
           salaryNet: offerSalary,
-          workFormatLabel: "Удаленная работа (полный день 5/2)",
-          startDate: offerStartDate,
+          expiresAt: new Date(offerExpiry).toISOString(),
         },
       }),
     onSuccess: async () => {
       setOfferModalApp(null);
       publishLocal("offer_created", {});
       await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
-      notify("Цифровой оффер сформирован и отправлен в кабинет кандидата!", "success");
+      notify(
+        "Цифровой оффер сформирован и отправлен в кабинет кандидата!",
+        "success",
+      );
     },
     onError: (err) => {
-      notify(err instanceof Error ? err.message : "Ошибка создания оффера", "error");
+      notify(
+        err instanceof Error ? err.message : "Ошибка создания оффера",
+        "error",
+      );
     },
   });
 
@@ -239,126 +320,119 @@ export default function RecruiterPipelinePage() {
     () =>
       filteredApps
         .flatMap((a) =>
-          a.transitions.map((t) => ({ ...t, candidateName: a.candidateName }))
+          a.transitions.map((t) => ({ ...t, candidateName: a.candidateName })),
         )
         .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)),
-    [filteredApps]
+    [filteredApps],
   );
 
+  if (isLoading) return <Skeleton className="h-96 rounded-xl" />;
+  if (isError) return <WorkspaceError retry={() => refetch()} />;
+  if (!currentVacancy)
+    return (
+      <div className="workspace-page">
+        <h1 className="text-2xl font-semibold">Воронка найма</h1>
+        <WorkspaceState
+          kind="job"
+          title="Нет опубликованных вакансий"
+          description="Опубликуйте вакансию, чтобы получать отклики и отслеживать этапы отбора."
+          action={
+            data?.vacancies.length
+              ? { label: "К вакансиям", href: "/recruiter/vacancies" }
+              : { label: "Создать вакансию", href: "/recruiter/vacancies/new" }
+          }
+        />
+      </div>
+    );
   return (
-    <div className="space-y-5">
+    <Tabs
+      value={activeTab}
+      onValueChange={(v) => setActiveTab(v as typeof activeTab)}
+      className="workspace-page"
+    >
       {/* Top Vacancy Pipeline Header (Fig 4.18) */}
-      <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-card space-y-4">
+      <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <Link
             href="/recruiter/vacancies"
             className="inline-flex items-center gap-1.5 font-semibold text-slate-500 hover:text-brand-600"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            К списку вакансий / Воронка найма
+            <ArrowLeft className="h-3.5 w-3.5" />К списку вакансий / Воронка
+            найма
           </Link>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950 px-3 py-1 font-bold text-emerald-700 dark:text-emerald-300">
+            <Badge
+              variant="outline"
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950 px-3 py-1 font-semibold text-emerald-700 dark:text-emerald-300"
+            >
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              ОПУБЛИКОВАНА
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 dark:bg-slate-800 px-3 py-1 font-medium text-slate-600 dark:text-slate-300">
-              <Clock className="h-3.5 w-3.5 text-slate-400" />
-              Плановый срок закрытия:{" "}
-              <strong className="text-slate-900 dark:text-white">
-                {currentVacancy?.targetDaysToFill ?? 26} дней
-              </strong>{" "}
-              (в работе {currentVacancy?.daysInWork ?? 11} дней)
-            </span>
+              Опубликована
+            </Badge>
+            {currentVacancy.targetDaysToFill > 0 && (
+              <Badge variant="outline">
+                Плановый срок закрытия, дн. {currentVacancy.targetDaysToFill}
+              </Badge>
+            )}
           </div>
         </div>
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
-              Вакансия:{" "}
-              {currentVacancy?.title ||
-                "Старший разработчик программного обеспечения"}
+            <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
+              Вакансия: {currentVacancy.title}
             </h1>
-            <span className="rounded-lg bg-brand-50 dark:bg-brand-950 px-2.5 py-1 text-xs font-semibold text-brand-700 dark:text-brand-300">
-              {currentVacancy?.department || "Отдел платформы"}
-            </span>
+            {currentVacancy.department && (
+              <Badge variant="outline">{currentVacancy.department}</Badge>
+            )}{" "}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+          <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs text-slate-500">
             {currentVacancy && (
               <span>
-                Бюджет: {formatCompensation(currentVacancy.compensation).primary} •{" "}
+                Бюджет:{" "}
+                {formatCompensation(currentVacancy.compensation).primary} •{" "}
                 {currentVacancy.location}
               </span>
             )}
-            <select
+            <Choice
+              label="Вакансия"
+              className="min-w-0 max-w-full text-xs sm:w-80"
               value={selectedVacancyId}
-              onChange={(e) => setSelectedVacancyId(e.target.value)}
-              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200"
-            >
-              {vacancies.map((v) => (
-                <option key={v.vacancyId} value={v.vacancyId}>
-                  {v.title}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedVacancyId}
+              options={vacancies.map((v) => ({
+                value: v.vacancyId,
+                label: v.title,
+              }))}
+            />
           </div>
         </div>
 
         {/* View Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800 pt-3">
-          <div className="flex items-center gap-5 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => setActiveTab("board")}
-              className={cn(
-                "pb-2 border-b-2 transition flex items-center gap-2",
-                activeTab === "board"
-                  ? "border-brand-600 text-brand-600"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-              )}
-            >
-              Доска этапов
-              <span className="rounded-full bg-brand-50 dark:bg-brand-950 px-2 py-0.5 text-[11px] text-brand-700 dark:text-brand-300">
-                {filteredApps.length} кандидатов
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("list")}
-              className={cn(
-                "pb-2 border-b-2 transition",
-                activeTab === "list"
-                  ? "border-brand-600 text-brand-600"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-              )}
-            >
+          <TabsList
+            aria-label="Воронка найма"
+            className="h-auto flex-wrap justify-start"
+          >
+            <TabsTrigger value="board" className="text-xs">
+              Доска этапов · {filteredApps.length}
+            </TabsTrigger>
+            <TabsTrigger value="list" className="text-xs">
               Список кандидатов
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("history")}
-              className={cn(
-                "pb-2 border-b-2 transition",
-                activeTab === "history"
-                  ? "border-brand-600 text-brand-600"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-              )}
-            >
-              История решений (Аудит FSM)
-            </button>
-          </div>
-
+            </TabsTrigger>
+            <TabsTrigger value="history" className="text-xs">
+              История решений
+            </TabsTrigger>
+          </TabsList>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-56">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
+              <Input
+                aria-label="Поиск по имени или навыку"
+                type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Поиск по имени или навыку..."
+                placeholder="Имя или навык"
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 py-1.5 pl-8 pr-3 text-xs"
               />
             </div>
@@ -370,7 +444,9 @@ export default function RecruiterPipelinePage() {
                 { id: "approved", label: "Согласованы" },
               ] as const
             ).map((f) => (
-              <button
+              <Button
+                variant="plain"
+                size="auto"
                 key={f.id}
                 type="button"
                 onClick={() => setFilterMode(f.id)}
@@ -378,592 +454,697 @@ export default function RecruiterPipelinePage() {
                   "rounded-xl px-3 py-1.5 text-xs font-semibold transition",
                   filterMode === f.id
                     ? "bg-brand-100/80 dark:bg-brand-950 text-brand-700 dark:text-brand-300"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
                 )}
               >
                 {f.label}
-              </button>
+              </Button>
             ))}
 
-            <Link
-              href="/recruiter/talents"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 px-3.5 py-1.5 text-xs font-semibold text-white"
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              Добавить кандидата
-            </Link>
+            <Button asChild size="auto">
+              <Link
+                href="/recruiter/talents"
+                className="gap-1.5 px-3.5 py-1.5 text-xs"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                Добавить кандидата
+              </Link>
+            </Button>
           </div>
         </div>
-      </div>
+      </Card>
 
-      {isLoading ? (
-        <div className="h-96 animate-pulse rounded-2xl bg-white dark:bg-slate-900" />
-      ) : activeTab === "history" ? (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-card space-y-3">
-          <h2 className="text-base font-bold">
-            Неизменяемый журнал переходов конечного автомата (FSM Audit Trail)
-          </h2>
-          {allTransitions.map((tr) => (
-            <div
-              key={tr.id}
-              className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 text-xs"
-            >
-              <div>
-                <span className="font-bold text-slate-900 dark:text-white">
-                  {tr.candidateName}
-                </span>
-                <span className="mx-2 text-brand-600 font-semibold">
-                  {tr.fromStage ? PIPELINE_STAGE_LABELS[tr.fromStage] : "Старт"} →{" "}
-                  {PIPELINE_STAGE_LABELS[tr.toStage]}
-                </span>
-                <p className="mt-0.5 text-slate-500">{tr.reason}</p>
-              </div>
-              <div className="text-[11px] text-slate-400 shrink-0">
-                {tr.actorName}
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : activeTab === "list" ? (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-card overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-500">
-              <tr>
-                <th className="px-4 py-3 font-bold">Кандидат</th>
-                <th className="px-4 py-3 font-bold">Этап FSM</th>
-                <th className="px-4 py-3 font-bold">Совпадение</th>
-                <th className="px-4 py-3 font-bold">Руководитель</th>
-                <th className="px-4 py-3 font-bold">Действия</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {filteredApps.map((app) => (
-                <tr key={app.applicationId}>
-                  <td className="px-4 py-3 font-bold">{app.candidateName}</td>
-                  <td className="px-4 py-3">
-                    <span className="rounded-full bg-brand-50 dark:bg-brand-950 px-2.5 py-0.5 font-semibold text-brand-700 dark:text-brand-300">
-                      {PIPELINE_STAGE_LABELS[app.currentStage]}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 font-semibold text-emerald-600">
-                    {app.matchScore}%
-                  </td>
-                  <td className="px-4 py-3">
-                    {app.managerApproved ? "Согласован ✓" : "Ожидает"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        selectApplicationForTransition(app);
-                        setActiveTab("board");
-                      }}
-                      className="font-semibold text-brand-600 hover:underline"
-                    >
-                      Управлять этапом →
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {!filteredApps.length ? (
+        searchQuery.trim() || filterMode !== "all" ? (
+          <WorkspaceState
+            kind="filter"
+            title="Совпадений нет"
+            description="Попробуйте показать всех кандидатов по этой вакансии."
+            action={{
+              label: "Сбросить фильтры",
+              onClick: () => {
+                setSearchQuery("");
+                setFilterMode("all");
+              },
+            }}
+          />
+        ) : (
+          <WorkspaceState
+            kind="application"
+            title="Откликов пока нет"
+            description="После первого отклика здесь появится карточка кандидата."
+            action={{
+              label: "Посмотреть вакансию",
+              href: "/vacancies/" + currentVacancy.vacancyId,
+            }}
+          />
+        )
       ) : (
-        /* Kanban Columns + Right Stage Transition Panel (Fig 4.18) */
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-          {/* 4 Kanban Columns (8 cols) */}
-          <div className="xl:col-span-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {KANBAN_COLUMNS.map((col) => {
-              const colApps = filteredApps.filter((a) =>
-                col.matchStages.includes(a.currentStage)
-              );
-
-              return (
+        <>
+          <TabsContent value="history">
+            <Card className="p-6 space-y-3">
+              <h2 className="text-base font-semibold">
+                История изменений этапа отбора
+              </h2>
+              {!allTransitions.length && (
+                <WorkspaceState
+                  kind="task"
+                  title="Переходов пока нет"
+                  description="Здесь появится история изменений этапов отбора."
+                />
+              )}
+              {allTransitions.map((tr) => (
                 <div
-                  key={col.id}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const droppedAppId = e.dataTransfer.getData("text/plain");
-                    const found = filteredApps.find(
-                      (a) => a.applicationId === droppedAppId
-                    );
-                    if (!found) return;
-                    if (canTransitionStage(found.currentStage, col.targetStage)) {
-                      selectApplicationForTransition(found, col.targetStage);
-                      notify(
-                        `Выбран маршрут «${PIPELINE_STAGE_LABELS[found.currentStage]} → ${PIPELINE_STAGE_LABELS[col.targetStage]}». Подтвердите причину справа.`,
-                        "info"
-                      );
-                    } else {
-                      notify(
-                        `Прямой переход из «${PIPELINE_STAGE_LABELS[found.currentStage]}» в «${PIPELINE_STAGE_LABELS[col.targetStage]}» запрещён правилами FSM.`,
-                        "error"
-                      );
-                    }
-                  }}
-                  className="flex flex-col rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 p-3 min-h-[540px]"
+                  key={tr.id}
+                  className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 text-xs"
                 >
-                  <div className="flex items-center justify-between px-1 pb-3">
-                    <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                      {col.title}
+                  <div>
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      {tr.candidateName}
                     </span>
-                    <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand-100 dark:bg-brand-950 px-1.5 text-[11px] font-bold text-brand-700 dark:text-brand-300">
-                      {colApps.length}
+                    <span className="mx-2 text-brand-600 font-semibold">
+                      {tr.fromStage
+                        ? PIPELINE_STAGE_LABELS[tr.fromStage]
+                        : "Старт"}{" "}
+                      → {PIPELINE_STAGE_LABELS[tr.toStage]}
                     </span>
+                    <p className="mt-0.5 text-slate-500">{tr.reason}</p>
                   </div>
-
-                  <div className="space-y-3 flex-1">
-                    {colApps.map((app) => {
-                      const isSelected =
-                        selectedApp?.applicationId === app.applicationId;
-                      const isHired = app.currentStage === "HIRED";
-                      const appInterviews = (data?.interviews ?? []).filter(
-                        (iv) => iv.applicationId === app.applicationId
-                      );
-                      const offerEligible = checkOfferEligibility(
-                        app.currentStage,
-                        appInterviews
-                      ).eligible;
-
-                      return (
-                        <div
-                          key={app.applicationId}
-                          draggable={!isHired}
-                          onDragStart={(e) =>
-                            e.dataTransfer.setData(
-                              "text/plain",
-                              app.applicationId
-                            )
-                          }
-                          onClick={() => selectApplicationForTransition(app)}
-                          className={cn(
-                            "cursor-pointer rounded-2xl border p-3.5 transition space-y-2.5",
-                            isHired
-                              ? "border-emerald-300 bg-emerald-50/90 dark:border-emerald-800 dark:bg-emerald-950/40"
-                              : isSelected
-                                ? "border-2 border-brand-600 bg-white dark:bg-slate-900 shadow-md"
-                                : "border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-300"
-                          )}
+                  <div className="text-[11px] text-slate-400 shrink-0">
+                    {tr.actorName}
+                  </div>
+                </div>
+              ))}
+            </Card>
+          </TabsContent>
+          <TabsContent value="list">
+            <Card className="overflow-x-auto">
+              <Table className="w-full text-left text-xs">
+                <TableHeader className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-slate-500">
+                  <TableRow>
+                    <TableHead className="px-4 py-3 font-semibold">
+                      Кандидат
+                    </TableHead>
+                    <TableHead className="px-4 py-3 font-semibold">
+                      Этап отбора
+                    </TableHead>
+                    <TableHead className="px-4 py-3 font-semibold">
+                      Резюме
+                    </TableHead>
+                    <TableHead className="px-4 py-3 font-semibold">
+                      Руководитель
+                    </TableHead>
+                    <TableHead className="px-4 py-3 font-semibold">
+                      Действия
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filteredApps.map((app) => (
+                    <TableRow key={app.applicationId}>
+                      <TableCell className="px-4 py-3 font-semibold">
+                        {app.candidateName}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <Badge
+                          variant="outline"
+                          className="rounded-full bg-brand-50 dark:bg-brand-950 px-2.5 py-0.5 font-semibold text-brand-700 dark:text-brand-300"
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <div
-                                className={cn(
-                                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white",
-                                  isHired ? "bg-emeraldAction" : "bg-brand-600"
-                                )}
-                              >
-                                {app.candidateInitials}
-                              </div>
-                              <div className="min-w-0">
-                                <div className="truncate text-xs font-extrabold text-slate-900 dark:text-white">
-                                  {app.candidateName}
+                          {PIPELINE_STAGE_LABELS[app.currentStage]}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="max-w-56 whitespace-normal break-all px-4 py-3">
+                        {app.resumeFilename || "Без резюме"}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        {app.managerApproved
+                          ? "Согласовано"
+                          : app.reviewStatus === "DECLINED"
+                            ? "Не согласовано"
+                            : app.reviewStatus === "REQUESTED"
+                              ? "На рассмотрении"
+                              : "Не запрошено"}
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <Button
+                          variant="link"
+                          size="auto"
+                          type="button"
+                          onClick={() => {
+                            selectApplicationForTransition(app);
+                            setActiveTab("board");
+                          }}
+                          className="text-brand-600 hover:underline"
+                        >
+                          Управлять этапом →
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
+          </TabsContent>
+          <TabsContent value="board">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+              {/* 4 Kanban Columns (8 cols) */}
+              <div className="xl:col-span-8 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(12rem,1fr))] xl:grid-cols-[repeat(4,minmax(10rem,1fr))] lg:overflow-x-auto lg:pb-3">
+                {KANBAN_COLUMNS.map((col) => {
+                  const colApps = filteredApps.filter((a) =>
+                    col.matchStages.includes(a.currentStage),
+                  );
+
+                  return (
+                    <div
+                      key={col.id}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const droppedAppId =
+                          e.dataTransfer.getData("text/plain");
+                        const found = filteredApps.find(
+                          (a) => a.applicationId === droppedAppId,
+                        );
+                        if (!found) return;
+                        if (
+                          col.targetStage === "OFFER_PENDING" &&
+                          found.currentStage === "INTERVIEW"
+                        ) {
+                          if (
+                            !checkOfferEligibility(
+                              found.currentStage,
+                              (data?.interviews ?? []).filter(
+                                (i) => i.applicationId === found.applicationId,
+                              ),
+                            ).eligible
+                          )
+                            return notify(
+                              "Сначала нужна оценка интервьюера",
+                              "error",
+                            );
+                          openOffer(found);
+                          return;
+                        }
+                        if (recruiterStages(found).includes(col.targetStage)) {
+                          selectApplicationForTransition(
+                            found,
+                            col.targetStage,
+                          );
+                          notify(
+                            `Выбран маршрут «${PIPELINE_STAGE_LABELS[found.currentStage]} → ${PIPELINE_STAGE_LABELS[col.targetStage]}». Подтвердите причину справа.`,
+                            "info",
+                          );
+                        } else {
+                          notify(
+                            `Прямой переход из «${PIPELINE_STAGE_LABELS[found.currentStage]}» в «${PIPELINE_STAGE_LABELS[col.targetStage]}» недоступен.`,
+                            "error",
+                          );
+                        }
+                      }}
+                      className="flex flex-col rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 p-3 xl:p-2 sm:min-h-[540px]"
+                    >
+                      <div className="flex items-center justify-between px-1 pb-3">
+                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                          {col.title}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand-100 dark:bg-brand-950 px-1.5 text-[11px] font-semibold text-brand-700 dark:text-brand-300"
+                        >
+                          {colApps.length}
+                        </Badge>
+                      </div>
+
+                      <div className="space-y-3 flex-1">
+                        {colApps.map((app) => {
+                          const isSelected =
+                            selectedApp?.applicationId === app.applicationId;
+                          const isHired = app.currentStage === "HIRED";
+                          const offer = data?.offers.find(
+                            (o) => o.offerId === app.offerId,
+                          );
+                          const appInterviews = (data?.interviews ?? []).filter(
+                            (iv) => iv.applicationId === app.applicationId,
+                          );
+                          const offerEligible =
+                            app.currentStage === "INTERVIEW" &&
+                            checkOfferEligibility(
+                              app.currentStage,
+                              appInterviews,
+                            ).eligible;
+
+                          return (
+                            <div
+                              key={app.applicationId}
+                              draggable={!isHired}
+                              onDragStart={(e) =>
+                                e.dataTransfer.setData(
+                                  "text/plain",
+                                  app.applicationId,
+                                )
+                              }
+                              onClick={() =>
+                                selectApplicationForTransition(app)
+                              }
+                              className={cn(
+                                "cursor-pointer rounded-xl border p-3 xl:p-2 transition-colors space-y-2",
+                                isHired
+                                  ? "border-emerald-300 bg-emerald-50/90 dark:border-emerald-800 dark:bg-emerald-950/40"
+                                  : isSelected
+                                    ? "border-2 border-brand-600 bg-white dark:bg-slate-900 shadow-md"
+                                    : "border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-300",
+                              )}
+                            >
+                              <div className="flex items-start justify-between gap-1">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <div
+                                    className={cn(
+                                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white",
+                                      isHired
+                                        ? "bg-emeraldAction"
+                                        : "bg-brand-600",
+                                    )}
+                                  >
+                                    {app.candidateInitials}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="break-words text-sm font-semibold text-slate-900 dark:text-white">
+                                      {app.candidateName}
+                                    </div>
+                                    {isSelected && !isHired && (
+                                      <div className="text-[10px] font-semibold text-brand-600">
+                                        Выбран
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
-                                {isSelected && !isHired && (
-                                  <div className="text-[10px] font-bold text-brand-600">
-                                    В фокусе действия
+                                <GripVertical className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+                              </div>
+
+                              <div className="text-[11px] text-slate-500">
+                                {app.candidateHeadline}
+                              </div>
+
+                              <div className="flex flex-wrap gap-1">
+                                {app.candidateSkills.map((sk) => (
+                                  <Badge
+                                    variant="outline"
+                                    key={sk}
+                                    className="rounded-md bg-brand-50 dark:bg-brand-950 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:text-brand-300"
+                                  >
+                                    {sk}
+                                  </Badge>
+                                ))}
+                              </div>
+
+                              {app.waitingHours > 0 &&
+                                app.currentStage === "APPLIED" && (
+                                  <div className="inline-flex items-center gap-1 rounded-lg bg-amber-50 dark:bg-amber-950/70 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                                    <Clock className="h-3 w-3" />
+                                    Ожидает ответа: {app.waitingHours} ч
                                   </div>
                                 )}
-                              </div>
-                            </div>
-                            <GripVertical className="h-3.5 w-3.5 shrink-0 text-slate-300" />
-                          </div>
 
-                          <div className="text-[11px] text-slate-500">
-                            {app.candidateHeadline}
-                          </div>
+                              {app.managerApproved && !isHired && (
+                                <div className="flex items-center gap-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                  <CheckCircle2 className="h-3 w-3 shrink-0" />
+                                  Согласован руководителем ✓
+                                </div>
+                              )}
 
-                          <div className="flex flex-wrap gap-1">
-                            {app.candidateSkills.map((sk) => (
-                              <span
-                                key={sk}
-                                className="rounded-md bg-brand-50 dark:bg-brand-950 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:text-brand-300"
-                              >
-                                {sk}
-                              </span>
-                            ))}
-                          </div>
+                              {app.interviewScore && (
+                                <div className="inline-flex items-center gap-1 rounded-lg bg-brand-50 dark:bg-brand-950 px-2 py-1 text-[10px] font-semibold text-brand-700 dark:text-brand-300">
+                                  <Star className="h-3 w-3" />
+                                  Оценка: {app.interviewScore} из 5.0
+                                </div>
+                              )}
 
-                          {app.waitingHours > 0 &&
-                            app.currentStage === "APPLIED" && (
-                              <div className="inline-flex items-center gap-1 rounded-lg bg-amber-50 dark:bg-amber-950/70 px-2 py-1 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                                <Clock className="h-3 w-3" />
-                                Ожидает ответа: {app.waitingHours} ч
-                              </div>
-                            )}
+                              {app.interviewId && app.nextInterviewLabel && (
+                                <Link
+                                  href={`/interview/${app.interviewId}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 text-[10px] font-semibold text-slate-700 dark:text-slate-200 hover:text-brand-600"
+                                >
+                                  <Calendar className="h-3 w-3 text-brand-600" />
+                                  {app.nextInterviewLabel}
+                                </Link>
+                              )}
 
-                          {app.managerApproved && !isHired && (
-                            <div className="flex items-center gap-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                              <CheckCircle2 className="h-3 w-3 shrink-0" />
-                              Согласован руководителем ✓
-                            </div>
-                          )}
+                              {offerEligible && (
+                                <Button
+                                  variant="success"
+                                  size="auto"
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openOffer(app);
+                                  }}
+                                  className="w-full py-1.5 text-[11px]"
+                                >
+                                  Сформировать оффер
+                                </Button>
+                              )}
 
-                          {app.interviewScore && (
-                            <div className="inline-flex items-center gap-1 rounded-lg bg-brand-50 dark:bg-brand-950 px-2 py-1 text-[10px] font-bold text-brand-700 dark:text-brand-300">
-                              <Star className="h-3 w-3" />
-                              Оценка: {app.interviewScore} из 5.0
-                            </div>
-                          )}
+                              {isHired && (
+                                <div className="space-y-1.5 pt-1">
+                                  <Badge
+                                    variant="outline"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-emeraldAction px-2.5 py-1 text-[10px] font-semibold text-white"
+                                  >
+                                    <Check className="h-3 w-3" />
+                                    Принят в штат
+                                  </Badge>
+                                  {offer && (
+                                    <div className="text-xs font-medium text-emerald-900 dark:text-emerald-200">
+                                      {offer.salaryNet.toLocaleString("ru-RU")}{" "}
+                                      {offer.currency} на руки
+                                    </div>
+                                  )}
+                                  {app.hrisDocumentNumber && (
+                                    <div className="text-[10px] text-emerald-700 dark:text-emerald-300">
+                                      1С:ЗУП {app.hrisDocumentNumber}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
 
-                          {app.nextInterviewLabel && (
-                            <Link
-                              href={`/interview/${app.interviewId || "iv-sokolov-go"}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 text-[10px] font-semibold text-slate-700 dark:text-slate-200 hover:text-brand-600"
-                            >
-                              <Calendar className="h-3 w-3 text-brand-600" />
-                              {app.nextInterviewLabel}
-                            </Link>
-                          )}
-
-                          {offerEligible && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setOfferModalApp(app);
-                              }}
-                              className="w-full rounded-lg bg-emeraldAction hover:bg-emeraldAction-hover py-1.5 text-[11px] font-bold text-white transition"
-                            >
-                              Сформировать оффер
-                            </button>
-                          )}
-
-                          {isHired && (
-                            <div className="space-y-1.5 pt-1">
-                              <span className="inline-flex items-center gap-1 rounded-lg bg-emeraldAction px-2.5 py-1 text-[10px] font-bold text-white">
-                                <Check className="h-3 w-3" />
-                                Принят в штат
-                              </span>
-                              <div className="text-[11px] font-semibold text-emerald-900 dark:text-emerald-200">
-                                Компенсация: 420 000 ₽ на руки
-                              </div>
-                              {app.hrisDocumentNumber && (
-                                <div className="text-[10px] text-emerald-700 dark:text-emerald-300">
-                                  1С:ЗУП {app.hrisDocumentNumber}
+                              {!isHired && (
+                                <div className="flex flex-wrap items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-2 text-[10px] text-slate-400">
+                                  <span className="min-w-0 break-all">
+                                    {app.resumeFilename || "Без резюме"}
+                                  </span>
+                                  <Button
+                                    variant="link"
+                                    size="sm"
+                                    aria-label={`Выбрать: ${app.candidateName}`}
+                                    aria-pressed={isSelected}
+                                    className="h-auto p-0 dark:text-brand-300"
+                                  >
+                                    Выбрать
+                                  </Button>
                                 </div>
                               )}
                             </div>
-                          )}
-
-                          {!isHired && (
-                            <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-2 text-[10px] text-slate-400">
-                              <span>{app.matchScore}% совпадение</span>
-                              <span className="font-semibold text-brand-600">
-                                Выбрать →
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Right Panel: Перевод кандидата (Fig 4.18) */}
-          <aside className="xl:col-span-4">
-            {selectedApp && (
-              <div className="sticky top-20 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-card space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-white">
-                    <ArrowLeftRight className="h-4 w-4 text-brand-600" />
-                    Перевод кандидата
-                  </div>
-                  <Link
-                    href={`/interview/${selectedApp.interviewId || "iv-sokolov-go"}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline"
-                  >
-                    <Video className="h-3.5 w-3.5" />
-                    В комнату
-                  </Link>
-                </div>
-
-                {/* Candidate Header Card */}
-                <div className="flex items-center gap-3 rounded-xl bg-brand-50/60 dark:bg-brand-950/40 p-3.5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
-                    {selectedApp.candidateInitials}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                      {selectedApp.candidateName}
-                    </div>
-                    <div className="truncate text-xs text-slate-500">
-                      {selectedApp.candidateHeadline}
-                    </div>
-                    <span className="mt-1 inline-block rounded-md bg-brand-100 dark:bg-brand-900 px-2 py-0.5 text-[10px] font-bold text-brand-700 dark:text-brand-200">
-                      ✦ {selectedApp.matchScore}% совпадение требований
-                    </span>
-                  </div>
-                </div>
-
-                {/* Route Transition Box */}
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                    Маршрут перехода (FSM):
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-xl bg-slate-200/70 dark:bg-slate-700 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 text-center flex-1">
-                      {PIPELINE_STAGE_LABELS[selectedApp.currentStage]}
-                    </span>
-                    <ArrowRight className="h-4 w-4 text-brand-600 shrink-0" />
-                    {allowedNext.length > 0 ? (
-                      <select
-                        value={
-                          allowedNext.includes(targetStage)
-                            ? targetStage
-                            : allowedNext[0]
-                        }
-                        onChange={(e) =>
-                          setTargetStage(e.target.value as PipelineStage)
-                        }
-                        className="rounded-xl bg-brand-600 px-3 py-2 text-xs font-bold text-white flex-1 focus:outline-none"
-                      >
-                        {allowedNext.map((st) => (
-                          <option
-                            key={st}
-                            value={st}
-                            className="bg-white text-slate-900"
-                          >
-                            {PIPELINE_STAGE_LABELS[st]}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <span className="rounded-xl bg-emeraldAction px-3 py-2 text-xs font-bold text-white flex-1 text-center">
-                        Терминальный этап
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {allowedNext.length > 0 && (
-                  <>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Причина перевода *
-                      </label>
-                      <select
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium"
-                      >
-                        <option value="Успешный отбор и согласование руководителем">
-                          Успешный отбор и согласование руководителем
-                        </option>
-                        <option value="Высокий балл предварительного тестирования">
-                          Высокий балл предварительного тестирования
-                        </option>
-                        <option value="Положительный протокол технического интервью">
-                          Положительный протокол технического интервью
-                        </option>
-                        <option value="Мотивированный отказ по итогам рассмотрения">
-                          Мотивированный отказ по итогам рассмотрения
-                        </option>
-                      </select>
-                    </div>
-
-                    {targetStage === "REJECTED" && (
-                      <div>
-                        <label className="block text-xs font-bold text-rose-600 mb-1.5">
-                          Код причины отказа (RejectCode)
-                        </label>
-                        <select
-                          value={rejectCode}
-                          onChange={(e) =>
-                            setRejectCode(e.target.value as RejectCode)
-                          }
-                          className="w-full rounded-xl border border-rose-300 bg-rose-50/50 dark:bg-rose-950/30 px-3 py-2 text-xs font-medium"
-                        >
-                          {Object.entries(REJECT_CODE_LABELS).map(([k, lbl]) => (
-                            <option key={k} value={k}>
-                              {lbl}
-                            </option>
-                          ))}
-                        </select>
+                          );
+                        })}
                       </div>
-                    )}
+                    </div>
+                  );
+                })}
+              </div>
 
-                    {targetStage === "INTERVIEW" && (
+              {/* Right Panel: Перевод кандидата (Fig 4.18) */}
+              <aside className="xl:col-span-4">
+                {selectedApp && (
+                  <Card className="sticky top-20 p-5 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                        <ArrowLeftRight className="h-4 w-4 text-brand-600" />
+                        Перевод кандидата
+                      </div>
+                      {selectedApp.interviewId && (
+                        <Link
+                          href={`/interview/${selectedApp.interviewId}`}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline"
+                        >
+                          <Video className="h-3.5 w-3.5" />В комнату
+                        </Link>
+                      )}
+                    </div>
+
+                    {/* Candidate Header Card */}
+                    <div className="flex items-center gap-3 rounded-xl bg-brand-50/60 dark:bg-brand-950/40 p-3.5">
+                      <Avatar className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">
+                        <AvatarFallback className="bg-transparent">
+                          {selectedApp.candidateInitials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                          {selectedApp.candidateName}
+                        </div>
+                        <div className="truncate text-xs text-slate-500">
+                          {selectedApp.candidateHeadline}
+                        </div>
+                        <Badge
+                          variant="outline"
+                          className="mt-1 inline-block rounded-md bg-brand-100 dark:bg-brand-900 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:text-brand-200"
+                        >
+                          {PIPELINE_STAGE_LABELS[selectedApp.currentStage]}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <ApplicationMaterials app={selectedApp} />
+                    {["SCREENING", "TECH_ASSESSMENT"].includes(
+                      selectedApp.currentStage,
+                    ) &&
+                      (selectedApp.reviewStatus ? (
+                        <p className="text-sm font-medium">
+                          {selectedApp.managerApproved
+                            ? "Интервью согласовано"
+                            : selectedApp.reviewStatus === "DECLINED"
+                              ? "Руководитель не согласовал интервью"
+                              : "Ожидается решение руководителя"}
+                        </p>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          disabled={requestReview.isPending}
+                          onClick={() =>
+                            requestReview.mutate(selectedApp.applicationId)
+                          }
+                        >
+                          Передать руководителю
+                        </Button>
+                      ))}
+
+                    {/* Route Transition Box */}
+                    <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5">
+                      <div className="text-xs font-medium text-muted-foreground mb-2">
+                        Этап отбора
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge
+                          variant="outline"
+                          className="rounded-xl bg-slate-200/70 dark:bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 text-center flex-1"
+                        >
+                          {PIPELINE_STAGE_LABELS[selectedApp.currentStage]}
+                        </Badge>
+                        <ArrowRight className="h-4 w-4 text-brand-600 shrink-0" />
+                        {allowedNext.length > 0 ? (
+                          <Choice<PipelineStage>
+                            label="Следующий этап"
+                            value={targetStage ?? ""}
+                            onChange={setTargetStage}
+                            className="min-w-0 flex-1 text-xs"
+                            options={allowedNext.map((value) => ({
+                              value,
+                              label: PIPELINE_STAGE_LABELS[value],
+                            }))}
+                          />
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="rounded-xl bg-emeraldAction px-3 py-2 text-xs font-semibold text-white flex-1 text-center"
+                          >
+                            Терминальный этап
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+
+                    {allowedNext.length > 0 && (
                       <>
                         <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                            Дата и время встречи
-                          </label>
-                          <input
-                            type="text"
-                            value={interviewDate}
-                            onChange={(e) => setInterviewDate(e.target.value)}
-                            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium"
+                          <Label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                            Причина перевода *
+                          </Label>
+                          <Choice
+                            label="Причина перевода"
+                            value={reason}
+                            onChange={setReason}
+                            className="h-auto min-h-9 whitespace-normal text-left text-xs [&>span]:line-clamp-none"
+                            options={[
+                              "Принято на рассмотрение",
+                              "Успешный отбор и согласование руководителем",
+                              "Назначено предварительное тестирование",
+                              "Высокий балл предварительного тестирования",
+                              "Положительный протокол технического интервью",
+                              "Мотивированный отказ по итогам рассмотрения",
+                            ].map((value) => ({ value, label: value }))}
                           />
                         </div>
 
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                            Формат собеседования
-                          </label>
-                          <div className="grid grid-cols-2 gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setMeetingFormat("ONLINE_LIVEKIT")}
-                              className={cn(
-                                "rounded-xl border py-2 px-3 text-xs font-semibold text-left",
-                                meetingFormat === "ONLINE_LIVEKIT"
-                                  ? "border-brand-500 bg-brand-50/60 dark:bg-brand-950 text-brand-700 dark:text-brand-300"
-                                  : "border-slate-200 dark:border-slate-700"
+                        {targetStage === "REJECTED" && (
+                          <div>
+                            <Label className="block text-xs font-semibold text-rose-600 mb-1.5">
+                              Причина отказа
+                            </Label>
+                            <Choice<RejectCode>
+                              label="Причина отказа"
+                              value={rejectCode}
+                              onChange={setRejectCode}
+                              options={Object.entries(REJECT_CODE_LABELS).map(
+                                ([key, label]) => ({
+                                  value: key as RejectCode,
+                                  label,
+                                }),
                               )}
-                            >
-                              ● Онлайн (LiveKit)
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setMeetingFormat("ONSITE")}
-                              className={cn(
-                                "rounded-xl border py-2 px-3 text-xs font-semibold text-left",
-                                meetingFormat === "ONSITE"
-                                  ? "border-brand-500 bg-brand-50/60 dark:bg-brand-950 text-brand-700 dark:text-brand-300"
-                                  : "border-slate-200 dark:border-slate-700"
-                              )}
-                            >
-                              ○ Очно в офисе
-                            </button>
+                            />
                           </div>
-                        </div>
+                        )}
 
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                            Интервьюеры
-                          </label>
-                          <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 p-2.5">
-                            <span className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold">
-                              Елена Романова (Рекрутер)
-                            </span>
-                            <span className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold">
-                              А. Волков (Tech Lead)
-                            </span>
-                          </div>
-                        </div>
+                        {targetStage === "INTERVIEW" && (
+                          <>
+                            <DateTimePicker
+                              label="Дата и время встречи"
+                              value={interviewDateFields}
+                              onChange={setInterviewDate}
+                            />
+
+                            <div>
+                              <Label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                                Формат собеседования
+                              </Label>
+                              <div className="grid grid-cols-2 gap-2">
+                                <Button
+                                  variant={
+                                    meetingFormat === "ONLINE_LIVEKIT"
+                                      ? "default"
+                                      : "outline"
+                                  }
+                                  aria-pressed={
+                                    meetingFormat === "ONLINE_LIVEKIT"
+                                  }
+                                  onClick={() =>
+                                    setMeetingFormat("ONLINE_LIVEKIT")
+                                  }
+                                >
+                                  Онлайн
+                                </Button>
+                                <Button
+                                  variant={
+                                    meetingFormat === "ONSITE"
+                                      ? "default"
+                                      : "outline"
+                                  }
+                                  aria-pressed={meetingFormat === "ONSITE"}
+                                  onClick={() => setMeetingFormat("ONSITE")}
+                                >
+                                  В офисе
+                                </Button>
+                              </div>
+                            </div>
+                            {meetingFormat === "ONSITE" ? (
+                              <Input
+                                aria-label="Адрес встречи"
+                                placeholder="Адрес встречи"
+                                value={location}
+                                onChange={(e) => setLocation(e.target.value)}
+                              />
+                            ) : (
+                              <p className="text-xs text-muted-foreground">
+                                Видеовстреча в Careeria · 60 минут
+                              </p>
+                            )}
+                          </>
+                        )}
+
+                        <Button
+                          type="button"
+                          onClick={() => transitionMutation.mutate()}
+                          disabled={
+                            !targetStage ||
+                            reason.trim().length < 3 ||
+                            transitionMutation.isPending ||
+                            (targetStage === "INTERVIEW" &&
+                              (!interviewDate ||
+                                Date.parse(interviewDate) <=
+                                  new Date().getTime()))
+                          }
+                          className="h-auto w-full whitespace-normal text-xs"
+                        >
+                          <Check className="h-4 w-4" />
+                          {transitionMutation.isPending
+                            ? "Сохранение…"
+                            : "Подтвердить перевод этапа"}
+                        </Button>
                       </>
                     )}
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                        Комментарий для команды
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 text-xs"
-                      />
-                    </div>
-
-                    <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={notifyCandidate}
-                          onChange={(e) => setNotifyCandidate(e.target.checked)}
-                          className="h-4 w-4 rounded text-brand-600"
-                        />
-                        Уведомить соискателя по Email и SMS
-                      </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={sendCalendar}
-                          onChange={(e) => setSendCalendar(e.target.checked)}
-                          className="h-4 w-4 rounded text-brand-600"
-                        />
-                        Отправить приглашение в календарь руководителю
-                      </label>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => transitionMutation.mutate()}
-                      disabled={transitionMutation.isPending}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 py-3 text-xs font-bold text-white shadow-sm transition"
-                    >
-                      <Check className="h-4 w-4" />
-                      {transitionMutation.isPending
-                        ? "Фиксация перехода FSM..."
-                        : "Подтвердить перевод этапа"}
-                    </button>
-                  </>
+                  </Card>
                 )}
-              </div>
-            )}
-          </aside>
-        </div>
+              </aside>
+            </div>
+          </TabsContent>
+        </>
       )}
 
-      {/* Offer Creation Modal (OfferEligibilityPolicy checked) */}
       {offerModalApp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-elevated space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">
-                Формирование цифрового оффера • {offerModalApp.candidateName}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setOfferModalApp(null)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950 p-3 rounded-xl">
-              ✓ Политика допуска OfferEligibilityPolicy соблюдена: интервью завершено с оценкой {offerModalApp.interviewScore}/5.0.
-            </p>
-            <div>
-              <label className="block text-xs font-semibold mb-1">
-                Оклад на руки (₽ в месяц)
-              </label>
-              <input
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setOfferModalApp(null);
+          }}
+        >
+          <DialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl border-border">
+            <DialogTitle className="pr-6">
+              Оффер для кандидата · {offerModalApp.candidateName}
+            </DialogTitle>
+            <DialogDescription>
+              Собеседование завершено
+              {offerModalApp.interviewScore != null &&
+                ` с оценкой ${offerModalApp.interviewScore} из 5`}
+            </DialogDescription>
+            <Label className="grid gap-2 text-sm">
+              Оклад на руки в месяц, ₽
+              <Input
                 type="number"
-                step={10000}
-                value={offerSalary}
+                min={1}
+                value={offerSalary || ""}
                 onChange={(e) => setOfferSalary(Number(e.target.value))}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm font-bold"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">
-                Плановая дата выхода
-              </label>
-              <input
-                type="text"
-                value={offerStartDate}
-                onChange={(e) => setOfferStartDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
+            </Label>
+            <Label className="grid gap-2 text-sm">
+              Грейд
+              <Input
+                value={offerGrade}
+                onChange={(e) => setOfferGrade(e.target.value)}
               />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setOfferModalApp(null)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold"
-              >
+            </Label>
+            <DateTimePicker
+              label="Срок действия по местному времени, минимум 24 часа"
+              expiry
+              value={offerExpiryFields}
+              onChange={setOfferExpiry}
+            />
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="outline" onClick={() => setOfferModalApp(null)}>
                 Отмена
-              </button>
-              <button
-                type="button"
-                onClick={() => createOfferMutation.mutate(offerModalApp)}
-                disabled={createOfferMutation.isPending}
-                className="rounded-xl bg-emeraldAction hover:bg-emeraldAction-hover px-4 py-2 text-xs font-bold text-white"
+              </Button>
+              <Button
+                onClick={() => {
+                  if (!(Date.parse(offerExpiry) >= Date.now() + 86400000))
+                    return notify(
+                      "До истечения оффера должно оставаться не менее 24 часов",
+                      "error",
+                    );
+                  createOfferMutation.mutate(offerModalApp);
+                }}
+                disabled={
+                  createOfferMutation.isPending ||
+                  !offerExpiry ||
+                  !offerGrade.trim() ||
+                  offerSalary <= 0 ||
+                  !Number.isSafeInteger(offerSalary)
+                }
               >
-                Отправить оффер кандидату
-              </button>
+                Отправить оффер
+              </Button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
-    </div>
+    </Tabs>
   );
 }

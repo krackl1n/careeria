@@ -34,6 +34,7 @@ type GetUserInfoOutput struct {
 	FamilyName *string
 	GivenName  *string
 	MiddleName *string
+	City       *string
 	UpdatedAt  *time.Time
 }
 
@@ -143,7 +144,7 @@ func (s *Service) scopedIdentityClaims(
 		setUserInfoPhone(&output, identity)
 	}
 	if slices.Contains(scopes, oauthdomain.Scope("profile")) {
-		if err := s.setUserInfoProfile(ctx, &output, identity); err != nil {
+		if err := s.setUserInfoProfile(ctx, &output, identity, slices.Contains(scopes, oauthdomain.Scope("phone"))); err != nil {
 			return GetUserInfoOutput{}, err
 		}
 	}
@@ -191,7 +192,7 @@ func setUserInfoPhone(output *GetUserInfoOutput, identity *identitydomain.Identi
 func (s *Service) setUserInfoProfile(
 	ctx context.Context,
 	output *GetUserInfoOutput,
-	identity *identitydomain.Identity,
+	identity *identitydomain.Identity, includePhone bool,
 ) error {
 	updatedAt := identity.UpdatedAt
 	output.UpdatedAt = &updatedAt
@@ -208,6 +209,14 @@ func (s *Service) setUserInfoProfile(
 		output.UpdatedAt = &updatedAt
 	}
 
+	output.City = profile.City
+	// A contact number is not a verified login identifier.
+	if includePhone && output.PhoneNumber == nil && profile.ContactPhone != nil {
+		number := identitydomain.PhoneNumber(*profile.ContactPhone)
+		verified := false
+		output.PhoneNumber = &number
+		output.PhoneNumberVerified = &verified
+	}
 	familyName := profile.FamilyName
 	givenName := profile.GivenName
 	output.FamilyName = &familyName

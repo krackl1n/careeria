@@ -72,7 +72,7 @@ func TestIssueAccess(t *testing.T) {
 			}
 			claims := parse(access.ParticipantToken)
 			video, _ := claims["video"].(map[string]any)
-			if claims["sub"] != actor.String() || video["room"] != room || video["roomJoin"] != true || video["roomCreate"] != nil || claims["exp"] != float64(expires.Unix()) {
+			if claims["sub"] != actor.String() || video["room"] != room || video["roomJoin"] != true || video["canPublishData"] != true || video["roomCreate"] != nil || claims["exp"] != float64(expires.Unix()) {
 				t.Fatal("wrong participant, room, privileges or expiry")
 			}
 		})

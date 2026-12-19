@@ -45,7 +45,15 @@ func setting(key, fallback string) string {
 	}
 	return fallback
 }
-func fgaURL() string { return "http://127.0.0.1:" + setting("OPENFGA_HTTP_PUBLISHED_PORT", "18081") }
+
+var demoMode bool
+
+func fgaURL() string {
+	if demoMode {
+		return "http://openfga:8080"
+	}
+	return "http://127.0.0.1:" + setting("OPENFGA_HTTP_PUBLISHED_PORT", "18081")
+}
 
 var env map[string]string
 var domainState = object{}
@@ -73,7 +81,7 @@ func text(value object, key string) string {
 	return v
 }
 func call(service, method string, input object, actor string) (object, error) {
-	if !strings.Contains(service, ".admin.") {
+	if !demoMode && !strings.Contains(service, ".admin.") {
 		return gatewayCall(service, method, input, actor)
 	}
 	parts := strings.Split(service, ".")
@@ -81,7 +89,11 @@ func call(service, method string, input object, actor string) (object, error) {
 	conn := connections[kind]
 	if conn == nil {
 		var err error
-		conn, err = grpc.NewClient("127.0.0.1:"+ports[kind], grpc.WithTransportCredentials(insecure.NewCredentials()))
+		host := "127.0.0.1"
+		if demoMode {
+			host = kind
+		}
+		conn, err = grpc.NewClient(host+":"+ports[kind], grpc.WithTransportCredentials(insecure.NewCredentials()))
 		if err != nil {
 			return nil, err
 		}
@@ -364,7 +376,7 @@ func run() {
 	}
 	urlResult := rpc("careeria.candidate.v1.ResumeService", "GetResumeDownloadURL", object{"resume_version_id": version["resume_version_id"]}, owner)
 	download(text(urlResult, "url"), content)
-	pass("Candidate -> File -> MinIO -> ClamAV -> READY -> download")
+	pass("Candidate -> File -> SeaweedFS -> ClamAV -> READY -> download")
 	currentOwn := field(rpc("careeria.candidate.v1.CandidateQueryService", "GetMyProfile", object{}, owner), "profile")
 	preference := field(currentOwn, "resume_preference")
 	deletedResumeResult := rpc("careeria.candidate.v1.ResumeService", "DeleteResume", object{"candidate_id": candidate, "expected_profile_version": field(currentOwn, "profile")["version"], "resume_id": resume["resume_id"], "expected_version": resume["version"], "expected_preference_version": preference["version"]}, owner)
@@ -407,6 +419,11 @@ func main() {
 			os.Exit(1)
 		}
 	}()
+	if len(os.Args) == 2 && os.Args[1] == "--seed-demo" {
+		demoMode = true
+		seedDemo()
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "--scenario-report" {
 		scenarioLoadReport()
 		scenarioReports()

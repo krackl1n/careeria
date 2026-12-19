@@ -37,7 +37,7 @@ func ResolveLevel(methods []Method) (Level, error) {
 
 func (m Method) factorClass() (factorClass, bool) {
 	switch m {
-	case MethodPassword:
+	case MethodGoogle, MethodPassword:
 		return factorClassKnowledge, true
 	case MethodTOTP, MethodWebAuthn, MethodRecoveryCode:
 		return factorClassPossession, true

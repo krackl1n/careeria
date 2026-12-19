@@ -29,6 +29,10 @@ func ToUpdateDetailsInput(req *pb.UpdateVacancyDetailsRequest) (uuid.UUID, []dom
 			values.Location = req.Location
 		case "required_experience":
 			values.RequiredExperience = req.RequiredExperience
+		case "seniority":
+			values.Seniority = req.Seniority
+		case "specialization":
+			values.Specialization = req.Specialization
 		case "employment_type":
 			values.EmploymentType = req.EmploymentType
 		case "compensation":

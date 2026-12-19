@@ -10,7 +10,7 @@ import (
 )
 
 func (s *Service) ListCompany(ctx context.Context, companyID uuid.UUID, view View, pageSize int, cursor *readmodel.Cursor) (readmodel.Page, error) {
-	if companyID == uuid.Nil || (view != ViewPublic && view != ViewCompany) || pageSize <
+	if (companyID == uuid.Nil && view != ViewPublic) || (view != ViewPublic && view != ViewCompany) || pageSize <
 		1 || pageSize > 100 {
 		return readmodel.Page{}, apperr.Wrap("vacancyquery.ListCompany", ErrInvalidInput)
 	}

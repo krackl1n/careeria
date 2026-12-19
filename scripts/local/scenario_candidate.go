@@ -93,7 +93,7 @@ func scenarioCandidate() {
 	var version object
 	var second object
 	content := []byte("%PDF-1.4\nScenario resume audit\n%%EOF\n")
-	scenarioCheck("candidate", "R01", "Начало резюме через настоящий File/MinIO", func() {
+	scenarioCheck("candidate", "R01", "Начало резюме через настоящий File/SeaweedFS", func() {
 		r := scenarioRPC(resumes, "BeginResumeUpload", object{"candidate_id": id, "expected_profile_version": profileVersion(), "operation_id": uuid.NewString(), "title": "Scenario resume", "language": "en", "original_filename": "scenario.pdf"}, actor)
 		resume = field(r, "resume")
 		version = field(r, "resume_version")

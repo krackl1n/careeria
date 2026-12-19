@@ -11,7 +11,11 @@ import (
 )
 
 type Service interface {
-	ApplyVacancy(ctx context.Context, vacancyID uuid.UUID, candidateID uuid.UUID, actorID uuid.UUID) (uuid.UUID, error)
+	EditSubmission(context.Context, uuid.UUID, uuid.UUID, int64, a.Submission, bool) error
+	ReviewApplication(context.Context, uuid.UUID, uuid.UUID, int64, string) error
+	ListReviews(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) ([]*a.JobApplication, uuid.UUID, error)
+	ListApplications(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID) ([]*a.JobApplication, uuid.UUID, error)
+	ApplyVacancy(ctx context.Context, vacancyID uuid.UUID, candidateID uuid.UUID, actorID uuid.UUID, submission a.Submission) (uuid.UUID, error)
 	ChangeStage(
 		ctx context.Context,
 		applicationID uuid.UUID,

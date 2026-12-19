@@ -40,6 +40,7 @@ type Education struct {
 }
 
 type Document struct {
+	IdentityID  uuid.UUID
 	Card        Card
 	Experiences []Experience
 	Educations  []Education

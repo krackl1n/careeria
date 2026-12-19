@@ -33,6 +33,7 @@ func (a *App) MembershipHandler() (*membershiphandler.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
+	handler.Names, _ = a.identities.(membershiphandler.NameDirectory)
 	a.membershipHandler = handler
 	return handler, nil
 }

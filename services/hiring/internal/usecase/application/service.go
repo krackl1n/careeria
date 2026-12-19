@@ -13,10 +13,12 @@ import (
 )
 
 type Eligibility interface {
-	RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error
+	ResumeTitle(context.Context, uuid.UUID, uuid.UUID, string, string) (string, error)
+	RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (applicationdomain.VacancySnapshot, error)
 }
 
 type ApplicationRepository interface {
+	ListScoped(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, int) ([]*applicationdomain.JobApplication, error)
 	History(context.Context, uuid.UUID) ([]applicationdomain.StageTransition, error)
 	Create(ctx context.Context, app *applicationdomain.JobApplication) error
 	Update(ctx context.Context, app *applicationdomain.JobApplication, expected int64) error
@@ -53,6 +55,8 @@ type IDGenerator interface {
 }
 
 type Service struct {
+	reviews       ReviewStore
+	directory     ReviewDirectory
 	eligibility   Eligibility
 	appRepo       ApplicationRepository
 	interviewRepo InterviewRepository

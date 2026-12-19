@@ -77,6 +77,26 @@ file_client:
   tracing:
     enabled: false
 
+hiring_client:
+  target: hiring:50053
+  insecure: true
+  tls:
+    enabled: false
+    ca_file: ""
+    client_cert_file: ""
+    client_key_file: ""
+    server_name: ""
+  user_agent: careeria-candidate
+  max_recv_message_size: 4194304
+  max_send_message_size: 4194304
+  keepalive:
+    enabled: false
+    time: 30s
+    timeout: 10s
+    permit_without_stream: false
+  tracing:
+    enabled: false
+
 cleanup:
   batch_size: 20
   lease: 1m

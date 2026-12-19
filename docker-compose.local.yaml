@@ -81,6 +81,7 @@ services:
       file: docker-compose.server.yaml
       service: company
     environment:
+      COMPANY_INVITATION_EXPIRY_ACTOR: ${COMPANY_INVITATION_EXPIRY_ACTOR:-}
       COMPANY_LOGGER_ENV: ${COMPANY_LOGGER_ENV:-local}
       COMPANY_TRACING_ENVIRONMENT: ${COMPANY_TRACING_ENVIRONMENT:-local}
       COMPANY_GRPC_SERVER_ENABLE_REFLECTION: ${COMPANY_GRPC_SERVER_ENABLE_REFLECTION:-true}
@@ -144,14 +145,21 @@ services:
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${NOTIFICATION_GRPC_PUBLISHED_PORT:-50058}:50058"
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${NOTIFICATION_METRICS_PUBLISHED_PORT:-9098}:9098"
 
-  minio:
+  seaweed-core:
     extends:
       file: docker-compose.server.yaml
-      service: minio
+      service: seaweed-core
+
+  seaweedfs:
+    extends:
+      file: docker-compose.server.yaml
+      service: seaweedfs
     ports:
       - "${LOCAL_BIND_ADDRESS:-127.0.0.1}:${S3_PUBLISHED_PORT:-9000}:9000"
 
   clamav:
+    platform: linux/amd64
+    image: clamav/clamav:stable@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
     extends:
       file: docker-compose.server.yaml
       service: clamav
@@ -414,6 +422,9 @@ configs:
 volumes:
   redis_data:
   kafka_data:
-  minio_data:
+  seaweed_data:
   clamav_data:
   postgres_data:
+
+networks:
+  object_store: {internal: true}

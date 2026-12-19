@@ -50,6 +50,7 @@ func money(value *domain.Amount) *string {
 
 func toProtoDetails(d domain.JobDescription) *pb.VacancyDetails {
 	result := &pb.VacancyDetails{
+		Seniority: d.Seniority, Specialization: d.Specialization,
 		Title:              d.Title,
 		Description:        d.Description,
 		Location:           d.Location,
@@ -97,6 +98,7 @@ func vacancy(entity *domain.Vacancy, mode querycase.View) *pb.Vacancy {
 		return &pb.Vacancy{Representation: &pb.Vacancy_PublicVacancy{PublicVacancy: &pb.VacancyCard{
 			VacancyId:   s.ID.String(),
 			CompanyId:   s.CompanyID.String(),
+			CompanyName: s.CompanyName,
 			Details:     toProtoDetails(s.JobDescription),
 			PublishedAt: timestamp(s.PublishedAt),
 		}}}
@@ -118,6 +120,7 @@ func vacancy(entity *domain.Vacancy, mode querycase.View) *pb.Vacancy {
 		Card: &pb.VacancyCard{
 			VacancyId:   s.ID.String(),
 			CompanyId:   s.CompanyID.String(),
+			CompanyName: s.CompanyName,
 			Details:     toProtoDetails(s.JobDescription),
 			PublishedAt: timestamp(s.PublishedAt),
 		},

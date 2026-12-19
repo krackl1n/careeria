@@ -23,9 +23,11 @@ const (
 )
 
 type RegistrationProfileInput struct {
-	FamilyName string
-	GivenName  string
-	MiddleName *string
+	FamilyName   string
+	GivenName    string
+	MiddleName   *string
+	City         *string
+	ContactPhone *string
 }
 
 type RegisterIdentityInput struct {
@@ -73,6 +75,8 @@ func (s *Service) RegisterIdentity(ctx context.Context, input RegisterIdentityIn
 		return RegisterIdentityOutput{}, apperr.New(apperr.TypeInvalidArgument, "registration_invalid_input", "registration profile is invalid", err)
 	}
 
+	profile.City = command.profile.City
+	profile.ContactPhone = command.profile.ContactPhone
 	encodedPassword, err := s.passwordHasher.Hash(command.password)
 	if err != nil {
 		return RegisterIdentityOutput{}, fmt.Errorf("hash registration password: %w", err)
@@ -99,6 +103,9 @@ func (s *Service) RegisterIdentity(ctx context.Context, input RegisterIdentityIn
 			return apperr.New(apperr.TypeConflict, "registration_invalid_state", "registration is not available for this authorization transaction", err)
 		}
 
+		if err := s.identities.DiscardRegistration(txCtx, command.email, command.phone); err != nil {
+			return err
+		}
 		if err := s.identities.Create(txCtx, identity); err != nil {
 			if errors.Is(err, identitydomain.ErrEmailAlreadyExists) || errors.Is(err, identitydomain.ErrPhoneAlreadyExists) {
 				return apperr.New(apperr.TypeConflict, "registration_contact_already_exists", "registration contact already exists", err)
@@ -107,20 +114,6 @@ func (s *Service) RegisterIdentity(ctx context.Context, input RegisterIdentityIn
 		}
 		if err := s.identityProfiles.Create(txCtx, profile); err != nil {
 			return fmt.Errorf("create registration identity profile: %w", err)
-		}
-		profileEvent, err := s.events.Create(
-			identityprofiledomain.EventTypeUpdated,
-			identityprofiledomain.AggregateType,
-			identityprofiledomain.AggregateID(profile.IdentityID.UUID()),
-			&profile.Version,
-			profile.UpdatedEvent(),
-			profile.UpdatedAt,
-		)
-		if err != nil {
-			return fmt.Errorf("create registration identity profile event: %w", err)
-		}
-		if err := s.outbox.Create(txCtx, profileEvent); err != nil {
-			return fmt.Errorf("save registration identity profile event: %w", err)
 		}
 		if err := s.passwords.Create(txCtx, password); err != nil {
 			return fmt.Errorf("create registration password: %w", err)
@@ -146,7 +139,6 @@ func (s *Service) RegisterIdentity(ctx context.Context, input RegisterIdentityIn
 	if err != nil {
 		return RegisterIdentityOutput{}, err
 	}
-
 	return output, nil
 }
 
@@ -223,4 +215,26 @@ func (s *Service) newRegistrationIdentity(
 	}
 
 	return nil, "", errors.New("registration contact is missing")
+}
+
+func (s *Service) publishRegistrationProfile(txCtx context.Context, id identitydomain.ID) error {
+	profile, err := s.identityProfiles.Get(txCtx, id)
+	if err != nil {
+		return fmt.Errorf("load registration profile: %w", err)
+	}
+	profileEvent, err := s.events.Create(
+		identityprofiledomain.EventTypeUpdated,
+		identityprofiledomain.AggregateType,
+		identityprofiledomain.AggregateID(profile.IdentityID.UUID()),
+		&profile.Version,
+		profile.UpdatedEvent(),
+		profile.UpdatedAt,
+	)
+	if err != nil {
+		return fmt.Errorf("create registration identity profile event: %w", err)
+	}
+	if err := s.outbox.Create(txCtx, profileEvent); err != nil {
+		return fmt.Errorf("save registration identity profile event: %w", err)
+	}
+	return nil
 }

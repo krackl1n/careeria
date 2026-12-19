@@ -1,14 +1,16 @@
 "use client";
 
+import { useBookmarks } from "@/features/vacancy-bookmarks";
+import { experienceLabel, descriptionContent } from "@/domain/vacancy-content";
+import { Label } from "@/components/ui/label";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  BriefcaseBusiness,
   Bookmark,
-  Building2,
   Clock,
-  Flame,
   MapPin,
   Search,
   SlidersHorizontal,
@@ -21,8 +23,14 @@ import type {
 } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
 import { cn, formatCompensation } from "@/lib/utils";
-import { PublicHeader } from "@/components/public-header";
+import { CatalogShell } from "@/components/catalog-shell";
 import { useAppUi, useSessionQuery } from "@/components/providers";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Choice } from "@/components/choice";
 
 const SPECIALIZATION_FILTERS: {
   key: Vacancy["specialization"];
@@ -38,22 +46,21 @@ const SPECIALIZATION_FILTERS: {
 const SENIORITY_OPTIONS: {
   value: SeniorityLevel;
   label: string;
-  count: number;
 }[] = [
-  { value: "SENIORITY_LEVEL_JUNIOR", label: "Младший (Junior)", count: 18 },
-  { value: "SENIORITY_LEVEL_MIDDLE", label: "Средний (Middle)", count: 54 },
-  { value: "SENIORITY_LEVEL_SENIOR", label: "Старший (Senior)", count: 62 },
-  { value: "SENIORITY_LEVEL_LEAD", label: "Ведущий (Lead / Principal)", count: 26 },
+  { value: "SENIORITY_LEVEL_INTERN", label: "Intern" },
+  { value: "SENIORITY_LEVEL_JUNIOR", label: "Junior" },
+  { value: "SENIORITY_LEVEL_MIDDLE", label: "Middle" },
+  { value: "SENIORITY_LEVEL_SENIOR", label: "Senior" },
+  { value: "SENIORITY_LEVEL_LEAD", label: "Lead / Principal" },
 ];
 
 const FORMAT_OPTIONS: {
   value: WorkFormat;
   label: string;
-  count: number;
 }[] = [
-  { value: "WORK_FORMAT_REMOTE", label: "Удаленно по РФ / СНГ", count: 88 },
-  { value: "WORK_FORMAT_HYBRID", label: "Гибридный формат", count: 41 },
-  { value: "WORK_FORMAT_OFFICE", label: "В офисе компании", count: 13 },
+  { value: "WORK_FORMAT_REMOTE", label: "Удаленно по РФ / СНГ" },
+  { value: "WORK_FORMAT_HYBRID", label: "Гибридный формат" },
+  { value: "WORK_FORMAT_OFFICE", label: "В офисе компании" },
 ];
 
 const LOGO_COLORS: Record<string, string> = {
@@ -64,27 +71,54 @@ const LOGO_COLORS: Record<string, string> = {
 };
 
 export default function PublicVacancyCatalogPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <Catalog />
+    </React.Suspense>
+  );
+}
+function Catalog() {
   const router = useRouter();
+  const query = useSearchParams().get("q")?.trim() ?? "";
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [page, setPage] = useState(1);
   const qc = useQueryClient();
-  const { openAuthModal, notify, t } = useAppUi();
+  const { openAuthModal, notify, t, lang } = useAppUi();
   const { data: session } = useSessionQuery();
+  const bookmarks = useBookmarks(session?.user?.id);
+  function toggleBookmark(id: string) {
+    if (!bookmarks.toggle(id))
+      notify("Не удалось сохранить вакансию в браузере", "error");
+  }
 
-  const [searchInput, setSearchInput] = useState("");
-  const [appliedQuery, setAppliedQuery] = useState("");
-  const [locationFilter, setLocationFilter] = useState("Москва, СПб, Удаленно");
+  const [searchInput, setSearchInput] = useState(query);
+  const [previousQuery, setPreviousQuery] = useState(query);
+  if (previousQuery !== query) {
+    setPreviousQuery(query);
+    setSearchInput(query);
+    setPage(1);
+  }
+  const [locationFilter, setLocationFilter] = useState("all");
   const [specialization, setSpecialization] = useState<string>("");
-  const [selectedSeniorities, setSelectedSeniorities] = useState<SeniorityLevel[]>([]);
+  const [selectedSeniorities, setSelectedSeniorities] = useState<
+    SeniorityLevel[]
+  >([]);
   const [selectedFormats, setSelectedFormats] = useState<WorkFormat[]>([]);
   const [minSalaryInput, setMinSalaryInput] = useState<string>("");
-  const [withSalaryOnly, setWithSalaryOnly] = useState(true);
-  const [sortBy, setSortBy] = useState<"relevance" | "date" | "salary">("relevance");
-  const [bookmarked, setBookmarked] = useState<Record<string, boolean>>({});
+  const [withSalaryOnly, setWithSalaryOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<"relevance" | "date" | "salary">(
+    "relevance",
+  );
+  const [onlySaved, setOnlySaved] = useState(false);
+  const [experience, setExperience] = useState("any");
 
   const queryString = useMemo(() => {
     const sp = new URLSearchParams();
     sp.set("view", "public");
+    if (experience !== "any") sp.set("maxExperience", experience);
     sp.set("sort", sortBy);
-    if (appliedQuery.trim()) sp.set("q", appliedQuery.trim());
+    if (query) sp.set("q", query);
+    if (locationFilter !== "all") sp.set("location", locationFilter);
     if (specialization) sp.set("specialization", specialization);
     if (minSalaryInput && Number(minSalaryInput) > 0) {
       sp.set("minSalary", String(Number(minSalaryInput)));
@@ -94,7 +128,9 @@ export default function PublicVacancyCatalogPage() {
     selectedFormats.forEach((f) => sp.append("workFormat", f));
     return sp.toString();
   }, [
-    appliedQuery,
+    query,
+    experience,
+    locationFilter,
     minSalaryInput,
     selectedFormats,
     selectedSeniorities,
@@ -103,7 +139,7 @@ export default function PublicVacancyCatalogPage() {
     withSalaryOnly,
   ]);
 
-  const { data, isLoading } = useQuery<{
+  const { data, isLoading, isError, refetch } = useQuery<{
     vacancies: Vacancy[];
     totalCount: number;
   }>({
@@ -118,14 +154,18 @@ export default function PublicVacancyCatalogPage() {
         {
           method: "POST",
           json: { vacancyId },
-        }
+        },
       ),
+    onError: (error) => notify(error.message, "error"),
     onSuccess: async (res) => {
       await qc.invalidateQueries({ queryKey: ["bff", "applications"] });
       if (res.alreadyApplied) {
-        notify("Вы уже откликались на эту вакансию — открываем карточку отклика", "info");
+        notify(
+          "Вы уже откликались на эту вакансию — открываем карточку отклика",
+          "info",
+        );
       } else {
-        notify("Отклик зарегистрирован! Ответ рекрутера — в течение 24 часов.", "success");
+        notify("Отклик отправлен", "success");
       }
       router.push(`/candidate/applications/${res.application.applicationId}`);
     },
@@ -140,8 +180,12 @@ export default function PublicVacancyCatalogPage() {
   };
 
   const resetFilters = () => {
+    setOnlySaved(false);
+    setExperience("any");
     setSearchInput("");
-    setAppliedQuery("");
+    if (query) router.replace("/", { scroll: false });
+    setLocationFilter("all");
+    setPage(1);
     setSpecialization("");
     setSelectedSeniorities([]);
     setSelectedFormats([]);
@@ -152,441 +196,476 @@ export default function PublicVacancyCatalogPage() {
 
   const toggleSeniority = (val: SeniorityLevel) => {
     setSelectedSeniorities((prev) =>
-      prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val]
+      prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val],
     );
   };
 
   const toggleFormat = (val: WorkFormat) => {
     setSelectedFormats((prev) =>
-      prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val]
+      prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val],
     );
   };
 
-  const vacancies = data?.vacancies ?? [];
+  const vacancies = (data?.vacancies ?? []).filter(
+    (v) => !onlySaved || bookmarks.saved.has(v.vacancyId),
+  );
+  const pageSize = 10;
+  const pages = Math.ceil(vacancies.length / pageSize);
+  const current = Math.min(page, pages || 1);
+  const count =
+    selectedFormats.length +
+    selectedSeniorities.length +
+    Number(!!specialization) +
+    Number(experience !== "any") +
+    Number(onlySaved) +
+    Number(withSalaryOnly) +
+    Number(!!minSalaryInput);
 
+  const dates = useMemo(
+    () =>
+      new Intl.DateTimeFormat(lang === "ru" ? "ru-RU" : "en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "Europe/Moscow",
+      }),
+    [lang],
+  );
+  const locations = [
+    { value: "all", label: t("Все города", "All locations") },
+    { value: "Москва", label: t("Москва", "Moscow") },
+    {
+      value: "Санкт-Петербург",
+      label: t("Санкт-Петербург", "Saint Petersburg"),
+    },
+    { value: "Удаленно", label: t("Удалённо", "Remote") },
+  ];
   return (
-    <div className="min-h-screen flex flex-col bg-[#f5f7fb] dark:bg-slate-950">
-      <PublicHeader />
-
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-        {/* Breadcrumb */}
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span>{t("Главная", "Home")}</span>
-          <span>›</span>
-          <span className="font-semibold text-slate-800 dark:text-slate-200">
-            {t("Каталог вакансий", "Vacancy Catalog")}
-          </span>
-          <span className="rounded-md bg-brand-50 dark:bg-brand-950/70 px-2 py-0.5 text-[11px] font-semibold text-brand-600 dark:text-brand-300">
-            Tech & Enterprise
-          </span>
-        </div>
-
-        {/* Search Panel (Fig 4.13) */}
-        <div className="mt-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-card">
+    <CatalogShell>
+      <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6">
+        <h1 className="mb-4 text-xl font-semibold">
+          {t("Каталог вакансий", "Vacancies")}
+        </h1>
+        <Card className="mb-4 space-y-4 p-4">
           <form
+            role="search"
+            className="grid grid-cols-[1fr_auto] gap-2 md:grid-cols-[1fr_14rem_auto]"
             onSubmit={(e) => {
               e.preventDefault();
-              setAppliedQuery(searchInput);
+              setPage(1);
+              const q = searchInput.trim();
+              router.replace(q ? "/?" + new URLSearchParams({ q }) : "/", {
+                scroll: false,
+              });
             }}
-            className="flex flex-col gap-3 md:flex-row"
           >
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
+            <div className="relative col-span-2 md:col-span-1">
+              <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
+              <Input
+                type="search"
+                className="h-10 pl-10"
+                aria-label={t("Поиск вакансий", "Search jobs")}
+                placeholder={t(
+                  "Должность, навык или компания",
+                  "Job title, skill or company",
+                )}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={t(
-                  "Должность, стек или компания (например: Senior / Go / PostgreSQL)",
-                  "Role, tech stack, or company (e.g. Senior / Go / PostgreSQL)"
-                )}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 py-2.5 pl-10 pr-4 text-sm text-slate-900 dark:text-slate-100 focus:border-brand-600 focus:bg-white dark:focus:bg-slate-900 focus:outline-none"
               />
             </div>
-
-            <div className="relative md:w-60">
-              <MapPin className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <select
-                value={locationFilter}
-                onChange={(e) => setLocationFilter(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 py-2.5 pl-9 pr-4 text-sm font-medium text-slate-700 dark:text-slate-200 focus:border-brand-600 focus:outline-none"
-              >
-                <option value="Москва, СПб, Удаленно">Москва, СПб, Удаленно</option>
-                <option value="Москва">Москва</option>
-                <option value="Санкт-Петербург">Санкт-Петербург</option>
-                <option value="Удаленно">Полностью удаленно</option>
-              </select>
-            </div>
-
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition"
-            >
-              <Search className="h-4 w-4" />
-              {t("Найти", "Search")}
-            </button>
+            <Choice
+              className="h-10 min-w-0"
+              label={t("Город", "Location")}
+              value={locationFilter}
+              onChange={(v) => {
+                setLocationFilter(v);
+                setPage(1);
+              }}
+              options={locations}
+            />
+            <Button className="h-10 px-5">{t("Найти", "Search")}</Button>
           </form>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800 pt-3.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-sm font-bold text-slate-900 dark:text-white">
-                {t("Найдено", "Found")} {vacancies.length}{" "}
-                {vacancies.length === 1 ? "вакансия" : "вакансии"}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Ответ по SLA до 24 часов
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-slate-500 dark:text-slate-400 mr-1">
-                {t("Сортировка:", "Sort:")}
-              </span>
-              {(
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span role="status" className="font-medium tabular-nums">
+              {isLoading
+                ? t("Загрузка…", "Loading…")
+                : isError
+                  ? null
+                  : t("Вакансий", "Results") + " · " + vacancies.length}
+            </span>
+            <Button
+              variant={onlySaved ? "secondary" : "ghost"}
+              size="sm"
+              aria-pressed={onlySaved}
+              onClick={() => {
+                setOnlySaved(!onlySaved);
+                setPage(1);
+              }}
+            >
+              <Bookmark className={onlySaved ? "fill-current" : ""} />
+              {t("Сохранённые", "Saved")} · {bookmarks.saved.size}
+            </Button>
+            <Choice
+              label={t("Сортировка", "Sort")}
+              className="w-auto gap-2 border-0 shadow-none"
+              value={sortBy}
+              onChange={(v) => {
+                setSortBy(v);
+                setPage(1);
+              }}
+              options={
                 [
-                  { id: "relevance", label: t("По соответствию", "Relevance") },
-                  { id: "date", label: t("По дате", "Newest") },
-                  { id: "salary", label: t("По уровню дохода", "Compensation") },
+                  {
+                    value: "relevance",
+                    label: t("По соответствию", "Relevance"),
+                  },
+                  { value: "date", label: t("По дате", "Newest") },
+                  {
+                    value: "salary",
+                    label: t("По убыванию дохода", "Highest pay"),
+                  },
                 ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setSortBy(opt.id)}
-                  className={cn(
-                    "rounded-lg px-2.5 py-1 font-medium transition",
-                    sortBy === opt.id
-                      ? "bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-300 font-semibold"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+              }
+            />
           </div>
-        </div>
-
-        {/* Main 2-column grid: Filters Sidebar + Vacancy Cards */}
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left Filters Sidebar */}
-          <aside className="lg:col-span-3">
-            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-card space-y-6">
+        </Card>
+        <div className="grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-6">
+          <aside>
+            <Button
+              variant="outline"
+              aria-expanded={filtersOpen}
+              aria-controls="filters"
+              className="w-full lg:hidden"
+              onClick={() => setFiltersOpen(!filtersOpen)}
+            >
+              <SlidersHorizontal />
+              {t("Фильтры", "Filters")}
+              {count > 0 && " (" + count + ")"}
+            </Button>
+            <Card
+              id="filters"
+              className={cn(
+                "mt-2 space-y-5 p-5 text-sm lg:mt-0 lg:block",
+                !filtersOpen && "hidden",
+              )}
+            >
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                  <SlidersHorizontal className="h-4 w-4 text-slate-500" />
-                  {t("Фильтры", "Filters")}
-                </div>
-                <button
-                  type="button"
+                <h2 className="font-semibold">{t("Фильтры", "Filters")}</h2>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0"
                   onClick={resetFilters}
-                  className="text-xs font-semibold text-brand-600 hover:underline"
                 >
-                  {t("Сбросить все", "Reset all")}
-                </button>
+                  {t("Сбросить всё", "Reset all")}
+                </Button>
               </div>
-
-              {/* Specialization */}
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                  Специализация
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {SPECIALIZATION_FILTERS.map((sp) => {
-                    const active = specialization === sp.key;
+              <fieldset>
+                <legend className="mb-2 font-medium">
+                  {t("Специализация", "Specialization")}
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {SPECIALIZATION_FILTERS.map((item, i) => {
+                    const active = specialization === item.key;
                     return (
-                      <button
-                        key={sp.key}
-                        type="button"
-                        onClick={() =>
-                          setSpecialization(active ? "" : sp.key)
-                        }
-                        className={cn(
-                          "rounded-lg px-2.5 py-1.5 text-xs font-medium transition",
-                          active
-                            ? "bg-brand-600 text-white shadow-sm"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                        )}
+                      <Button
+                        key={item.key}
+                        size="sm"
+                        variant={active ? "default" : "secondary"}
+                        aria-pressed={active}
+                        onClick={() => {
+                          setSpecialization(active ? "" : item.key);
+                          setPage(1);
+                        }}
                       >
-                        {sp.label}
-                      </button>
+                        {t(
+                          item.label,
+                          [
+                            "Engineering",
+                            "Analytics",
+                            "Testing",
+                            "Design & UX",
+                            "Management",
+                          ][i],
+                        )}
+                      </Button>
                     );
                   })}
                 </div>
-              </div>
-
-              {/* Seniority */}
+              </fieldset>
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                  Уровень опыта
-                </div>
-                <div className="space-y-2">
-                  {SENIORITY_OPTIONS.map((item) => (
-                    <label
-                      key={item.value}
-                      className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300 cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={selectedSeniorities.includes(item.value)}
-                          onChange={() => toggleSeniority(item.value)}
-                          className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                        />
-                        {item.label}
-                      </span>
-                      <span className="text-slate-400">{item.count}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Salary */}
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                  Уровень дохода в месяц
-                </div>
-                <input
-                  type="number"
-                  step={10000}
-                  value={minSalaryInput}
-                  onChange={(e) => setMinSalaryInput(e.target.value)}
-                  placeholder="От 350 000 ₽"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 focus:border-brand-600 focus:outline-none"
+                <p className="mb-2 font-medium">
+                  {t("Мой опыт", "My experience")}
+                </p>
+                <Choice
+                  className="w-full"
+                  label={t("Мой опыт", "My experience")}
+                  value={experience}
+                  onChange={(v) => {
+                    setExperience(v);
+                    setPage(1);
+                  }}
+                  options={[
+                    { value: "any", label: t("Любой опыт", "Any experience") },
+                    { value: "0", label: t("Без опыта", "No experience") },
+                    ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20].map((n) => ({
+                      value: String(n),
+                      label: t(
+                        n + (n === 1 ? " год" : n < 5 ? " года" : " лет"),
+                        n + (n === 1 ? " year" : " years"),
+                      ),
+                    })),
+                  ]}
                 />
-                <label className="mt-2.5 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                  <span>Только с указанной зарплатой</span>
-                  <input
-                    type="checkbox"
-                    checked={withSalaryOnly}
-                    onChange={(e) => setWithSalaryOnly(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-brand-600"
-                  />
-                </label>
+                {experience !== "any" && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t(
+                      "Покажем вакансии, для которых достаточно вашего опыта.",
+                      "Includes jobs that require less experience.",
+                    )}
+                  </p>
+                )}
               </div>
-
-              {/* Work format */}
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                  Формат занятости
-                </div>
-                <div className="space-y-2">
-                  {FORMAT_OPTIONS.map((item) => (
-                    <label
-                      key={item.value}
-                      className="flex items-center justify-between text-xs text-slate-700 dark:text-slate-300 cursor-pointer"
-                    >
-                      <span className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={selectedFormats.includes(item.value)}
-                          onChange={() => toggleFormat(item.value)}
-                          className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-                        />
-                        {item.label}
-                      </span>
-                      <span className="text-slate-400">{item.count}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* Vacancy Feed */}
-          <section className="lg:col-span-9 space-y-4">
-            {isLoading ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="h-52 animate-pulse rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800"
-                  />
-                ))}
-              </div>
-            ) : vacancies.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center">
-                <p className="text-base font-semibold text-slate-800 dark:text-slate-100">
-                  По выбранным фильтрам вакансий не найдено
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Попробуйте сбросить ограничения по грейду или минимальному доходу.
-                </p>
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="mt-4 rounded-xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white"
-                >
-                  Сбросить фильтры
-                </button>
-              </div>
-            ) : (
-              vacancies.map((vac) => {
-                const comp = formatCompensation(vac.compensation);
-                const isSaved = Boolean(bookmarked[vac.vacancyId]);
-
-                return (
-                  <article
-                    key={vac.vacancyId}
-                    className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-card hover:border-brand-300 dark:hover:border-brand-700 transition"
+              <fieldset>
+                <legend className="mb-2 font-medium">
+                  {t("Грейд", "Seniority")}
+                </legend>
+                {SENIORITY_OPTIONS.map((item) => (
+                  <Label
+                    key={item.value}
+                    className="flex min-h-8 cursor-pointer items-center gap-2"
                   >
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex items-start gap-4">
-                        <div
-                          className={cn(
-                            "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-base font-extrabold",
-                            LOGO_COLORS[vac.companyCode] ||
-                              "bg-brand-50 text-brand-700"
-                          )}
-                        >
-                          {vac.companyCode}
-                        </div>
-
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                            {vac.badges.map((badge) => {
-                              const isHot = badge.toLowerCase().includes("горяч");
-                              return (
-                                <span
-                                  key={badge}
-                                  className={cn(
-                                    "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
-                                    isHot
-                                      ? "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300"
-                                      : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
-                                  )}
-                                >
-                                  {isHot ? (
-                                    <Flame className="h-3 w-3" />
-                                  ) : (
-                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                  )}
-                                  {badge}
-                                </span>
-                              );
-                            })}
-                          </div>
-
-                          <Link
-                            href={`/vacancies/${vac.vacancyId}`}
-                            className="text-lg font-bold text-slate-900 dark:text-white hover:text-brand-600 dark:hover:text-brand-400 transition"
-                          >
-                            {vac.title}
-                          </Link>
-
-                          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                            <span className="inline-flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
-                              <Building2 className="h-3.5 w-3.5 text-slate-400" />
-                              {vac.companyName}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                              {vac.location}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5 text-slate-400" />
-                              Опубликовано недавно
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="sm:text-right shrink-0">
-                        <div className="text-lg font-extrabold text-slate-900 dark:text-white">
-                          {comp.primary}
-                        </div>
-                        <div className="text-[11px] text-slate-400">
-                          {comp.subtitle}
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="mt-3.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                      {vac.description}
-                    </p>
-
-                    <div className="mt-3.5 flex flex-wrap gap-1.5">
-                      {vac.skills.map((sk) => (
-                        <span
-                          key={sk.skillKey}
-                          className="rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300"
-                        >
-                          {sk.displayName}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="mt-5 flex items-center justify-between gap-3 pt-1">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => handleApplyClick(vac.vacancyId)}
-                          disabled={applyMutation.isPending}
-                          className="rounded-xl bg-brand-600 hover:bg-brand-700 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition"
-                        >
-                          {t("Откликнуться", "Apply now")}
-                        </button>
-                        <Link
-                          href={`/vacancies/${vac.vacancyId}`}
-                          className="rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 transition"
-                        >
-                          {t("Подробнее о вакансии", "View details")}
-                        </Link>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBookmarked((prev) => ({
-                            ...prev,
-                            [vac.vacancyId]: !prev[vac.vacancyId],
-                          }));
-                          notify(
-                            isSaved
-                              ? "Удалено из сохранённых вакансий"
-                              : "Вакансия сохранена в избранное",
-                            "info"
-                          );
-                        }}
-                        aria-label="Сохранить вакансию"
-                        className={cn(
-                          "rounded-xl border p-2.5 transition",
-                          isSaved
-                            ? "border-brand-300 bg-brand-50 text-brand-600 dark:border-brand-700 dark:bg-brand-950"
-                            : "border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-600"
-                        )}
-                      >
-                        <Bookmark className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })
-            )}
-
-            {/* Pagination Footer */}
-            {vacancies.length > 0 && (
-              <div className="flex items-center justify-between pt-2 text-xs text-slate-500">
-                <span>
-                  Показано 1–{vacancies.length} из {vacancies.length} активных вакансий
-                </span>
-                <div className="flex items-center gap-1">
-                  <span className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-slate-400">
-                    ‹ Назад
-                  </span>
-                  <span className="rounded-lg bg-brand-600 px-3 py-1.5 font-bold text-white">
-                    1
-                  </span>
-                  <span className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-slate-400">
-                    Вперед ›
-                  </span>
-                </div>
+                    <Checkbox
+                      checked={selectedSeniorities.includes(item.value)}
+                      onCheckedChange={() => {
+                        toggleSeniority(item.value);
+                        setPage(1);
+                      }}
+                    />
+                    {item.label}
+                  </Label>
+                ))}
+              </fieldset>
+              <div>
+                <Label htmlFor="salary" className="font-medium">
+                  {t("Доход в месяц, ₽", "Monthly pay, ₽")}
+                </Label>
+                <Input
+                  id="salary"
+                  className="my-2"
+                  inputMode="numeric"
+                  placeholder={t("От", "Minimum")}
+                  value={minSalaryInput}
+                  onChange={(e) => {
+                    setMinSalaryInput(e.target.value.replace(/\D/g, ""));
+                    setPage(1);
+                  }}
+                />
+                <Label className="flex min-h-8 cursor-pointer items-center gap-2">
+                  <Checkbox
+                    checked={withSalaryOnly}
+                    onCheckedChange={(v) => {
+                      setWithSalaryOnly(v === true);
+                      setPage(1);
+                    }}
+                  />
+                  {t("Только с зарплатой", "Salary disclosed")}
+                </Label>
               </div>
+              <fieldset>
+                <legend className="mb-2 font-medium">
+                  {t("Формат работы", "Work format")}
+                </legend>
+                {FORMAT_OPTIONS.map((item, i) => (
+                  <Label
+                    key={item.value}
+                    className="flex min-h-8 cursor-pointer items-center gap-2"
+                  >
+                    <Checkbox
+                      checked={selectedFormats.includes(item.value)}
+                      onCheckedChange={() => {
+                        toggleFormat(item.value);
+                        setPage(1);
+                      }}
+                    />
+                    {t(item.label, ["Remote", "Hybrid", "Office"][i])}
+                  </Label>
+                ))}
+              </fieldset>
+            </Card>
+          </aside>
+          <section
+            className="min-w-0 space-y-4"
+            aria-label={t("Вакансии", "Jobs")}
+          >
+            {isError ? (
+              <Card role="alert" className="space-y-4 p-6">
+                <p>
+                  {t("Не удалось загрузить вакансии", "Unable to load jobs")}
+                </p>
+                <Button onClick={() => refetch()}>
+                  {t("Повторить", "Retry")}
+                </Button>
+              </Card>
+            ) : !isLoading && !vacancies.length ? (
+              <Card className="space-y-4 p-6">
+                <p>{t("Вакансий по этим условиям нет", "No matching jobs")}</p>
+                <Button variant="outline" onClick={resetFilters}>
+                  {t("Сбросить всё", "Reset all")}
+                </Button>
+              </Card>
+            ) : (
+              vacancies
+                .slice((current - 1) * pageSize, current * pageSize)
+                .map((vac, index) => {
+                  const comp = formatCompensation(vac.compensation);
+                  const saved = bookmarks.saved.has(vac.vacancyId);
+                  const href = "/vacancies/" + vac.vacancyId;
+                  const date = vac.publishedAt || vac.createdAt;
+                  return (
+                    <article
+                      className="job-card"
+                      style={{ animationDelay: Math.min(index, 6) * 35 + "ms" }}
+                      key={vac.vacancyId}
+                    >
+                      <Card className="space-y-4 p-4 [overflow-wrap:anywhere] sm:p-6">
+                        <div className="flex flex-col gap-3 md:flex-row md:justify-between">
+                          <div className="flex items-start gap-3">
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "grid size-12 shrink-0 place-items-center rounded-lg font-semibold",
+                                LOGO_COLORS[vac.companyCode] || "bg-muted",
+                              )}
+                            >
+                              {vac.companyCode}
+                            </span>
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap gap-x-3 text-xs font-medium text-muted-foreground">
+                                {vac.badges.map((b) => (
+                                  <span
+                                    key={b}
+                                    className={
+                                      b.includes("Активная")
+                                        ? "text-emerald-700 dark:text-emerald-300"
+                                        : undefined
+                                    }
+                                  >
+                                    {b}
+                                  </span>
+                                ))}
+                              </div>
+                              <h2 className="text-lg font-semibold leading-6">
+                                <Link href={href} className="hover:underline">
+                                  {vac.title}
+                                </Link>
+                              </h2>
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                                <span>{vac.companyName}</span>
+                                <span className="inline-flex items-center gap-1">
+                                  <MapPin className="size-4" />
+                                  {vac.location}
+                                </span>
+                                <span className="inline-flex items-center gap-1">
+                                  <BriefcaseBusiness className="size-4" />
+                                  {experienceLabel(
+                                    vac.requiredExperienceYears,
+                                    lang === "en",
+                                  )}
+                                </span>
+                                <time
+                                  dateTime={date}
+                                  className="inline-flex items-center gap-1"
+                                >
+                                  <Clock className="size-4" />
+                                  {dates.format(new Date(date))}
+                                </time>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="shrink-0 md:text-right">
+                            <div className="text-lg font-semibold tabular-nums text-brand-700 dark:text-brand-300">
+                              {comp.primary}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {comp.subtitle}
+                            </div>
+                          </div>
+                        </div>
+                        <p className="line-clamp-3 text-sm leading-6 text-muted-foreground sm:line-clamp-2">
+                          {descriptionContent(vac.description).text}
+                        </p>
+                        <ul className="flex flex-wrap gap-2">
+                          {vac.skills.map((sk) => (
+                            <li
+                              key={sk.skillKey}
+                              className="rounded-md bg-muted px-2 py-1 text-xs"
+                            >
+                              {sk.displayName}
+                            </li>
+                          ))}
+                        </ul>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {(!session?.authenticated ||
+                            session.user?.role === "CANDIDATE") && (
+                            <Button
+                              className="px-3"
+                              onClick={() => handleApplyClick(vac.vacancyId)}
+                              disabled={applyMutation.isPending}
+                            >
+                              {t("Откликнуться", "Apply")}
+                            </Button>
+                          )}
+                          <Button asChild variant="secondary" className="px-3">
+                            <Link href={href}>
+                              {t("Подробнее", "Details")}
+                              <span className="hidden sm:inline">
+                                {t("о вакансии", "")}
+                              </span>
+                            </Link>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t("Сохранить вакансию", "Save job")}
+                            aria-pressed={saved}
+                            className="ml-auto"
+                            onClick={() => toggleBookmark(vac.vacancyId)}
+                          >
+                            <Bookmark
+                              className={
+                                saved ? "fill-current text-primary" : ""
+                              }
+                            />
+                          </Button>
+                        </div>
+                      </Card>
+                    </article>
+                  );
+                })
+            )}
+            {pages > 1 && (
+              <nav className="flex items-center justify-between text-sm">
+                <Button
+                  variant="outline"
+                  disabled={current === 1}
+                  onClick={() => setPage(current - 1)}
+                >
+                  {t("Назад", "Back")}
+                </Button>
+                {current} / {pages}
+                <Button
+                  variant="outline"
+                  disabled={current === pages}
+                  onClick={() => setPage(current + 1)}
+                >
+                  {t("Вперёд", "Next")}
+                </Button>
+              </nav>
             )}
           </section>
         </div>
       </main>
-    </div>
+    </CatalogShell>
   );
 }

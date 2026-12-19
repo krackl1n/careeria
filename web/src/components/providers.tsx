@@ -11,25 +11,18 @@ import React, {
 import {
   QueryClient,
   QueryClientProvider,
-  useMutation,
   useQuery,
-  useQueryClient,
 } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
-import type { BffSessionResponse, UserRole } from "@/domain/types";
+import { Toaster } from "./ui/sonner";
+import { toast } from "sonner";
+import type { BffSessionResponse } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
-import { getRoleDefaultPath } from "@/lib/utils";
 import { AuthModal } from "@/components/auth-modal";
 
 type ThemeMode = "light" | "dark";
 type LangCode = "ru" | "en";
 
-interface ToastItem {
-  id: string;
-  title: string;
-  kind: "success" | "error" | "info";
-}
+type ToastKind = "success" | "error" | "info";
 
 interface AppUiContextValue {
   theme: ThemeMode;
@@ -42,7 +35,7 @@ interface AppUiContextValue {
   openAuthModal: (side?: "CANDIDATE" | "EMPLOYER", nextUrl?: string) => void;
   closeAuthModal: () => void;
   pendingRedirectUrl: string | null;
-  notify: (title: string, kind?: ToastItem["kind"]) => void;
+  notify: (title: string, kind?: ToastKind) => void;
 }
 
 const AppUiContext = createContext<AppUiContextValue | null>(null);
@@ -60,33 +53,74 @@ export function useSessionQuery() {
     queryKey: ["bff", "session"],
     queryFn: () => bffFetch<BffSessionResponse>("/api/bff/session"),
     staleTime: 30_000,
+    refetchOnWindowFocus: "always",
+    refetchInterval: (query) =>
+      query.state.data?.authenticated ? 30000 : false,
   });
 }
 
-export function usePersonaSwitch() {
-  const qc = useQueryClient();
-  const router = useRouter();
-  const { notify } = useAppUi();
-
-  return useMutation({
-    mutationFn: (role: UserRole | "GUEST") =>
-      bffFetch<{ authenticated: boolean; user: BffSessionResponse["user"] }>(
-        "/api/bff/auth/persona",
-        { method: "POST", json: { role } }
-      ),
-    onSuccess: async (res, role) => {
-      await qc.invalidateQueries({ queryKey: ["bff"] });
-      if (role === "GUEST" || !res.user) {
-        notify("Вы вышли в публичный режим гостя", "info");
-        router.push("/");
-      } else {
-        notify(`Активировано рабочее место: ${res.user.displayName}`, "success");
-        router.push(getRoleDefaultPath(res.user.role));
-      }
-    },
-  });
+function usePreference<T extends string>(
+  key: string,
+  initial: T,
+  alternative: T,
+) {
+  const current = React.useSyncExternalStore(
+    React.useCallback((listener: () => void) => {
+      window.addEventListener("storage", listener);
+      return () => window.removeEventListener("storage", listener);
+    }, []),
+    () =>
+      window.localStorage.getItem(key) === alternative ? alternative : initial,
+    () => initial,
+  );
+  const toggle = useCallback(() => {
+    window.localStorage.setItem(
+      key,
+      current === initial ? alternative : initial,
+    );
+    window.dispatchEvent(new Event("storage"));
+  }, [key, current, initial, alternative]);
+  return [current, toggle] as const;
 }
 
+function SessionWatch({ client }: { client: QueryClient }) {
+  const { data } = useSessionQuery();
+  const authenticated = React.useRef(false);
+  useEffect(() => {
+    const exit = () => {
+      client.clear();
+      window.location.replace("/");
+    };
+    const privateRoute =
+      /^\/(candidate|recruiter|admin|manager|interview|live)(\/|$)/.test(
+        window.location.pathname,
+      );
+    if (
+      !data?.authenticated &&
+      data &&
+      (authenticated.current || privateRoute)
+    ) {
+      exit();
+      return;
+    }
+    if (data) authenticated.current = !!data.authenticated;
+    function expired() {
+      if (authenticated.current || privateRoute) exit();
+    }
+    window.addEventListener("careeria:expired", expired);
+    const timer = data?.expiresAt
+      ? window.setTimeout(
+          () => client.invalidateQueries({ queryKey: ["bff", "session"] }),
+          Math.max(0, data.expiresAt - Date.now() + 100),
+        )
+      : undefined;
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("careeria:expired", expired);
+    };
+  }, [client, data]);
+  return null;
+}
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -97,50 +131,31 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             retry: 1,
           },
         },
-      })
+      }),
   );
 
-  const [theme, setTheme] = useState<ThemeMode>("light");
-  const [lang, setLang] = useState<LangCode>("ru");
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authDefaultSide, setAuthDefaultSide] = useState<"CANDIDATE" | "EMPLOYER">(
-    "CANDIDATE"
+  const [theme, setTheme] = usePreference<ThemeMode>(
+    "careeria_theme",
+    "light",
+    "dark",
   );
-  const [pendingRedirectUrl, setPendingRedirectUrl] = useState<string | null>(null);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [lang, setLang] = usePreference<LangCode>("careeria_lang", "ru", "en");
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authDefaultSide, setAuthDefaultSide] = useState<
+    "CANDIDATE" | "EMPLOYER"
+  >("CANDIDATE");
+  const [pendingRedirectUrl, setPendingRedirectUrl] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
-    const savedTheme = window.localStorage.getItem("careeria_theme") as ThemeMode | null;
-    const savedLang = window.localStorage.getItem("careeria_lang") as LangCode | null;
-    if (savedTheme === "dark" || savedTheme === "light") {
-      setTheme(savedTheme);
-      document.documentElement.classList.toggle("dark", savedTheme === "dark");
-    }
-    if (savedLang === "ru" || savedLang === "en") {
-      setLang(savedLang);
-    }
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "light" ? "dark" : "light";
-      window.localStorage.setItem("careeria_theme", next);
-      document.documentElement.classList.toggle("dark", next === "dark");
-      return next;
-    });
-  }, []);
-
-  const toggleLang = useCallback(() => {
-    setLang((prev) => {
-      const next = prev === "ru" ? "en" : "ru";
-      window.localStorage.setItem("careeria_lang", next);
-      return next;
-    });
-  }, []);
-
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+  const toggleTheme = setTheme;
+  const toggleLang = setLang;
   const t = useCallback(
     (ru: string, en: string) => (lang === "en" ? en : ru),
-    [lang]
+    [lang],
   );
 
   const openAuthModal = useCallback(
@@ -149,7 +164,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       setPendingRedirectUrl(nextUrl ?? null);
       setAuthModalOpen(true);
     },
-    []
+    [],
   );
 
   const closeAuthModal = useCallback(() => {
@@ -157,16 +172,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     setPendingRedirectUrl(null);
   }, []);
 
-  const notify = useCallback(
-    (title: string, kind: ToastItem["kind"] = "success") => {
-      const id = `${Date.now()}-${Math.random()}`;
-      setToasts((prev) => [...prev.slice(-3), { id, title, kind }]);
-      window.setTimeout(() => {
-        setToasts((prev) => prev.filter((item) => item.id !== id));
-      }, 4200);
-    },
-    []
-  );
+  const notify = useCallback((title: string, kind: ToastKind = "success") => {
+    toast[kind](title);
+  }, []);
 
   const value = useMemo<AppUiContextValue>(
     () => ({
@@ -194,47 +202,21 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       closeAuthModal,
       pendingRedirectUrl,
       notify,
-    ]
+    ],
   );
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SessionWatch client={queryClient} />
       <AppUiContext.Provider value={value}>
         {children}
         <AuthModal />
-        {toasts.length > 0 && (
-          <div
-            aria-live="polite"
-            className="fixed bottom-5 right-5 z-[90] flex flex-col gap-2.5 max-w-md"
-          >
-            {toasts.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 shadow-elevated text-sm font-medium text-slate-800 dark:text-slate-100"
-              >
-                {item.kind === "success" && (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                )}
-                {item.kind === "error" && (
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                )}
-                {item.kind === "info" && (
-                  <Info className="h-4 w-4 shrink-0 text-brand-600" />
-                )}
-                <span className="flex-1 leading-snug">{item.title}</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setToasts((prev) => prev.filter((tItem) => tItem.id !== item.id))
-                  }
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+        <Toaster
+          theme={theme}
+          closeButton
+          duration={4200}
+          position="bottom-right"
+        />
       </AppUiContext.Provider>
     </QueryClientProvider>
   );

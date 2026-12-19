@@ -4,6 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	candidatepb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	companypb "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
+	vacancypb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
+	"github.com/krackl1n/careeria/services/hiring/internal/integrations/eligibility"
+	"os"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/grpc"
@@ -82,6 +88,15 @@ func New(dependencies *Dependencies, options ...Option) (*App, error) {
 		if err != nil {
 			return nil, err
 		}
+		if os.Getenv("HIRING_CONTEXTUAL_RELATIONSHIPS") == "true" {
+			if dependencies.CandidateConnection == nil || dependencies.VacancyConnection == nil {
+				return nil, errors.New("hiring relationships need Candidate and Vacancy")
+			}
+			authorizer = authorizer.WithRelationships(eligibility.Relationships{Memberships: companypb.NewMembershipServiceClient(dependencies.CompanyConnection),
+				Client:       eligibility.New(candidatepb.NewCandidateQueryServiceClient(dependencies.CandidateConnection), vacancypb.NewVacancyQueryServiceClient(dependencies.VacancyConnection)),
+				Applications: application.Applications(), Interviews: application.Interviews(),
+			})
+		}
 		if application.applicationAuthorizer == nil {
 			application.applicationAuthorizer = authorizer
 		}
@@ -111,6 +126,26 @@ func (a *App) Runtimes(ctx context.Context) ([]sharedruntime.Component, error) {
 		components = append(components, metrics)
 	}
 
+	offers, err := a.OfferService()
+	if err != nil {
+		return nil, err
+	}
+	components = append(components, sharedruntime.NewPeriodic(ctx, "offer-expiration", 5*time.Second, a.dependencies.Logger, func(ctx context.Context) error {
+		due, err := a.Offers().ListDue(ctx, a.clock.Now().UTC(), 50)
+		if err != nil {
+			return err
+		}
+		var failures []error
+		for _, item := range due {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if err := offers.ExpireOffer(ctx, item.ID, item.Version); err != nil {
+				failures = append(failures, err)
+			}
+		}
+		return errors.Join(failures...)
+	}))
 	return components, nil
 }
 

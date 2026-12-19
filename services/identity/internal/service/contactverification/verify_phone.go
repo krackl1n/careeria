@@ -41,7 +41,13 @@ func (s *Service) VerifyPhone(
 		return identitydomain.PhoneID{}, fmt.Errorf("verify phone challenge: %w", ErrChallengeUnavailable)
 	}
 	if !s.tokenMatches(presentedCode, string(challenge.TokenHash)) {
-		return identitydomain.PhoneID{}, errors.New("verify phone challenge: code does not match")
+		if _, err := challenge.RecordFailedAttempt(now); err != nil {
+			return identitydomain.PhoneID{}, ErrChallengeUnavailable
+		}
+		if err := s.phoneChallenges.Update(ctx, challenge); err != nil {
+			return identitydomain.PhoneID{}, fmt.Errorf("save failed verification attempt: %w", err)
+		}
+		return identitydomain.PhoneID{}, ErrCodeMismatch
 	}
 	if err := challenge.Consume(verifiedFromIP, now); err != nil {
 		return identitydomain.PhoneID{}, fmt.Errorf("verify phone challenge: %w: %v", ErrChallengeUnavailable, err)

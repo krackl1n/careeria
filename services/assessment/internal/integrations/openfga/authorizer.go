@@ -40,13 +40,17 @@ func (a Authorizer) Authorize(ctx context.Context, actor uuid.UUID, scope access
 	if id == uuid.Nil || actor == uuid.Nil {
 		return fmt.Errorf("invalid %s scope: %w", action, domain.ErrForbidden)
 	}
-	err := a.Client.Require(ctx, authz.Access{
+	check := authz.Access{
 		Actor:       authz.Actor{Type: "user", ID: actor.String()},
 		Tenant:      authz.Tenant{ID: a.TenantID},
 		Resource:    authz.Resource(kind, id.String()),
 		Permission:  string(action),
 		Consistency: authz.ConsistencyHigherConsistency,
-	})
+	}
+	if (kind == "candidate" || kind == "assessment_session") && scope.VerifiedOwnerID == actor && (action == access.ViewSession || action == access.ExecuteSession) {
+		check.ContextualTuples = []authz.Tuple{{Subject: authz.User("user", actor.String()), Relation: "owner", Object: check.Resource}}
+	}
+	err := a.Client.Require(ctx, check)
 	if errors.Is(err, authz.ErrDenied) {
 		return fmt.Errorf("authorize %s: %w", action, domain.ErrForbidden)
 	}

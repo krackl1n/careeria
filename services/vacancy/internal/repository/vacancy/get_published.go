@@ -12,6 +12,7 @@ func (r *PostgresRepository) GetPublished(ctx context.Context, id uuid.UUID) (*d
 	const getpublishedQuery = `
 SELECT v.id,
        v.company_id,
+       v.company_name,v.seniority,v.specialization,
        v.author_id,
        v.title,
        v.description,

@@ -1,144 +1,215 @@
 "use client";
-
-import React, { useEffect, useState } from "react";
+import { WorkspaceError } from "@/components/workspace-state";
+import { Progress } from "@/components/ui/progress";
+import { Building2, CheckCircle2, Circle } from "lucide-react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, CheckCircle2, Save } from "lucide-react";
-import type { CompanyProfile } from "@/domain/types";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
 import { bffFetch } from "@/lib/bff-client";
 import { useAppUi } from "@/components/providers";
 
+const labels = {
+  UNVERIFIED: "Компания не проверена",
+  PENDING: "На проверке",
+  VERIFIED: "Компания проверена",
+  REJECTED: "Заявка отклонена",
+};
+type Profile = {
+  canManage: boolean;
+  name: string;
+  website: string;
+  description: string;
+  legalName: string;
+  country: string;
+  registrationNumber: string;
+  version: string;
+  verification: keyof typeof labels;
+};
 export default function AdminCompanyProfilePage() {
   const qc = useQueryClient();
   const { notify } = useAppUi();
-  const { data } = useQuery<{ company: CompanyProfile }>({
+  const { data, isError, refetch } = useQuery<{ company: Profile }>({
     queryKey: ["bff", "admin"],
     queryFn: () => bffFetch("/api/bff/admin"),
   });
-
-  const [name, setName] = useState("");
-  const [website, setWebsite] = useState("");
-  const [headquarters, setHeadquarters] = useState("");
-  const [description, setDescription] = useState("");
-
-  useEffect(() => {
-    if (data?.company) {
-      setName(data.company.name);
-      setWebsite(data.company.website);
-      setHeadquarters(data.company.headquarters);
-      setDescription(data.company.description);
-    }
-  }, [data?.company]);
-
-  const saveMutation = useMutation({
-    mutationFn: () =>
+  const [dirty, setDirty] = useState(false);
+  const mutation = useMutation({
+    mutationFn: (details: FormData | null) =>
       bffFetch("/api/bff/admin", {
-        method: "PATCH",
+        method: details ? "PATCH" : "POST",
         json: {
-          action: "update_company_profile",
-          name,
-          website,
-          headquarters,
-          description,
+          action: details ? "update_company_profile" : "submit_verification",
+          version: data?.company.version,
+          ...(details ? Object.fromEntries(details) : {}),
         },
       }),
-    onSuccess: async () => {
+    onSuccess: async (_, details) => {
+      setDirty(false);
       await qc.invalidateQueries({ queryKey: ["bff", "admin"] });
-      notify("Профиль организации-работодателя сохранён", "success");
+      notify(details ? "Изменения сохранены" : "Заявка отправлена", "success");
     },
   });
-
   const company = data?.company;
-  if (!company) return null;
-
+  if (isError) return <WorkspaceError retry={() => refetch()} />;
+  if (!company) return <p role="status">Загружаем профиль…</p>;
+  const ready =
+    company.legalName && company.country && company.registrationNumber;
+  const parts = [
+    ["Название", company.name],
+    ["Сайт", company.website],
+    ["Описание", company.description],
+    ["Реквизиты", ready],
+  ] as const;
+  const completed = parts.filter(([, v]) => v).length;
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-            Профиль и реквизиты организации
-          </h1>
-          <p className="mt-1 text-xs text-slate-500">
-            Управление публичной витриной работодателя и корпоративной структурой подразделений (Company Service).
-          </p>
+    <div className="workspace-page">
+      <Card className="flex flex-wrap items-center gap-5 p-6 sm:p-8">
+        <div className="grid size-20 place-items-center rounded-2xl bg-brand-600 text-white">
+          <Building2 size={36} />
         </div>
-
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950 px-3.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-          <CheckCircle2 className="h-4 w-4" />
-          Верифицированный ИТ-работодатель
-        </span>
-      </div>
-
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-card space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block text-xs font-bold mb-1">Название бренда</label>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm font-semibold"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold mb-1">Штаб-квартира</label>
-            <input
-              value={headquarters}
-              onChange={(e) => setHeadquarters(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold mb-1">ИНН / ОГРН</label>
-            <input
-              disabled
-              value={`${company.inn} / ${company.ogrn}`}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/50 px-3.5 py-2 text-xs text-slate-500"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold mb-1">Корпоративный сайт</label>
-            <input
-              value={website}
-              onChange={(e) => setWebsite(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm"
-            />
-          </div>
+        <div className="min-w-0 flex-1 basis-52 [overflow-wrap:anywhere]">
+          <p className="text-sm text-muted-foreground">Профиль организации</p>
+          <h1 className="mt-1 text-3xl font-semibold">{company.name}</h1>
+          {company.website && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {company.website}
+            </p>
+          )}
         </div>
-
-        <div>
-          <label className="block text-xs font-bold mb-1">Описание компании</label>
-          <textarea
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3.5 text-xs leading-relaxed"
-          />
-        </div>
-
-        <div>
-          <div className="text-xs font-bold mb-2 flex items-center gap-1.5">
-            <Building2 className="h-3.5 w-3.5 text-brand-600" />
-            Активные подразделения организации:
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {company.departments.map((d) => (
-              <span
-                key={d}
-                className="rounded-lg bg-brand-50 dark:bg-brand-950 px-3 py-1 text-xs font-semibold text-brand-700 dark:text-brand-300"
-              >
-                {d}
-              </span>
+        <Badge variant="outline">{labels[company.verification]}</Badge>
+      </Card>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        <Card className="space-y-5 p-6">
+          <h2 className="text-lg font-semibold">Сведения о компании</h2>
+          <form
+            key={company.version}
+            onChange={() => setDirty(true)}
+            onSubmit={(event) => {
+              event.preventDefault();
+              mutation.mutate(new FormData(event.currentTarget));
+            }}
+          >
+            <fieldset
+              disabled={!company.canManage || mutation.isPending}
+              className="grid gap-4 sm:grid-cols-2"
+            >
+              <Label className="grid gap-2">
+                Название компании
+                <Input
+                  name="name"
+                  required
+                  maxLength={200}
+                  defaultValue={company.name}
+                />
+              </Label>
+              <Label className="grid gap-2">
+                Сайт
+                <Input
+                  type="url"
+                  name="website"
+                  defaultValue={company.website}
+                />
+              </Label>
+              <Label className="grid gap-2 sm:col-span-2">
+                О компании
+                <Textarea
+                  name="description"
+                  rows={4}
+                  defaultValue={company.description}
+                />
+              </Label>
+              <h2 className="font-semibold sm:col-span-2">
+                Реквизиты для проверки
+              </h2>
+              <Label className="grid gap-2 sm:col-span-2">
+                Полное наименование
+                <Input name="legalName" defaultValue={company.legalName} />
+              </Label>
+              <Label className="grid gap-2">
+                Код страны
+                <Input
+                  name="country"
+                  placeholder="RU"
+                  maxLength={2}
+                  pattern="[a-zA-Z]{2}"
+                  defaultValue={company.country}
+                />
+              </Label>
+              <Label className="grid gap-2">
+                Регистрационный номер
+                <Input
+                  name="registrationNumber"
+                  defaultValue={company.registrationNumber}
+                />
+              </Label>
+              <Button type="submit" disabled={!dirty}>
+                Сохранить изменения
+              </Button>
+              {company.verification !== "VERIFIED" &&
+                company.verification !== "PENDING" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={dirty || !ready}
+                    onClick={() => mutation.mutate(null)}
+                  >
+                    Отправить на проверку
+                  </Button>
+                )}
+            </fieldset>
+            {mutation.error && (
+              <p role="alert" className="mt-4 text-sm text-red-600">
+                {mutation.error.message}
+              </p>
+            )}
+          </form>
+        </Card>
+        <aside className="space-y-5">
+          <Card className="space-y-4 p-5">
+            <h2 className="font-semibold">
+              Заполнено {completed} из {parts.length}
+            </h2>
+            <Progress
+              aria-label="Заполненность профиля компании"
+              value={(completed / parts.length) * 100}
+            />
+            {parts.map(([name, value]) => (
+              <div key={name} className="flex items-center gap-3 text-sm">
+                {value ? (
+                  <CheckCircle2
+                    aria-label="Заполнено"
+                    className="size-4 text-brand-600"
+                  />
+                ) : (
+                  <Circle
+                    aria-label="Не заполнено"
+                    className="size-4 text-muted-foreground"
+                  />
+                )}
+                {name}
+              </div>
             ))}
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => saveMutation.mutate()}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 px-5 py-2.5 text-xs font-bold text-white"
-        >
-          <Save className="h-4 w-4" />
-          Сохранить карточку компании
-        </button>
+          </Card>
+          <Card className="space-y-2 p-5">
+            <h2 className="font-semibold">Проверка компании</h2>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {company.verification === "VERIFIED"
+                ? "Реквизиты подтверждены."
+                : company.verification === "PENDING"
+                  ? "Заявка отправлена. Здесь появится результат проверки."
+                  : !company.canManage
+                    ? "Отправить заявку может владелец компании."
+                    : !ready
+                      ? "Укажите полное наименование, код страны и регистрационный номер. Сайт и описание можно добавить позже."
+                      : "Сохраните изменения и отправьте реквизиты на проверку."}
+            </p>
+          </Card>
+        </aside>
       </div>
     </div>
   );

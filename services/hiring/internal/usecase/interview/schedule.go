@@ -37,7 +37,7 @@ func (s *Service) ScheduleInterview(
 	if err != nil {
 		return uuid.Nil, apperr.InvalidArgument("interview_invalid_input", "invalid hiring data", err)
 	}
-	stage, err := s.appChecker.GetStage(ctx, applicationID)
+	app, err := s.appChecker.GetByID(ctx, applicationID)
 	if err != nil {
 		if errors.Is(err, a.ErrNotFound) {
 			return uuid.Nil, apperr.NotFound("application_not_found", "application was not found", err)
@@ -50,7 +50,7 @@ func (s *Service) ScheduleInterview(
 		}
 		return uuid.Nil, apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
 	}
-	if !stage.CanScheduleInterview() {
+	if !app.InterviewAllowed() || !app.CurrentStage.CanScheduleInterview() {
 		return uuid.Nil, apperr.Conflict(
 			"interview_invalid_state",
 			"operation is not allowed in the current state",
@@ -70,7 +70,7 @@ func (s *Service) ScheduleInterview(
 		)
 	}
 	resultErr = s.txManager.Do(ctx, func(txCtx context.Context) error {
-		stage, err := s.appChecker.LockStage(txCtx, applicationID)
+		app, err := s.appChecker.Lock(txCtx, applicationID)
 		if err != nil {
 			if errors.Is(err, a.ErrNotFound) {
 				return apperr.NotFound("application_not_found", "application was not found", err)
@@ -83,7 +83,7 @@ func (s *Service) ScheduleInterview(
 			}
 			return apperr.Unavailable("interview_storage_failed", "hiring storage operation failed", err)
 		}
-		if !stage.CanScheduleInterview() {
+		if !app.InterviewAllowed() || !app.CurrentStage.CanScheduleInterview() {
 			return apperr.Conflict(
 				"interview_invalid_state",
 				"operation is not allowed in the current state",

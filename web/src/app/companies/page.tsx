@@ -1,113 +1,246 @@
 "use client";
 
-import React from "react";
+import { clientId } from "@/lib/client-id";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { Choice } from "@/components/choice";
 import {
-  Building2,
-  CheckCircle2,
-  Globe,
-  MapPin,
-  Users,
-} from "lucide-react";
-import type { CompanyProfile, Vacancy } from "@/domain/types";
+  employers,
+  matchesJob,
+  jobCount,
+  sharedIntroduction,
+} from "@/domain/employers";
+import {
+  DirectoryState,
+  FormatChoice,
+  JobSearch,
+  NoMatches,
+  useDirectory,
+} from "./directory";
+import { CompanyArt } from "./company-art";
+import { ArrowRight, MapPin } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { LegalAcceptance } from "@/components/legal-acceptance";
+import { revision } from "@/domain/legal";
+import type { Vacancy } from "@/domain/types";
 import { bffFetch } from "@/lib/bff-client";
-import { PublicHeader } from "@/components/public-header";
+import { useSessionQuery } from "@/components/providers";
+import { CatalogShell } from "@/components/catalog-shell";
 
-export default function CompaniesDirectoryPage() {
-  const { data } = useQuery<{
-    vacancies: Vacancy[];
-    companies: CompanyProfile[];
-  }>({
-    queryKey: ["bff", "companies-directory"],
-    queryFn: () => bffFetch("/api/bff/vacancies?view=public"),
-  });
-
-  const companies = data?.companies ?? [];
-  const vacancies = data?.vacancies ?? [];
-
+function RegisterCompany() {
+  const router = useRouter();
+  const client = useQueryClient();
+  const { data: session } = useSessionQuery();
+  const [accepted, setAccepted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [requestId, setRequestId] = useState("");
+  const [error, setError] = useState("");
+  if (!session) return null;
+  if (!session.authenticated)
+    return (
+      <Button variant="outline" asChild>
+        <Link href="/register?role=company">Зарегистрировать организацию</Link>
+      </Button>
+    );
   return (
-    <div className="min-h-screen bg-[#f5f7fb] dark:bg-slate-950">
-      <PublicHeader />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <div className="max-w-2xl">
-          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-            Верифицированные компании-работодатели
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-            Все организации проходят проверку реквизитов в Company Service и работают по регламенту ответа соискателю до 24 часов.
-          </p>
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline">Зарегистрировать организацию</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Новая организация</DialogTitle>
+          <DialogDescription>
+            Вы станете владельцем организации. Реквизиты для проверки можно
+            заполнить в профиле компании.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const name = new FormData(event.currentTarget).get("name");
+            setBusy(true);
+            setError("");
+            try {
+              await bffFetch("/api/bff/session", {
+                json: {
+                  action: "create_company",
+                  name,
+                  requestId,
+                  termsRevision: revision,
+                },
+              });
+              await client.invalidateQueries({ queryKey: ["bff"] });
+              router.push("/admin/company");
+            } catch (e) {
+              setError(
+                e instanceof Error
+                  ? e.message
+                  : "Не удалось создать организацию",
+              );
+              setBusy(false);
+            }
+          }}
+        >
+          <Label htmlFor="company">Название организации</Label>
+          <Input
+            id="company"
+            name="name"
+            required
+            maxLength={200}
+            disabled={busy}
+            onChange={() => setRequestId(clientId())}
+          />
+          <LegalAcceptance accepted={accepted} onChange={setAccepted} />
+          {error && (
+            <p role="alert" className="text-sm text-red-600">
+              {error}
+            </p>
+          )}
+          <Button type="submit" disabled={!accepted || busy || !requestId}>
+            Создать организацию
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EmployerCard({
+  jobs,
+  matching,
+}: {
+  jobs: Vacancy[];
+  matching: Vacancy[];
+}) {
+  const company = jobs[0];
+  const locations = [
+    ...new Set(matching.map((j) => j.location).filter(Boolean)),
+  ];
+  const intro = sharedIntroduction(jobs);
+  return (
+    <Card
+      asChild
+      className="group flex min-w-0 flex-col overflow-hidden rounded-2xl shadow-none transition-colors hover:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500"
+    >
+      <Link href={"/companies/" + company.companyId}>
+        <CompanyArt job={company} />
+        <div className="flex flex-1 flex-col p-5 pt-4">
+          <h2 className="text-xl font-semibold [overflow-wrap:anywhere]">
+            {company.companyName}
+          </h2>
+          {!!locations.length && (
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <MapPin className="size-4 shrink-0" />
+              {locations.join(", ")}
+            </p>
+          )}
+          {intro && (
+            <p className="mt-4 line-clamp-2 text-sm leading-5 text-muted-foreground">
+              {intro}
+            </p>
+          )}
+          <div className="my-4 space-y-1 text-sm font-medium">
+            {matching.slice(0, 2).map((j) => (
+              <p key={j.vacancyId} className="truncate">
+                {j.title}
+              </p>
+            ))}
+          </div>
+          <div className="mt-auto flex items-center justify-between border-t pt-4 text-sm font-medium text-brand-700 dark:text-brand-300">
+            {matching.length < jobs.length
+              ? `Подходит ${matching.length} из ${jobs.length}`
+              : jobCount(jobs.length)}
+            <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+          </div>
         </div>
-
-        <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
-          {companies.map((c) => {
-            const openCount = vacancies.filter(
-              (v) => v.companyId === c.companyId
-            ).length;
-            return (
-              <div
-                key={c.companyId}
-                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-card flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 dark:bg-brand-950 text-base font-extrabold text-brand-700 dark:text-brand-300">
-                        {c.code}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                            {c.name}
-                          </h2>
-                          {c.verified && (
-                            <CheckCircle2 className="h-4 w-4 text-brand-600" />
-                          )}
-                        </div>
-                        <div className="text-xs text-slate-500">{c.industry}</div>
-                      </div>
-                    </div>
-                    {c.accreditedIt && (
-                      <span className="rounded-full bg-emerald-50 dark:bg-emerald-950 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                        Аккредитованная IT
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="mt-3.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                    {c.description}
-                  </p>
-                </div>
-
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800 pt-4 text-xs text-slate-500">
-                  <div className="flex items-center gap-4">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {c.headquarters}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5" />
-                      {c.employeesRange}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Globe className="h-3.5 w-3.5" />
-                      ИНН {c.inn}
-                    </span>
-                  </div>
-
-                  <Link
-                    href={`/?q=${encodeURIComponent(c.name)}`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 dark:bg-brand-950 px-3 py-1.5 font-semibold text-brand-600 dark:text-brand-300 hover:bg-brand-100"
-                  >
-                    <Building2 className="h-3.5 w-3.5" />
-                    Открытые вакансии ({openCount})
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
+      </Link>
+    </Card>
+  );
+}
+export default function CompaniesDirectoryPage() {
+  const { data, isError, refetch } = useDirectory();
+  const [query, setQuery] = useState("");
+  const [city, setCity] = useState("*");
+  const [format, setFormat] = useState("*");
+  const jobs = data ?? [];
+  const cities = [...new Set(jobs.map((j) => j.location).filter(Boolean))].sort(
+    (a, b) => a.localeCompare(b, "ru"),
+  );
+  const companies = employers(jobs)
+    .map((group) => ({
+      jobs: group,
+      matching: group.filter((j) => matchesJob(j, query, city, format)),
+    }))
+    .filter((c) => c.matching.length);
+  const reset = () => {
+    setQuery("");
+    setCity("*");
+    setFormat("*");
+  };
+  return (
+    <CatalogShell>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold sm:text-4xl">Компании</h1>
+            {data && (
+              <p role="status" className="mt-2 text-muted-foreground">
+                Компаний с вакансиями — {companies.length} ·{" "}
+                {jobCount(companies.reduce((n, c) => n + c.matching.length, 0))}
+              </p>
+            )}
+          </div>
+          <RegisterCompany />
         </div>
+        <div className="my-6 flex flex-col gap-3 lg:flex-row">
+          <JobSearch
+            label="Компания, должность или навык"
+            value={query}
+            change={setQuery}
+          />
+          <div className="grid grid-cols-2 gap-3 sm:flex">
+            <Choice
+              label="Город"
+              value={city}
+              onChange={setCity}
+              className="h-11 min-w-0 gap-2 bg-card shadow-none sm:w-56"
+              options={[
+                { value: "*", label: "Все города" },
+                ...cities.map((value) => ({ value, label: value })),
+              ]}
+            />
+            <FormatChoice value={format} change={setFormat} />
+          </div>
+        </div>
+        {!data ? (
+          <DirectoryState error={isError} retry={refetch} />
+        ) : !jobs.length ? (
+          <p>Пока нет открытых вакансий.</p>
+        ) : !companies.length ? (
+          <NoMatches reset={reset} />
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {companies.map((c) => (
+              <EmployerCard key={c.jobs[0].companyId} {...c} />
+            ))}
+          </div>
+        )}
       </main>
-    </div>
+    </CatalogShell>
   );
 }

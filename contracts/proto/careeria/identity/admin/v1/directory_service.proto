@@ -23,5 +23,8 @@ message RequireActiveIdentitiesRequest {
     },
     (google.api.field_behavior) = REQUIRED
   ];
+  bool include_display_names = 2;
 }
-message RequireActiveIdentitiesResponse {}
+message RequireActiveIdentitiesResponse {
+  map<string, string> display_names = 1;
+}

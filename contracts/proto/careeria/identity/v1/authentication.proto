@@ -331,3 +331,12 @@ message DenyAuthorizationConsentResponse {
     }
   ];
 }
+
+message AuthenticateWithGoogleRequest {
+  string authorization_transaction_id = 1 [(validate.rules).string.uuid = true];
+  string id_token = 2 [(validate.rules).string = {min_len: 1, max_len: 8192}];
+}
+
+message AuthenticateWithGoogleResponse {
+  AuthenticationContext context = 1;
+}

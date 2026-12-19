@@ -51,6 +51,8 @@ type SkillRequirement struct {
 }
 
 type JobDescription struct {
+	Seniority          string `json:",omitempty"`
+	Specialization     string `json:",omitempty"`
 	Title              string
 	Description        string
 	WorkFormat         WorkFormat
@@ -62,6 +64,7 @@ type JobDescription struct {
 }
 
 type Vacancy struct {
+	CompanyName      string
 	ID               uuid.UUID
 	CompanyID        uuid.UUID
 	AuthorID         uuid.UUID
@@ -233,6 +236,16 @@ func (d JobDescription) copy() JobDescription {
 func (d JobDescription) normalized() (JobDescription, error) {
 	d = d.copy()
 	d.Title = strings.TrimSpace(d.Title)
+	switch d.Seniority {
+	case "", "SENIORITY_LEVEL_INTERN", "SENIORITY_LEVEL_JUNIOR", "SENIORITY_LEVEL_MIDDLE", "SENIORITY_LEVEL_SENIOR", "SENIORITY_LEVEL_LEAD":
+	default:
+		return JobDescription{}, fmt.Errorf("%w: unsupported seniority", ErrInvalidDetails)
+	}
+	switch d.Specialization {
+	case "", "SOFTWARE_DEV", "ANALYTICS", "QA", "DESIGN_UX", "MANAGEMENT":
+	default:
+		return JobDescription{}, fmt.Errorf("%w: unsupported specialization", ErrInvalidDetails)
+	}
 	if d.Title == "" {
 		return JobDescription{}, fmt.Errorf("%w: title is required", ErrInvalidDetails)
 	}
@@ -368,6 +381,10 @@ func (v *Vacancy) ReviseFields(fields []DescriptionField, values JobDescription,
 			next.EmploymentType = values.EmploymentType
 		case CompensationField:
 			next.Compensation = values.Compensation
+		case "seniority":
+			next.Seniority = values.Seniority
+		case "specialization":
+			next.Specialization = values.Specialization
 		case SkillsField:
 			next.Skills = values.Skills
 		default:

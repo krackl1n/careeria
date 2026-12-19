@@ -5,7 +5,7 @@ docker buildx version >/dev/null
 python3 scripts/local/environment.py
 python3 scripts/local/fixtures.py
 compose=(docker compose -f docker-compose.local.yaml)
-"${compose[@]}" up -d postgres redis kafka openfga minio clamav
+"${compose[@]}" up -d postgres redis kafka openfga seaweedfs clamav
 python3 scripts/local/openfga.py
 DOCKER_BUILDKIT=1 COMPOSE_PARALLEL_LIMIT=2 "${compose[@]}" build \
   identity identity-migrate api-gateway \

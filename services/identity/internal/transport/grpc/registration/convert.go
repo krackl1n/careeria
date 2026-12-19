@@ -22,7 +22,7 @@ func toRegisterIdentityInput(request *identityv1.RegisterIdentityRequest) authen
 		input.Profile = &authenticationusecase.RegistrationProfileInput{
 			FamilyName: request.Profile.GetFamilyName(),
 			GivenName:  request.Profile.GetGivenName(),
-			MiddleName: request.Profile.MiddleName,
+			MiddleName: request.Profile.MiddleName, City: request.Profile.City, ContactPhone: request.Profile.ContactPhone,
 		}
 	}
 	return input

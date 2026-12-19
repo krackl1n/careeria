@@ -34,9 +34,10 @@ func toDomain(m row) *domain.Vacancy {
 
 	return &domain.Vacancy{
 		ID:        m.ID,
-		CompanyID: m.CompanyID,
-		AuthorID:  m.AuthorID,
+		CompanyID: m.CompanyID, CompanyName: m.CompanyName,
+		AuthorID: m.AuthorID,
 		JobDescription: domain.JobDescription{
+			Seniority: m.Seniority, Specialization: m.Specialization,
 			Title:              m.Title,
 			Description:        m.Description,
 			WorkFormat:         domain.WorkFormat(m.WorkFormat),

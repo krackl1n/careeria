@@ -12,6 +12,26 @@ import "validate/validate.proto";
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1;vacancyv1";
 
 service VacancyQueryService {
+  rpc GetVacancyContact(GetVacancyContactRequest) returns (GetVacancyContactResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/vacancies/{vacancy_id}/contact"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Vacancies"
+      summary: "Получить адресата для вопроса по вакансии"
+      description: "Возвращает идентификатор автора опубликованной вакансии для создания личного диалога без подачи отклика."
+      operation_id: "GetVacancyContact"
+    };
+  }
+  rpc ListPublishedVacancies(ListPublishedVacanciesRequest) returns (ListPublishedVacanciesResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_PUBLIC;
+    option (google.api.http) = {get: "/api/v1/vacancies"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "VacancyQuery"
+      summary: "Получить опубликованные вакансии"
+      description: "Возвращает страницу открытых вакансий без авторизации. Для следующей страницы передайте nextPageToken в параметре pageToken."
+      operation_id: "ListPublishedVacancies"
+    };
+  }
   rpc GetVacancyByID(GetVacancyByIDRequest) returns (GetVacancyByIDResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_PUBLIC;
     option (google.api.http) = {get: "/api/v1/vacancies/{vacancy_id}"};
@@ -54,6 +74,15 @@ enum VacancyView {
   VACANCY_VIEW_COMPANY = 2;
 }
 
+message GetVacancyContactRequest {
+  string vacancy_id = 1 [
+    (validate.rules).string.uuid = true,
+    (google.api.field_behavior) = REQUIRED
+  ];
+}
+message GetVacancyContactResponse {
+  string peer_identity_id = 1;
+}
 message GetVacancyByIDRequest {
   string vacancy_id = 1 [
     (validate.rules).string.uuid = true,
@@ -96,4 +125,16 @@ message ListCompanyVacanciesRequest {
 message ListCompanyVacanciesResponse {
   repeated Vacancy vacancies = 1;
   string next_page_token = 2 [(grpc.gateway.protoc_gen_openapiv2.options.openapiv2_field) = {description: "Токен следующей страницы; пустая строка означает конец выдачи. Следует использовать токен даже при неполной странице."}];
+}
+
+message ListPublishedVacanciesRequest {
+  int32 page_size = 1 [(validate.rules).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  string page_token = 2;
+}
+message ListPublishedVacanciesResponse {
+  repeated Vacancy vacancies = 1;
+  string next_page_token = 2;
 }

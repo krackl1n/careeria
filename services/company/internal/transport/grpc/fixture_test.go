@@ -474,3 +474,7 @@ func newRPCFixture(t *testing.T, modify func(*businessStub), timeouts *intercept
 	result.registry = registry
 	return result
 }
+
+func (s *businessStub) ListMyMemberships(ctx context.Context, actor uuid.UUID) ([]*member.Member, error) {
+	return []*member.Member{s.memberValue}, s.record(ctx, "ListMyMemberships", actor)
+}

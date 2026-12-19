@@ -54,3 +54,34 @@ func TestCanApplyVacancy(t *testing.T) {
 		})
 	}
 }
+
+type applicationRole string
+
+func (r applicationRole) ApplicationRole(context.Context, uuid.UUID, uuid.UUID) (string, error) {
+	return string(r), nil
+}
+
+func TestContextualRolesAreBoundToOneApplication(t *testing.T) {
+	for _, role := range []string{"applicant", "vacancy_author", "unexpected"} {
+		stub := &clientStub{}
+		auth, err := New(stub, "careeria")
+		if err != nil {
+			t.Fatal(err)
+		}
+		actor, id := uuid.New(), uuid.New()
+		err = auth.WithRelationships(applicationRole(role)).CanViewApplication(t.Context(), actor, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tuples := stub.calls[0].ContextualTuples
+		if role == "unexpected" {
+			if len(tuples) != 0 {
+				t.Fatal("unrecognized role sent to OpenFGA")
+			}
+			continue
+		}
+		if len(tuples) != 1 || tuples[0].Relation != role || tuples[0].Object != authz.Resource("application", id.String()) || tuples[0].Subject != authz.User("user", actor.String()) {
+			t.Fatal("invalid contextual scope")
+		}
+	}
+}

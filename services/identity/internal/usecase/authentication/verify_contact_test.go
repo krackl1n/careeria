@@ -2,7 +2,9 @@ package authentication
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	identityprofiledomain "github.com/krackl1n/careeria/services/identity/internal/domain/identityprofile"
 	"testing"
 	"time"
 
@@ -35,6 +37,11 @@ func TestVerifyEmailActivatesIdentityAndEntersMFAEnrollment(t *testing.T) {
 	require.Equal(t, transactiondomain.NextStepMFAEnrollment, fixture.transaction.NextStep)
 	require.Equal(t, identitydomain.StatusActive, fixture.identity.Status)
 	require.NotNil(t, fixture.identity.Emails[0].VerifiedAt)
+	msg := fixture.service.outbox.(*registrationOutbox).created
+	require.Equal(t, identityprofiledomain.EventTypeUpdated, msg.EventType)
+	var payload identityprofiledomain.UpdatedEvent
+	require.NoError(t, json.Unmarshal(msg.Payload, &payload))
+	require.Equal(t, fixture.identity.ID.UUID().String(), payload.IdentitySub)
 	require.Same(t, fixture.identity, fixture.identities.updated)
 	require.Same(t, fixture.transaction, fixture.transactions.updated)
 	require.Equal(t, 1, fixture.verifications.verifyEmailCalls)
@@ -198,7 +205,11 @@ func newVerificationFixture(
 	identities := &verificationIdentityRepository{identity: identity}
 	verifications := &verificationServiceStub{}
 	tx := &verificationTransactionManager{}
+	reg := newRegistrationFixture()
+	reg.profiles.created, err = identityprofiledomain.New(identity.ID, "Иванов", "Иван", nil, now)
+	require.NoError(t, err)
 	service := &Service{
+		identityProfiles: reg.profiles, events: reg.service.events, outbox: reg.outbox,
 		authorizationTransactions: transactions,
 		identities:                identities,
 		authenticationFlowFacts:   &factsReaderStub{facts: facts},
@@ -353,4 +364,8 @@ func (c verificationClock) Now() time.Time {
 
 func verificationTestTime() time.Time {
 	return time.Date(2026, time.August, 9, 12, 0, 0, 0, time.UTC)
+}
+
+func (*verificationIdentityRepository) DiscardRegistration(context.Context, *identitydomain.EmailAddress, *identitydomain.PhoneNumber) error {
+	return nil
 }

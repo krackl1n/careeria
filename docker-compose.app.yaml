@@ -1,0 +1,215 @@
+# Overlay for docker-compose.local.yaml. Publish the web app, Mailpit and LiveKit on loopback.
+name: careeria
+services:
+  runner-init:
+    image: postgres:16-alpine
+    environment:
+      PGHOST: postgres
+      PGPORT: ${POSTGRES_PORT:-5432}
+      PGUSER: ${POSTGRES_USER:-careeria}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: postgres
+      RUNNER_DATABASE_PASSWORD: ${RUNNER_DATABASE_PASSWORD:?}
+    command: [psql, -X, -v, ON_ERROR_STOP=1, -f, /init-runner.sql]
+    volumes: [./deploy/postgres/init-runner.sql:/init-runner.sql:ro]
+    depends_on:
+      postgres: {condition: service_healthy}
+  runner:
+    image: careeria-runner:local
+    build: ./.local/workspace/build/runner
+    networks: [execution]
+    restart: unless-stopped
+    depends_on:
+      runner-init: {condition: service_completed_successfully}
+    environment:
+      RUNNER_TOKEN: ${CAREERIA_RUNNER_TOKEN:?}
+      SUITE_ORIGIN: http://seaweedfs:9000
+      PGHOST: postgres
+      PGPORT: ${POSTGRES_PORT:-5432}
+      PGUSER: assessment_runner
+      PGPASSWORD: ${RUNNER_DATABASE_PASSWORD:?}
+      PGDATABASE: runner
+      PGSSLMODE: disable
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    mem_limit: 512m
+    cpus: 1.5
+    pids_limit: 64
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=96m,mode=1777"]
+  postgres:
+    networks: [default, execution]
+    ports: !reset []
+  openfga-migrate:
+    image: openfga/openfga:v1.18.1
+  openfga:
+    image: openfga/openfga:v1.18.1
+    ports: !reset []
+  redis:
+    image: redis:7-alpine
+  kafka:
+    image: apache/kafka:3.9.1
+  seaweedfs:
+    networks: [default, object_store, transfers, execution]
+    ports: !reset []
+  mailpit:
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mailpit_data:/data
+  identity-migrate:
+    image: careeria-identity:local
+    build: !reset null
+    entrypoint: ["/app/migrate"]
+  identity:
+    environment:
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+    image: careeria-identity:local
+    build: !override {context: ./.local/workspace/build/identity}
+    ports: !reset []
+    secrets:
+      - source: jwt
+        target: /app/configs/access-token-signing-key.pem
+  hiring-migrate:
+    image: careeria-hiring:local
+    build: !reset null
+    entrypoint: ["/app/migrate"]
+  hiring:
+    image: careeria-hiring:local
+    build: !override {context: ./.local/workspace/build/hiring}
+    ports: !reset []
+    environment:
+      HIRING_CONTEXTUAL_RELATIONSHIPS: "true"
+      HIRING_LIVE_KIT_PUBLIC_URL: ws://127.0.0.1:17880
+  candidate-migrate:
+    image: careeria-candidate:local
+    build: !reset null
+    entrypoint: ["/app/migrate"]
+  candidate:
+    image: careeria-candidate:local
+    build: !override {context: ./.local/workspace/build/candidate}
+    ports: !reset []
+  vacancy-migrate:
+    image: careeria-vacancy:local
+    build: !reset null
+    entrypoint: ["/app/migrate"]
+  vacancy:
+    environment:
+      VACANCY_CONTEXTUAL_MEMBERSHIP: "true"
+    image: careeria-vacancy:local
+    build: !override {context: ./.local/workspace/build/vacancy}
+    ports: !reset []
+  company-migrate:
+    image: careeria-company:local
+    build: !reset null
+    entrypoint: ["/app/migrate"]
+  company:
+    image: careeria-company:local
+    build: !override {context: ./.local/workspace/build/company}
+    ports: !reset []
+  assessment-migrate:
+    image: careeria-assessment:local
+    build: !reset null
+    entrypoint: ["/app/migrate"]
+  assessment:
+    networks: [default, execution]
+    depends_on:
+      runner: {condition: service_started}
+    environment:
+      ASSESSMENT_RUNNER_CLIENT_TARGET: runner:50061
+      ASSESSMENT_RUNNER_TOKEN: ${CAREERIA_RUNNER_TOKEN:?}
+      ASSESSMENT_INTEGRATION_TIMEOUT: 12s
+      ASSESSMENT_LIVE_KIT_PUBLIC_URL: ws://127.0.0.1:17880
+    image: careeria-assessment:local
+    build: !override {context: ./.local/workspace/build/assessment}
+    ports: !reset []
+  communication-migrate:
+    image: careeria-communication:local
+    build: !reset null
+    entrypoint: ["/app/migrate"]
+  communication:
+    image: careeria-communication:local
+    build: !override {context: ./.local/workspace/build/communication}
+    ports: !reset []
+  notification-migrate:
+    image: careeria-notification:local
+    build: !reset null
+    entrypoint: ["/app/migrate"]
+  notification:
+    environment:
+      NOTIFICATION_EVENTS_CONSUMER_TOPICS: "careeria.company.v1,identity.events"
+    image: careeria-notification:local
+    build: !override {context: ./.local/workspace/build/notification}
+    ports: !reset []
+  file-migrate:
+    image: careeria-file:local
+    build: !reset null
+    entrypoint: ["/app/migrate"]
+  file:
+    image: careeria-file:local
+    build: !override {context: ./.local/workspace/build/file}
+    ports: !reset []
+    environment:
+      FILE_STORAGE_PUBLIC_ENDPOINT: seaweedfs:9000
+  api-gateway:
+    image: careeria-api-gateway:local
+    build: !override {context: ./.local/workspace/build/api-gateway}
+    ports: !reset []
+    networks: [default, frontend]
+  livekit:
+    image: livekit/livekit-server:v1.13.5
+    networks: [default, media]
+    volumes: !override
+      - ./deploy/workspace/livekit.yaml:/etc/livekit.yaml:ro
+    ports: !override
+      - 127.0.0.1:17880:7880
+      - 127.0.0.1:18881:18881/tcp
+      - 127.0.0.1:18882:18882/udp
+      - 127.0.0.1:13478:13478/udp
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      OPERATOR_NAME: "${OPERATOR_NAME:-}"
+      OPERATOR_INN: "${OPERATOR_INN:-}"
+      OPERATOR_REG_NUMBER: "${OPERATOR_REG_NUMBER:-}"
+      OPERATOR_ADDRESS: "${OPERATOR_ADDRESS:-}"
+      SUPPORT_EMAIL: "${SUPPORT_EMAIL:-}"
+      PRIVACY_EMAIL: "${PRIVACY_EMAIL:-}"
+      FILE_TRANSFER_ORIGIN: http://seaweedfs:9000
+      API_GATEWAY_URL: http://api-gateway:8080
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      BFF_COOKIE_SECURE: "false"
+      OAUTH_CLIENT_ID: careeria-web-profile-http
+      OAUTH_REDIRECT_URI: http://127.0.0.1:13000/api/bff/auth/callback
+    secrets: [session, offer.crt, offer.p12, signing]
+    networks: [frontend, transfers, ingress]
+    ports: ["127.0.0.1:13000:3000"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+      - /app/.next/cache:rw,noexec,nosuid,size=128m,uid=1001
+    depends_on: [api-gateway]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/bff/session').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 8s
+      retries: 10
+
+networks:
+  execution: {internal: true}
+  transfers: {internal: true}
+  frontend: {internal: true}
+  media: {}
+  ingress: {}
+secrets:
+  offer.crt: {file: ./.local/workspace/offer.crt}
+  offer.p12: {file: ./.local/workspace/offer.p12}
+  signing: {file: ./.local/workspace/signing}
+  session: {file: ./.local/workspace/session}
+  jwt: {file: ./.local/workspace/identity.pem}
+
+volumes:
+  mailpit_data:

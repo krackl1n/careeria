@@ -1,10 +1,33 @@
+import { readFileSync } from "node:fs";
 import crypto from "crypto";
-import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import type { SessionUser } from "@/domain/types";
 
+export function secureCookies() {
+  return (
+    process.env.NODE_ENV === "production" &&
+    process.env.BFF_COOKIE_SECURE !== "false"
+  );
+}
+
 export const SESSION_COOKIE_NAME = "careeria_session";
 export const CSRF_COOKIE_NAME = "careeria_csrf";
+const API_CSRF_COOKIE = "careeria_api_csrf";
+export function requestCsrfToken(req: NextRequest) {
+  return (
+    req.cookies.get(CSRF_COOKIE_NAME)?.value ||
+    req.cookies.get(API_CSRF_COOKIE)?.value
+  );
+}
+export function setApiCsrf(response: NextResponse, token: string) {
+  response.cookies.set(API_CSRF_COOKIE, token, {
+    httpOnly: true,
+    secure: secureCookies(),
+    sameSite: "lax",
+    path: "/api/bff",
+    maxAge: token ? 600 : 0,
+  });
+}
 export const PKCE_COOKIE_NAME = "careeria_pkce";
 
 export interface ServerSessionPayload {
@@ -16,47 +39,52 @@ export interface ServerSessionPayload {
   issuedAt: number;
 }
 
-function getSessionSecret(): string {
-  return (
+const testKey = crypto.randomBytes(32);
+function key() {
+  if (process.env.NODE_ENV === "test") return testKey;
+  const secret =
     process.env.BFF_SESSION_SECRET ||
-    "careeria-local-dev-session-secret-change-in-prod-2026"
-  );
+    readFileSync("/run/secrets/session", "utf8").trim();
+  if (secret.length < 32) throw Error("Missing session secret");
+  return crypto.createHash("sha256").update(secret).digest();
 }
-
-function signPayload(encodedPayload: string): string {
-  return crypto
-    .createHmac("sha256", getSessionSecret())
-    .update(encodedPayload)
-    .digest("base64url");
+export function seal(value: unknown, purpose: string) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key(), iv);
+  cipher.setAAD(Buffer.from(purpose));
+  return Buffer.concat([
+    iv,
+    cipher.update(JSON.stringify(value)),
+    cipher.final(),
+    cipher.getAuthTag(),
+  ]).toString("base64url");
 }
-
-export function encodeSignedSession(payload: ServerSessionPayload): string {
-  const json = JSON.stringify(payload);
-  const encoded = Buffer.from(json, "utf8").toString("base64url");
-  const signature = signPayload(encoded);
-  return `${encoded}.${signature}`;
-}
-
-export function decodeSignedSession(token: string | undefined): ServerSessionPayload | null {
+export function open<T>(token: string | undefined, purpose: string): T | null {
   if (!token) return null;
-  const parts = token.split(".");
-  if (parts.length !== 2) return null;
-  const [encoded, signature] = parts;
-  const expectedSig = signPayload(encoded);
-
-  const sigBuf = Buffer.from(signature);
-  const expBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-    return null;
-  }
-
   try {
-    const json = Buffer.from(encoded, "base64url").toString("utf8");
-    return JSON.parse(json) as ServerSessionPayload;
+    const buf = Buffer.from(token, "base64url");
+    if (buf.toString("base64url") !== token || buf.length < 29) return null;
+    const decipher = crypto.createDecipheriv(
+      "aes-256-gcm",
+      key(),
+      buf.subarray(0, 12),
+    );
+    decipher.setAAD(Buffer.from(purpose));
+    decipher.setAuthTag(buf.subarray(-16));
+    return JSON.parse(
+      Buffer.concat([
+        decipher.update(buf.subarray(12, -16)),
+        decipher.final(),
+      ]).toString(),
+    );
   } catch {
     return null;
   }
 }
+export const encodeSignedSession = (payload: ServerSessionPayload) =>
+  seal(payload, SESSION_COOKIE_NAME);
+export const decodeSignedSession = (token: string | undefined) =>
+  open<ServerSessionPayload>(token, SESSION_COOKIE_NAME);
 
 export function generateCsrfToken(): string {
   return crypto.randomBytes(24).toString("base64url");
@@ -76,30 +104,19 @@ export function generatePkcePair(): {
   return { codeVerifier, codeChallenge, state };
 }
 
-export function getServerSession(): ServerSessionPayload | null {
-  const cookieStore = cookies();
-  const raw = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  return decodeSignedSession(raw);
-}
-
-export function getOrCreateCsrfToken(): string {
-  const cookieStore = cookies();
-  return cookieStore.get(CSRF_COOKIE_NAME)?.value || generateCsrfToken();
-}
-
 export function attachSessionCookies(
   response: NextResponse,
   session: ServerSessionPayload,
-  rememberMe = true
+  rememberMe = true,
 ): string {
   const signed = encodeSignedSession(session);
   const csrfToken = generateCsrfToken();
-  const isProd = process.env.NODE_ENV === "production";
+  const secure = secureCookies();
   const maxAge = rememberMe ? 60 * 60 * 24 * 7 : 60 * 60 * 8;
 
   response.cookies.set(SESSION_COOKIE_NAME, signed, {
     httpOnly: true,
-    secure: isProd,
+    secure,
     sameSite: "lax",
     path: "/",
     maxAge,
@@ -107,18 +124,20 @@ export function attachSessionCookies(
 
   response.cookies.set(CSRF_COOKIE_NAME, csrfToken, {
     httpOnly: false,
-    secure: isProd,
+    secure,
     sameSite: "lax",
     path: "/",
     maxAge,
   });
 
+  setApiCsrf(response, "");
   return csrfToken;
 }
 
 export function clearSessionCookies(response: NextResponse): void {
   response.cookies.delete(SESSION_COOKIE_NAME);
   response.cookies.delete(CSRF_COOKIE_NAME);
+  setApiCsrf(response, "");
   response.cookies.delete(PKCE_COOKIE_NAME);
 }
 
@@ -128,7 +147,7 @@ export function verifyCsrfRequest(request: NextRequest): NextResponse | null {
     return null;
   }
 
-  const cookieToken = request.cookies.get(CSRF_COOKIE_NAME)?.value;
+  const cookieToken = requestCsrfToken(request);
   const headerToken = request.headers.get("x-csrf-token");
 
   if (!cookieToken || !headerToken || cookieToken !== headerToken) {
@@ -141,7 +160,7 @@ export function verifyCsrfRequest(request: NextRequest): NextResponse | null {
         },
         request_id: crypto.randomUUID(),
       },
-      { status: 403 }
+      { status: 403 },
     );
   }
   return null;

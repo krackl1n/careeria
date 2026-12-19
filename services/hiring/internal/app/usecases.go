@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	candidatepb "github.com/krackl1n/careeria/contracts/gen/careeria/candidate/v1"
+	companypb "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1"
 	vacancypb "github.com/krackl1n/careeria/contracts/gen/careeria/vacancy/v1"
 	"github.com/krackl1n/careeria/services/hiring/internal/integrations/eligibility"
 
@@ -33,6 +34,11 @@ func (a *App) ApplicationService() (*applicationcase.Service, error) {
 	if err != nil {
 		return nil, fmt.Errorf("initialize application service: %w", err)
 	}
+	service.ConfigureReviews(a.Applications(), eligibility.Relationships{
+		Memberships:  companypb.NewMembershipServiceClient(a.dependencies.CompanyConnection),
+		Client:       eligibility.New(candidatepb.NewCandidateQueryServiceClient(a.dependencies.CandidateConnection), vacancypb.NewVacancyQueryServiceClient(a.dependencies.VacancyConnection)),
+		Applications: a.Applications(),
+	})
 	a.applicationService = service
 	return service, nil
 }

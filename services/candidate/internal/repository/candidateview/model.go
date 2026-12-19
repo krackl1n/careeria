@@ -10,6 +10,7 @@ import (
 )
 
 type cardRow struct {
+	IdentityID         uuid.UUID
 	CandidateID        uuid.UUID
 	CreatedAt          time.Time
 	DisplayName        string
@@ -33,7 +34,7 @@ type cardRow struct {
 func scanCard(source pgx.Row) (cardRow, error) {
 	var m cardRow
 	err := source.Scan(
-		&m.CandidateID,
+		&m.CandidateID, &m.IdentityID,
 		&m.CreatedAt,
 		&m.DisplayName,
 		&m.Headline,

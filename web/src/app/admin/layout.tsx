@@ -1,9 +1,16 @@
 "use client";
 
+import { useSessionQuery } from "@/components/providers";
 import React from "react";
 import {
   ArrowLeftRight,
   Building2,
+  Briefcase,
+  MessageSquare,
+  Kanban,
+  UsersRound,
+  Calendar,
+  BarChart3,
   History,
   Settings,
   Users,
@@ -21,8 +28,9 @@ const ADMIN_NAV: SidebarNavItem[] = [
     label: "Связь с кадровой системой",
     icon: ArrowLeftRight,
   },
-  { href: "/admin/audit", label: "Журнал действий", icon: History },
-  { href: "/candidate/settings", label: "Настройки", icon: Settings },
+  { href: "/admin/audit", label: "История проверок", icon: History },
+  { href: "/admin/messages", label: "Сообщения", icon: MessageSquare },
+  { href: "/admin/settings", label: "Настройки", icon: Settings },
 ];
 
 export default function AdminWorkspaceLayout({
@@ -30,19 +38,45 @@ export default function AdminWorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { data } = useSessionQuery();
   return (
     <WorkspaceShell
-      portalSubtitle="УПРАВЛЕНИЕ"
-      navItems={ADMIN_NAV}
-      defaultUserName="Виктор Орлов"
-      defaultUserRole="Администратор"
-      defaultInitials="ВО"
-      topBreadcrumb={
-        <span className="inline-flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
-          <Building2 className="h-4 w-4 text-slate-500" />
-          Организация: ООО «Карерия Технологии»
-        </span>
+      portalSubtitle="Управление компанией"
+      navItems={
+        data?.user?.companyRole === "OWNER"
+          ? [
+              {
+                href: "/recruiter/pipeline",
+                label: "Воронка найма",
+                icon: Kanban,
+              },
+              {
+                href: "/recruiter/talents",
+                label: "База талантов",
+                icon: UsersRound,
+              },
+              {
+                href: "/recruiter/calendar",
+                label: "Календарь встреч",
+                icon: Calendar,
+              },
+              {
+                href: "/recruiter/analytics",
+                label: "Аналитика",
+                icon: BarChart3,
+              },
+              {
+                href: "/recruiter/vacancies",
+                label: "Вакансии",
+                icon: Briefcase,
+              },
+              ...ADMIN_NAV,
+            ]
+          : ADMIN_NAV
       }
+      defaultUserName="Профиль"
+      defaultUserRole="Администратор"
+      defaultInitials=""
     >
       {children}
     </WorkspaceShell>

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -32,7 +33,22 @@ func scenarioCompany() {
 			s.Note = "Предшествующая цепочка членства не завершилась"
 		}
 	}
-	scenarioNote("company", "M11", "NOT_WIRED", "Есть internal/usecase/invitationexpiry, обработчик истечения приглашений не подключён к запуску. Дедлайн при Accept проверяется отдельно")
+	scenarioCheck("company", "M11", "Истечение приглашения по таймеру через Company и OpenFGA", func() {
+		created := field(scenarioRPC(service, "CreateCompany", object{"create_request_id": uuid.NewString(), "details": object{"name": "Invitation expiry audit"}}, owner), "company")
+		id := text(created, "id")
+		grant("company", id)
+		membership := "careeria.company.v1.MembershipService"
+		result := scenarioRPC(membership, "InviteMember", object{"company_id": id, "expected_company_version": created["version"], "create_request_id": uuid.NewString(), "invitee_identity_id": fixture["peer"], "proposed_role": "MEMBER_ROLE_RECRUITER", "expires_at": time.Now().UTC().Add(4 * time.Second).Format(time.RFC3339Nano)}, owner)
+		invitation := field(result, "invitation")
+		for attempt := 0; attempt < 18; attempt++ {
+			time.Sleep(time.Second)
+			current := field(scenarioRPC(membership, "GetInvitation", object{"company_id": id, "invitation_id": invitation["id"]}, owner), "invitation")
+			if current["status"] == "INVITATION_STATUS_EXPIRED" {
+				return
+			}
+		}
+		panic("Company invitation did not expire")
+	})
 	var c object
 	scenarioCheck("company", "C03", "Обновление с CAS и запрет устаревшей версии", func() {
 		c = field(scenarioRPC(service, "CreateCompany", object{"create_request_id": uuid.NewString(), "details": object{"name": "Scenario verification company"}}, owner), "company")

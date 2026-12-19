@@ -181,3 +181,5 @@ kafka_producer:
   retry_backoff: 200ms
   ack_timeout: 5s
   max_message_bytes: 1048576
+
+invitation_expiry_actor: ""

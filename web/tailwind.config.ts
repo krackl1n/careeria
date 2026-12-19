@@ -11,6 +11,25 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        background: "rgb(var(--background) / <alpha-value>)",
+        foreground: "rgb(var(--foreground) / <alpha-value>)",
+        muted: "rgb(var(--muted) / <alpha-value>)",
+        "muted-foreground": "rgb(var(--muted-foreground) / <alpha-value>)",
+        input: "rgb(var(--input) / <alpha-value>)",
+        border: "rgb(var(--border) / <alpha-value>)",
+        card: "rgb(var(--background) / <alpha-value>)",
+        "card-foreground": "rgb(var(--foreground) / <alpha-value>)",
+        popover: "rgb(var(--background) / <alpha-value>)",
+        "popover-foreground": "rgb(var(--foreground) / <alpha-value>)",
+        accent: "rgb(var(--muted) / <alpha-value>)",
+        "accent-foreground": "rgb(var(--foreground) / <alpha-value>)",
+        secondary: "rgb(var(--muted) / <alpha-value>)",
+        "secondary-foreground": "rgb(var(--foreground) / <alpha-value>)",
+        primary: "#2563eb",
+        ring: "#3b82f6",
+        destructive: "#be123c",
+        "primary-foreground": "#fff",
+        "destructive-foreground": "#fff",
         brand: {
           50: "#eff6ff",
           100: "#dbeafe",
@@ -22,6 +41,7 @@ const config: Config = {
           700: "#1d4ed8",
           800: "#1e40af",
           900: "#1e3a8a",
+          950: "#172554",
         },
         sidebar: {
           DEFAULT: "#151f32",
@@ -57,7 +77,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [require("tailwindcss-animate")],
 };
 
 export default config;

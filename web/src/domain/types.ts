@@ -1,14 +1,8 @@
 export type UserRole =
-  | "CANDIDATE"
-  | "RECRUITER"
-  | "HIRING_MANAGER"
-  | "COMPANY_ADMIN";
+  "CANDIDATE" | "RECRUITER" | "HIRING_MANAGER" | "COMPANY_ADMIN";
 
 export type CompanyMemberRole =
-  | "OWNER"
-  | "ADMIN"
-  | "RECRUITER"
-  | "HIRING_MANAGER";
+  "OWNER" | "ADMIN" | "RECRUITER" | "HIRING_MANAGER";
 
 export type WorkFormat =
   | "WORK_FORMAT_UNSPECIFIED"
@@ -62,9 +56,7 @@ export type VacancyStatus =
   | "VACANCY_STATUS_CLOSED";
 
 export type TaxBasis =
-  | "TAX_BASIS_UNSPECIFIED"
-  | "TAX_BASIS_GROSS"
-  | "TAX_BASIS_NET";
+  "TAX_BASIS_UNSPECIFIED" | "TAX_BASIS_GROSS" | "TAX_BASIS_NET";
 
 export type CompensationPeriod =
   | "COMPENSATION_PERIOD_UNSPECIFIED"
@@ -109,32 +101,17 @@ export type InterviewType =
   | "BAR_RAISER"
   | "EXECUTIVE";
 
-export type MeetingFormat =
-  | "ONLINE_LIVEKIT"
-  | "ONSITE"
-  | "EXTERNAL_LINK";
+export type MeetingFormat = "ONLINE_LIVEKIT" | "ONSITE" | "EXTERNAL_LINK";
 
 export type InterviewStatus =
-  | "SCHEDULED"
-  | "IN_PROGRESS"
-  | "COMPLETED"
-  | "CANCELLED";
+  "SCHEDULED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
 
 export type OfferStatus =
-  | "DRAFT"
-  | "SENT"
-  | "ACCEPTED"
-  | "DECLINED"
-  | "REVOKED"
-  | "EXPIRED";
+  "DRAFT" | "SENT" | "ACCEPTED" | "DECLINED" | "REVOKED" | "EXPIRED";
 
 export type AssessmentType = "QUIZ" | "PRACTICAL_CODE" | "LIVE_CODING";
 export type AssessmentSessionStatus =
-  | "SCHEDULED"
-  | "IN_PROGRESS"
-  | "SUBMITTED"
-  | "EVALUATED"
-  | "EXPIRED";
+  "SCHEDULED" | "IN_PROGRESS" | "SUBMITTED" | "EVALUATED" | "EXPIRED";
 
 export type ScoringStrategyType = "STRICT_AUTO" | "WEIGHTED" | "RUBRIC";
 
@@ -145,6 +122,7 @@ export interface CalendarDate {
 }
 
 export interface SessionUser {
+  city?: string;
   id: string;
   subject: string;
   email: string;
@@ -161,14 +139,24 @@ export interface SessionUser {
   candidateId?: string;
   department?: string;
   emailVerified: boolean;
-  assuranceLevel: "SELF_DECLARED" | "ORGANIZATION_ASSERTED" | "IDENTITY_VERIFIED";
+  assuranceLevel:
+    "SELF_DECLARED" | "ORGANIZATION_ASSERTED" | "IDENTITY_VERIFIED";
 }
 
 export interface BffSessionResponse {
+  expiresAt?: number;
+  googleEnabled?: boolean;
+  workspaces?: { value: string; label: string }[];
+  invitations?: {
+    id: string;
+    company: string;
+    role: CompanyMemberRole;
+    expiresAt: string;
+  }[];
   authenticated: boolean;
   user: SessionUser | null;
   csrfToken: string;
-  gatewayMode: "gateway" | "demo" | "auto-fallback";
+  gatewayMode: "gateway";
   gatewayConnected: boolean;
 }
 
@@ -199,7 +187,13 @@ export interface Vacancy {
   status: VacancyStatus;
   version: number;
   title: string;
-  specialization: "SOFTWARE_DEV" | "ANALYTICS" | "QA" | "DESIGN_UX" | "MANAGEMENT";
+  specialization:
+    | "UNSPECIFIED"
+    | "SOFTWARE_DEV"
+    | "ANALYTICS"
+    | "QA"
+    | "DESIGN_UX"
+    | "MANAGEMENT";
   seniority: SeniorityLevel;
   description: string;
   responsibilities: string[];
@@ -270,6 +264,7 @@ export interface ResumeVersion {
 }
 
 export interface Resume {
+  downloadable?: boolean;
   resumeId: string;
   candidateId: string;
   title: string;
@@ -345,9 +340,8 @@ export interface JobOffer {
   startDate: string;
   expiresAt: string;
   benefits: string[];
-  signedPdfFilename: string;
-  signedPdfSizeLabel: string;
   digitalSignatureVerified: boolean;
+  signedPdfSha256?: string;
   managerApproved: boolean;
   status: OfferStatus;
   createdAt: string;
@@ -388,6 +382,13 @@ export interface TestCaseResult {
 }
 
 export interface InterviewSession {
+  hasReviewerFeedback?: boolean;
+  revision?: number;
+  messages?: { id: string; author: string; text: string; time: string }[];
+  scoringStrategy?: ScoringStrategyType;
+  autoWeightPercent?: number;
+  passingScore?: number;
+  confirmation?: "PENDING" | "CONFIRMED" | "DECLINED";
   interviewId: string;
   applicationId: string;
   vacancyId: string;
@@ -405,7 +406,7 @@ export interface InterviewSession {
   taskTitle: string;
   taskDescription: string;
   taskConstraints: string[];
-  language: "go" | "typescript" | "python" | "sql";
+  language: "go" | "typescript" | "python" | "sql" | "text";
   code: string;
   testResults: TestCaseResult[];
   checklistCriteria: InterviewCriterionScore[];
@@ -413,6 +414,8 @@ export interface InterviewSession {
 }
 
 export interface JobApplication {
+  submissionRevision?: string;
+  resumeDownloadable?: boolean;
   applicationId: string;
   applicationCode: string;
   vacancyId: string;
@@ -428,10 +431,13 @@ export interface JobApplication {
   candidateSkills: string[];
   resumeId?: string;
   resumeFilename?: string;
+  resumeVersionId?: string;
+  coverLetter?: string;
   source: string;
   currentStage: PipelineStage;
   matchScore: number;
   waitingHours: number;
+  reviewStatus?: "REQUESTED" | "APPROVED" | "DECLINED";
   managerApproved: boolean;
   managerApprovalNote?: string;
   interviewScore?: number;
@@ -446,6 +452,7 @@ export interface JobApplication {
 }
 
 export interface ChatMessage {
+  automatic?: boolean;
   messageId: string;
   conversationId: string;
   senderId: string;
@@ -484,6 +491,8 @@ export interface Conversation {
 }
 
 export interface EvaluationChecklistTemplate {
+  quiz?: CandidateAssessmentAssignment["questions"];
+  companyId: string;
   checklistId: string;
   title: string;
   department: string;
@@ -492,7 +501,12 @@ export interface EvaluationChecklistTemplate {
   autoWeightPercent: number;
   manualWeightPercent: number;
   passingScore: number;
-  criteria: { id: string; title: string; description: string; weight: number }[];
+  criteria: {
+    id: string;
+    title: string;
+    description: string;
+    weight: number;
+  }[];
   taskTitle: string;
   taskType: AssessmentType;
   timeLimitMinutes: number;
@@ -521,6 +535,7 @@ export interface CandidateAssessmentAssignment {
 }
 
 export interface CompanyMember {
+  companyId?: string;
   memberId: string;
   identityId: string;
   fullName: string;
@@ -530,11 +545,14 @@ export interface CompanyMember {
   role: CompanyMemberRole;
   accessibleDepartments: string;
   vacanciesCount?: number;
-  status: "ACTIVE" | "INVITED" | "SUSPENDED";
+  status: "ACTIVE" | "INVITED" | "SUSPENDED" | "REMOVED";
+  version?: number;
+  expiresAt?: string;
   joinedAt: string;
 }
 
 export interface CompanyProfile {
+  status?: "ACTIVE" | "BLOCKED";
   companyId: string;
   name: string;
   legalName: string;
@@ -576,15 +594,28 @@ export interface HrisIntegrationConfig {
   signingKeyFingerprint: string;
   lastSyncAt: string;
   lastTransferredSummary: string;
+  simulation?: {
+    count: number;
+    at: string;
+    exportEnabled: boolean;
+    importEnabled: boolean;
+  };
   deliveries: HrisWebhookDelivery[];
 }
 
 export interface AuditEventRecord {
+  companyId?: string;
   id: string;
   actorName: string;
   actorInitials: string;
   actorRole: UserRole;
-  category: "STAGE_CHANGE" | "APPROVAL" | "PUBLICATION" | "SECURITY" | "HRIS_SYNC" | "ROLE_CHANGE";
+  category:
+    | "STAGE_CHANGE"
+    | "APPROVAL"
+    | "PUBLICATION"
+    | "SECURITY"
+    | "HRIS_SYNC"
+    | "ROLE_CHANGE";
   badgeLabel: string;
   summary: string;
   targetId?: string;
@@ -592,8 +623,15 @@ export interface AuditEventRecord {
 }
 
 export interface InAppNotification {
+  contactRequest?: {
+    candidateId: string;
+    companyId: string;
+    status: "pending" | "accepted" | "declined";
+  };
   id: string;
   recipientRole: UserRole;
+  candidateId?: string;
+  companyId?: string;
   title: string;
   body: string;
   category: "APPLICATION" | "INTERVIEW" | "OFFER" | "CHAT" | "SYSTEM";

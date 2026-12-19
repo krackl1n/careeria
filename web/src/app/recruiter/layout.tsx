@@ -1,6 +1,12 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import React from "react";
+import Candidate from "../candidate/layout";
+import Admin from "../admin/layout";
+import Manager from "../manager/layout";
+import { useSessionQuery } from "@/components/providers";
+
 import Link from "next/link";
 import {
   BarChart3,
@@ -24,7 +30,7 @@ const RECRUITER_NAV: SidebarNavItem[] = [
   { href: "/recruiter/calendar", label: "Календарь встреч", icon: Calendar },
   { href: "/recruiter/messages", label: "Сообщения", icon: MessageSquare },
   { href: "/recruiter/analytics", label: "Аналитика", icon: BarChart3 },
-  { href: "/candidate/settings", label: "Настройки", icon: Settings },
+  { href: "/recruiter/settings", label: "Настройки", icon: Settings },
 ];
 
 export default function RecruiterWorkspaceLayout({
@@ -32,30 +38,34 @@ export default function RecruiterWorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { data: session } = useSessionQuery();
+  if (session?.user?.role === "CANDIDATE")
+    return <Candidate>{children}</Candidate>;
+  if (session?.user?.role === "COMPANY_ADMIN") return <Admin>{children}</Admin>;
+  if (session?.user?.role === "HIRING_MANAGER")
+    return <Manager>{children}</Manager>;
   return (
     <WorkspaceShell
-      portalSubtitle="ENTERPRISE HR"
-      navItems={RECRUITER_NAV}
-      defaultUserName="Елена Романова"
-      defaultUserRole="Рекрутер"
-      defaultInitials="ЕР"
-      topBreadcrumb={
-        <span>
-          Рабочее место подбора <span className="mx-1 text-slate-400">›</span>{" "}
-          <strong className="text-slate-800 dark:text-slate-100">
-            ООО «Карерия Технологии»
-          </strong>
-        </span>
+      portalSubtitle="Подбор персонала"
+      navItems={
+        session?.user?.companyRole === "OWNER"
+          ? [
+              ...RECRUITER_NAV,
+              { href: "/admin", label: "Управление компанией", icon: Settings },
+            ]
+          : RECRUITER_NAV
       }
-      searchPlaceholder="Поиск кандидатов, вакансий..."
+      defaultUserName="Профиль"
+      defaultUserRole="Рекрутер"
+      defaultInitials=""
+      searchPlaceholder="Поиск вакансий"
       headerRightSlot={
-        <Link
-          href="/recruiter/vacancies/new"
-          className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Создать вакансию
-        </Link>
+        <Button asChild size="sm" className="hidden sm:inline-flex">
+          <Link href="/recruiter/vacancies/new">
+            <Plus className="h-3.5 w-3.5" />
+            Создать вакансию
+          </Link>
+        </Button>
       }
     >
       {children}

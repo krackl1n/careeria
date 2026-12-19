@@ -2,7 +2,7 @@ package authentication
 
 import (
 	"context"
-	"encoding/json"
+
 	"testing"
 	"time"
 
@@ -43,11 +43,7 @@ func TestRegisterIdentityWithEmail(t *testing.T) {
 	require.Equal(t, identitydomain.EmailAddress("user@example.com"), fixture.identities.created.Emails[0].Address)
 	require.Equal(t, fixture.identities.created.ID, fixture.profiles.created.IdentityID)
 	require.Equal(t, "Иванов", fixture.profiles.created.FamilyName)
-	require.Equal(t, identityprofiledomain.EventTypeUpdated, fixture.outbox.created.EventType)
-	require.Equal(t, identityprofiledomain.AggregateType, fixture.outbox.created.AggregateType)
-	var profileEvent identityprofiledomain.UpdatedEvent
-	require.NoError(t, json.Unmarshal(fixture.outbox.created.Payload, &profileEvent))
-	require.Equal(t, fixture.profiles.created.IdentityID.UUID().String(), profileEvent.IdentitySub)
+	require.Zero(t, fixture.outbox.created)
 	require.Equal(t, passworddomain.Hash("encoded-password"), fixture.passwords.created.Credential.Hash)
 	require.Equal(t, fixture.identities.created.ID, fixture.passwords.created.IdentityID)
 	require.Equal(t, 1, fixture.verifications.emailCalls)
@@ -272,7 +268,10 @@ func (r *registrationProfileRepository) Create(_ context.Context, profile *ident
 	return nil
 }
 
-func (*registrationProfileRepository) Get(context.Context, identitydomain.ID) (*identityprofiledomain.Profile, error) {
+func (r *registrationProfileRepository) Get(context.Context, identitydomain.ID) (*identityprofiledomain.Profile, error) {
+	if r.created != nil {
+		return r.created, nil
+	}
 	return nil, identityprofiledomain.ErrNotFound
 }
 
@@ -381,3 +380,7 @@ type registrationClock struct {
 }
 
 func (c registrationClock) Now() time.Time { return c.now }
+
+func (*registrationIdentityRepository) DiscardRegistration(context.Context, *identitydomain.EmailAddress, *identitydomain.PhoneNumber) error {
+	return nil
+}

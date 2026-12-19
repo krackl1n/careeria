@@ -49,7 +49,7 @@ func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependenci
 	d.Closer.Add(d.Postgres)
 	d.Storage, err = minio.New(cfg.Storage)
 	if err != nil {
-		return nil, fmt.Errorf("create MinIO client: %w", err)
+		return nil, fmt.Errorf("create S3 client: %w", err)
 	}
 	d.Closer.Add(d.Storage)
 	if err := d.Storage.Initialize(ctx); err != nil {

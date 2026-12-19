@@ -30,7 +30,7 @@ func (s *Service) SubmitTaskSolution(
 		return readmodel.SubmissionResult{}, 0, apperr.Dependency("load session scope", err)
 	}
 
-	if err := s.authorizer.Authorize(ctx, actorID, scope, access.ExecuteSession); err != nil {
+	if err := s.authorizeSession(ctx, actorID, scope, access.ExecuteSession); err != nil {
 		return readmodel.SubmissionResult{}, 0, apperr.Access("authorize session", err)
 	}
 

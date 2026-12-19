@@ -107,7 +107,7 @@ func (c *Client) IssueAccess(ctx context.Context, sessionID, actor uuid.UUID, ex
 	if err := c.createRoom(ctx, room); err != nil {
 		return readmodel.LiveCodingAccess{}, err
 	}
-	token, err := c.token(actor.String(), expires, map[string]any{"room": room, "roomJoin": true, "canSubscribe": true, "canPublish": true, "canPublishData": false})
+	token, err := c.token(actor.String(), expires, map[string]any{"room": room, "roomJoin": true, "canSubscribe": true, "canPublish": true, "canPublishData": true})
 	if err != nil {
 		return readmodel.LiveCodingAccess{}, fmt.Errorf("sign LiveKit access: %w", err)
 	}

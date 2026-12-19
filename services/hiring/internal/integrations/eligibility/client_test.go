@@ -15,7 +15,12 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+func (s candidateStub) GetResume(context.Context, *candidatepb.GetResumeRequest, ...grpc.CallOption) (*candidatepb.GetResumeResponse, error) {
+	return s.resume, s.err
+}
+
 type candidateStub struct {
+	resume *candidatepb.GetResumeResponse
 	result *candidatepb.GetMyProfileResponse
 	err    error
 	actor  uuid.UUID
@@ -79,7 +84,7 @@ func TestRequireApplicable(t *testing.T) {
 			}
 			calls := 0
 			client := New(candidateStub{result: &candidatepb.GetMyProfileResponse{Profile: &candidatepb.MyProfile{Profile: profile}}, err: tc.candidateError, actor: actor, t: t}, vacancyStub{id: resultID, err: tc.vacancyError, calls: &calls})
-			err := client.RequireApplicable(t.Context(), actor, candidate, vacancy)
+			_, err := client.RequireApplicable(t.Context(), actor, candidate, vacancy)
 			if (err != nil) != tc.failure || (tc.want != nil && !errors.Is(err, tc.want)) || calls != tc.vacancyCalls {
 				t.Fatalf("error=%v, calls=%d", err, calls)
 			}
@@ -88,4 +93,25 @@ func TestRequireApplicable(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestResumeSelection(t *testing.T) {
+	actor, candidate := uuid.New(), uuid.New()
+	id, version := uuid.NewString(), uuid.NewString()
+	doc := &candidatepb.Resume{ResumeId: id, ActiveVersionId: &version, CandidateId: candidate.String(), Lifecycle: candidatepb.ResumeLifecycle_RESUME_LIFECYCLE_ACTIVE, Title: "CV.pdf"}
+	v := &candidatepb.ResumeVersion{ResumeId: id, ResumeVersionId: version, Status: candidatepb.ResumeVersionStatus_RESUME_VERSION_STATUS_READY}
+	c := New(candidateStub{resume: &candidatepb.GetResumeResponse{Resume: doc, ActiveVersion: v}}, nil)
+	if title, err := c.ResumeTitle(t.Context(), actor, candidate, id, version); err != nil || title != doc.Title {
+		t.Fatalf("resume: %q, %v", title, err)
+	}
+	reject := func(owner uuid.UUID, requested string) {
+		t.Helper()
+		if _, err := c.ResumeTitle(t.Context(), actor, owner, id, requested); !errors.Is(err, domain.ErrIneligible) {
+			t.Fatalf("accepted invalid selection: %v", err)
+		}
+	}
+	reject(uuid.New(), version)
+	reject(candidate, uuid.NewString())
+	v.Status = candidatepb.ResumeVersionStatus_RESUME_VERSION_STATUS_CHECKING
+	reject(candidate, version)
 }

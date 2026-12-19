@@ -21,3 +21,11 @@ func (h *QueryHandler) ListCompanyVacancies(ctx context.Context, req *pb.ListCom
 
 	return converter.ToListCompanyResponse(result, input)
 }
+
+func (h *QueryHandler) ListPublishedVacancies(ctx context.Context, req *pb.ListPublishedVacanciesRequest) (*pb.ListPublishedVacanciesResponse, error) {
+	page, err := h.ListCompanyVacancies(ctx, &pb.ListCompanyVacanciesRequest{CompanyId: "00000000-0000-0000-0000-000000000000", View: pb.VacancyView_VACANCY_VIEW_PUBLIC, PageToken: req.GetPageToken(), PageSize: req.GetPageSize()})
+	if err != nil {
+		return nil, err
+	}
+	return &pb.ListPublishedVacanciesResponse{Vacancies: page.Vacancies, NextPageToken: page.NextPageToken}, nil
+}

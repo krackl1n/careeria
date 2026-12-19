@@ -35,6 +35,30 @@
       ],
       "type": "object"
     },
+    "ApplicationServiceEditSubmissionBody": {
+      "properties": {
+        "coverLetter": {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "expectedRevision": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        },
+        "hide": {
+          "type": "boolean"
+        },
+        "resumeId": {
+          "type": "string"
+        },
+        "resumeVersionId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "ApplicationServiceRejectApplicationBody": {
       "properties": {
         "code": {
@@ -63,6 +87,25 @@
         "expectedVersion",
         "code"
       ],
+      "type": "object"
+    },
+    "ApplicationServiceReviewApplicationBody": {
+      "properties": {
+        "decision": {
+          "enum": [
+            "REQUESTED",
+            "APPROVED",
+            "DECLINED"
+          ],
+          "type": "string"
+        },
+        "expectedVersion": {
+          "format": "int64",
+          "type": "string",
+          "x-exclusive-minimum": true,
+          "x-minimum": 0
+        }
+      },
       "type": "object"
     },
     "ApplicationServiceWithdrawApplicationBody": {
@@ -1805,12 +1848,18 @@
         "requiredExperience": {
           "type": "string"
         },
+        "seniority": {
+          "type": "string"
+        },
         "skills": {
           "items": {
             "$ref": "#/definitions/v1VacancySkillInput",
             "type": "object"
           },
           "type": "array"
+        },
+        "specialization": {
+          "type": "string"
         },
         "title": {
           "pattern": "[^[:space:]]",
@@ -1835,7 +1884,7 @@
       ],
       "type": "object"
     },
-    "careeriaCandidateV1WorkFormat": {
+    "careeriacandidatev1WorkFormat": {
       "default": "WORK_FORMAT_UNSPECIFIED",
       "enum": [
         "WORK_FORMAT_UNSPECIFIED",
@@ -1845,7 +1894,7 @@
       ],
       "type": "string"
     },
-    "careeriaVacancyV1WorkFormat": {
+    "careeriavacancyv1WorkFormat": {
       "default": "WORK_FORMAT_UNSPECIFIED",
       "enum": [
         "WORK_FORMAT_UNSPECIFIED",
@@ -1855,7 +1904,7 @@
       ],
       "type": "string"
     },
-    "companyV1VerificationState": {
+    "companyv1VerificationState": {
       "default": "VERIFICATION_STATE_UNSPECIFIED",
       "enum": [
         "VERIFICATION_STATE_UNSPECIFIED",
@@ -2035,6 +2084,15 @@
         "candidateId": {
           "type": "string"
         },
+        "companyId": {
+          "type": "string"
+        },
+        "companyName": {
+          "type": "string"
+        },
+        "coverLetter": {
+          "type": "string"
+        },
         "createdAt": {
           "format": "date-time",
           "type": "string"
@@ -2045,11 +2103,33 @@
         "id": {
           "type": "string"
         },
+        "resumeId": {
+          "type": "string"
+        },
+        "resumeTitle": {
+          "type": "string"
+        },
+        "resumeVersionId": {
+          "type": "string"
+        },
+        "reviewStatus": {
+          "type": "string"
+        },
+        "reviewVacancyTitle": {
+          "type": "string"
+        },
+        "submissionRevision": {
+          "format": "int64",
+          "type": "string"
+        },
         "updatedAt": {
           "format": "date-time",
           "type": "string"
         },
         "vacancyId": {
+          "type": "string"
+        },
+        "vacancyTitle": {
           "type": "string"
         },
         "version": {
@@ -2062,6 +2142,18 @@
     "v1ApplyVacancyRequest": {
       "properties": {
         "candidateId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "coverLetter": {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "resumeId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "resumeVersionId": {
           "format": "uuid",
           "type": "string"
         },
@@ -2417,6 +2509,28 @@
         },
         "session": {
           "$ref": "#/definitions/v1AssessmentSession"
+        }
+      },
+      "type": "object"
+    },
+    "v1AuthenticateWithGoogleRequest": {
+      "properties": {
+        "authorizationTransactionId": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "idToken": {
+          "maxLength": 8192,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1AuthenticateWithGoogleResponse": {
+      "properties": {
+        "context": {
+          "$ref": "#/definitions/v1AuthenticationContext"
         }
       },
       "type": "object"
@@ -3000,7 +3114,7 @@
         },
         "workFormats": {
           "items": {
-            "$ref": "#/definitions/careeriaCandidateV1WorkFormat"
+            "$ref": "#/definitions/careeriacandidatev1WorkFormat"
           },
           "type": "array"
         }
@@ -3213,7 +3327,7 @@
           "type": "string"
         },
         "verificationState": {
-          "$ref": "#/definitions/companyV1VerificationState"
+          "$ref": "#/definitions/companyv1VerificationState"
         },
         "verifiedAt": {
           "format": "date-time",
@@ -3681,6 +3795,9 @@
         "conversationId": {
           "type": "string"
         },
+        "displayName": {
+          "type": "string"
+        },
         "identityId": {
           "type": "string"
         },
@@ -3855,6 +3972,11 @@
     },
     "v1CreateDirectConversationRequest": {
       "properties": {
+        "directTopic": {
+          "description": "Opaque, participant-bound display context. Never used for access control.",
+          "maxLength": 4096,
+          "type": "string"
+        },
         "operationId": {
           "format": "uuid",
           "type": "string"
@@ -3947,6 +4069,15 @@
       },
       "type": "object"
     },
+    "v1CreatePublicOAuthClientResponse": {
+      "properties": {
+        "oauthClient": {
+          "$ref": "#/definitions/v1OAuthClient",
+          "readOnly": true
+        }
+      },
+      "type": "object"
+    },
     "v1CreateRevisionResponse": {
       "properties": {
         "revision": {
@@ -3955,6 +4086,15 @@
         "templateVersion": {
           "format": "int64",
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1CreateSigningKeyResponse": {
+      "properties": {
+        "signingKey": {
+          "$ref": "#/definitions/v1SigningKey",
+          "readOnly": true
         }
       },
       "type": "object"
@@ -4116,6 +4256,9 @@
           "$ref": "#/definitions/v1ConversationMessageView"
         }
       },
+      "type": "object"
+    },
+    "v1EditSubmissionResponse": {
       "type": "object"
     },
     "v1Education": {
@@ -4405,6 +4548,25 @@
       ],
       "type": "object"
     },
+    "v1Execution": {
+      "properties": {
+        "executionTimeMs": {
+          "format": "int64",
+          "type": "string"
+        },
+        "operationId": {
+          "type": "string"
+        },
+        "peakMemoryBytes": {
+          "format": "int64",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1ExecutionStatus"
+        }
+      },
+      "type": "object"
+    },
     "v1ExecutionMetrics": {
       "properties": {
         "executionTimeMs": {
@@ -4417,6 +4579,19 @@
         }
       },
       "type": "object"
+    },
+    "v1ExecutionStatus": {
+      "default": "EXECUTION_STATUS_UNSPECIFIED",
+      "enum": [
+        "EXECUTION_STATUS_UNSPECIFIED",
+        "EXECUTION_STATUS_PENDING",
+        "EXECUTION_STATUS_RUNNING",
+        "EXECUTION_STATUS_PASSED",
+        "EXECUTION_STATUS_FAILED",
+        "EXECUTION_STATUS_COMPILATION_ERROR",
+        "EXECUTION_STATUS_TIMEOUT"
+      ],
+      "type": "string"
     },
     "v1ExperienceDetails": {
       "description": "Сведения об одном месте работы и периоде занятости.",
@@ -4725,6 +4900,10 @@
     },
     "v1GetCandidateProfileResponse": {
       "properties": {
+        "peerIdentityId": {
+          "description": "Получатель в сервисе сообщений, только по явному запросу.",
+          "type": "string"
+        },
         "profile": {
           "$ref": "#/definitions/v1CandidateDocument"
         }
@@ -4743,6 +4922,9 @@
       "properties": {
         "conversation": {
           "$ref": "#/definitions/v1Conversation"
+        },
+        "directTopic": {
+          "type": "string"
         },
         "lastReadSequence": {
           "format": "int64",
@@ -5084,6 +5266,17 @@
       },
       "type": "object"
     },
+    "v1GetRecipientEmailResponse": {
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "identityId": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1GetResumeDownloadURLResponse": {
       "properties": {
         "expiresAt": {
@@ -5173,6 +5366,9 @@
     "v1GetUserInfoResponse": {
       "description": "Поддерживаемые claims UserInfo для текущей identity.",
       "properties": {
+        "city": {
+          "type": "string"
+        },
         "email": {
           "format": "email",
           "type": "string",
@@ -5232,6 +5428,14 @@
       "required": [
         "vacancy"
       ],
+      "type": "object"
+    },
+    "v1GetVacancyContactResponse": {
+      "properties": {
+        "peerIdentityId": {
+          "type": "string"
+        }
+      },
       "type": "object"
     },
     "v1GetVerificationRequestResponse": {
@@ -5760,6 +5964,21 @@
       },
       "type": "object"
     },
+    "v1ListApplicationsResponse": {
+      "properties": {
+        "applications": {
+          "items": {
+            "$ref": "#/definitions/v1Application",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1ListCompanyTemplatesResponse": {
       "properties": {
         "nextPageToken": {
@@ -5838,6 +6057,17 @@
       },
       "type": "object"
     },
+    "v1ListLanguagesResponse": {
+      "properties": {
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "v1ListMembersResponse": {
       "properties": {
         "companyVersion": {
@@ -5892,6 +6122,33 @@
         },
         "nextPageToken": {
           "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListMyMembershipsResponse": {
+      "properties": {
+        "members": {
+          "items": {
+            "$ref": "#/definitions/v1Member",
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "v1ListPublishedVacanciesResponse": {
+      "properties": {
+        "nextPageToken": {
+          "type": "string"
+        },
+        "vacancies": {
+          "items": {
+            "$ref": "#/definitions/v1Vacancy",
+            "type": "object"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -6137,6 +6394,9 @@
           "format": "date-time",
           "type": "string"
         },
+        "displayName": {
+          "type": "string"
+        },
         "id": {
           "type": "string"
         },
@@ -6347,6 +6607,57 @@
       },
       "type": "object"
     },
+    "v1OAuthClient": {
+      "properties": {
+        "clientId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "description": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "id": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "name": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "redirectUris": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "refreshTokensEnabled": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "requirePkce": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "updatedAt": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1OAuthClientSummary": {
       "description": "Публичные сведения OAuth-клиента, показанные пользователю.",
       "properties": {
@@ -6499,6 +6810,14 @@
         "PIPELINE_STAGE_WITHDRAWN"
       ],
       "type": "string"
+    },
+    "v1PollResponse": {
+      "properties": {
+        "execution": {
+          "$ref": "#/definitions/v1Execution"
+        }
+      },
+      "type": "object"
     },
     "v1PollSubmissionResultResponse": {
       "properties": {
@@ -6806,6 +7125,15 @@
     },
     "v1RegistrationProfile": {
       "properties": {
+        "city": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "contactPhone": {
+          "pattern": "^\\+[1-9][0-9]{7,14}$",
+          "type": "string"
+        },
         "familyName": {
           "maxLength": 255,
           "minLength": 1,
@@ -6937,6 +7265,17 @@
       },
       "type": "object"
     },
+    "v1RequireActiveIdentitiesResponse": {
+      "properties": {
+        "displayNames": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
     "v1ResolveBindingReleaseResponse": {
       "properties": {
         "binding": {
@@ -6944,6 +7283,18 @@
         },
         "file": {
           "$ref": "#/definitions/v1StoredFile"
+        }
+      },
+      "type": "object"
+    },
+    "v1ResolveRetainedFilesResponse": {
+      "properties": {
+        "files": {
+          "items": {
+            "$ref": "#/definitions/v1RetainedFile",
+            "type": "object"
+          },
+          "type": "array"
         }
       },
       "type": "object"
@@ -7117,6 +7468,28 @@
         "RESUME_VERSION_STATUS_CANCELLED"
       ],
       "type": "string"
+    },
+    "v1RetainedFile": {
+      "properties": {
+        "bindingId": {
+          "type": "string"
+        },
+        "fileId": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1ReviewApplicationResponse": {
+      "properties": {
+        "application": {
+          "$ref": "#/definitions/v1Application"
+        }
+      },
+      "type": "object"
     },
     "v1ReviewScore": {
       "properties": {
@@ -7483,6 +7856,46 @@
       },
       "type": "object"
     },
+    "v1SigningKey": {
+      "properties": {
+        "activatedAt": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "algorithm": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "id": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "keyId": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "notBefore": {
+          "format": "date-time",
+          "readOnly": true,
+          "type": "string"
+        },
+        "publicJwk": {
+          "readOnly": true,
+          "type": "string"
+        },
+        "status": {
+          "readOnly": true,
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "v1SkillLevel": {
       "default": "SKILL_LEVEL_UNSPECIFIED",
       "enum": [
@@ -7639,6 +8052,14 @@
       },
       "type": "object"
     },
+    "v1SubmitResponse": {
+      "properties": {
+        "execution": {
+          "$ref": "#/definitions/v1Execution"
+        }
+      },
+      "type": "object"
+    },
     "v1SubmitTaskSolutionResponse": {
       "properties": {
         "sessionVersion": {
@@ -7761,6 +8182,24 @@
         },
         "version": {
           "format": "int64",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "v1TestSuite": {
+      "properties": {
+        "downloadUrl": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "fileId": {
+          "type": "string"
+        },
+        "sha256": {
           "type": "string"
         }
       },
@@ -7937,6 +8376,10 @@
           "description": "Идентификатор компании.",
           "type": "string"
         },
+        "companyName": {
+          "description": "Название компании на момент создания вакансии.",
+          "type": "string"
+        },
         "details": {
           "$ref": "#/definitions/v1VacancyDetails"
         },
@@ -7970,6 +8413,9 @@
         "requiredExperience": {
           "type": "string"
         },
+        "seniority": {
+          "type": "string"
+        },
         "skills": {
           "items": {
             "$ref": "#/definitions/v1VacancySkill",
@@ -7977,11 +8423,14 @@
           },
           "type": "array"
         },
+        "specialization": {
+          "type": "string"
+        },
         "title": {
           "type": "string"
         },
         "workFormat": {
-          "$ref": "#/definitions/careeriaVacancyV1WorkFormat"
+          "$ref": "#/definitions/careeriavacancyv1WorkFormat"
         }
       },
       "type": "object"
@@ -8004,12 +8453,18 @@
         "requiredExperience": {
           "type": "string"
         },
+        "seniority": {
+          "type": "string"
+        },
         "skills": {
           "items": {
             "$ref": "#/definitions/v1VacancySkillInput",
             "type": "object"
           },
           "type": "array"
+        },
+        "specialization": {
+          "type": "string"
         },
         "title": {
           "pattern": "[^[:space:]]",
@@ -9230,6 +9685,37 @@
         ]
       }
     },
+    "/api/v1/authentication/google": {
+      "post": {
+        "operationId": "AuthenticateWithGoogle",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1AuthenticateWithGoogleRequest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AuthenticateWithGoogleResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "security": [],
+        "summary": "Войти через Google с привязкой к транзакции авторизации",
+        "tags": [
+          "Authentication UI"
+        ]
+      }
+    },
     "/api/v1/authentication/methods": {
       "get": {
         "operationId": "GetAuthenticationMethods",
@@ -9482,6 +9968,13 @@
             "name": "candidateId",
             "required": true,
             "type": "string"
+          },
+          {
+            "description": "Запросить получателя личного сообщения при наличии доступа к анкете.",
+            "in": "query",
+            "name": "resolveChatRecipient",
+            "required": false,
+            "type": "boolean"
           }
         ],
         "responses": {
@@ -12800,8 +13293,56 @@
       }
     },
     "/api/v1/hiring/applications": {
+      "get": {
+        "description": "Укажите ровно один фильтр, candidateId, vacancyId или reviewCompanyId. В ответ попадут только доступные пользователю отклики. Для продолжения передайте nextPageToken в параметре pageToken.",
+        "operationId": "ListApplications",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "query",
+            "name": "candidateId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "query",
+            "name": "vacancyId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "format": "uuid",
+            "in": "query",
+            "name": "reviewCompanyId",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListApplicationsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить отклики кандидата или вакансии",
+        "tags": [
+          "Application"
+        ]
+      },
       "post": {
-        "description": "Создаёт активный отклик кандидата на вакансию.",
+        "description": "Создаёт отклик. При выборе резюме указываются документ и его текущая проверенная версия. Письмо может содержать до 4000 символов.",
         "operationId": "HiringApplyVacancy",
         "parameters": [
           {
@@ -13062,6 +13603,44 @@
         ]
       }
     },
+    "/api/v1/hiring/applications/{applicationId}/review": {
+      "post": {
+        "description": "Автор вакансии запрашивает согласование. Руководитель организации принимает решение однократно.",
+        "operationId": "HiringReviewApplication",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApplicationServiceReviewApplicationBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ReviewApplicationResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Согласовать интервью",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
     "/api/v1/hiring/applications/{applicationId}/stage": {
       "patch": {
         "description": "Выполняет допустимый переход с проверкой ожидаемой версии.",
@@ -13095,6 +13674,44 @@
           }
         },
         "summary": "Изменить этап отклика",
+        "tags": [
+          "Hiring Application"
+        ]
+      }
+    },
+    "/api/v1/hiring/applications/{applicationId}/submission": {
+      "patch": {
+        "description": "Доступно только автору. Передайте новую редакцию письма и при необходимости замену резюме либо флаг удаления из личного списка.",
+        "operationId": "HiringEditSubmission",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "applicationId",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ApplicationServiceEditSubmissionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1EditSubmissionResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Изменить материалы нового отклика или убрать завершённый отклик из личного списка",
         "tags": [
           "Hiring Application"
         ]
@@ -13494,6 +14111,27 @@
         ]
       }
     },
+    "/api/v1/me/memberships": {
+      "get": {
+        "description": "Возвращает активные членства текущего пользователя для выбора рабочего пространства.",
+        "operationId": "ListMyMemberships",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListMyMembershipsResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить список своих организаций",
+        "tags": [
+          "Membership"
+        ]
+      }
+    },
     "/api/v1/notifications/inbox": {
       "get": {
         "description": "Получатель берётся из доверенного контекста; возвращается страница сохранённых уведомлений по убыванию created_at и id. Cursor относится только к этому получателю и не обещает lossless replay.",
@@ -13677,6 +14315,14 @@
             "name": "resumeVersionId",
             "required": true,
             "type": "string"
+          },
+          {
+            "description": "Отклик, предоставляющий доступ только к отправленной версии.",
+            "format": "uuid",
+            "in": "query",
+            "name": "applicationId",
+            "required": false,
+            "type": "string"
           }
         ],
         "responses": {
@@ -13813,6 +14459,45 @@
         "summary": "Завершить текущую identity-сессию",
         "tags": [
           "Identity session"
+        ]
+      }
+    },
+    "/api/v1/vacancies": {
+      "get": {
+        "description": "Возвращает страницу открытых вакансий без авторизации. Для следующей страницы передайте nextPageToken в параметре pageToken.",
+        "operationId": "ListPublishedVacancies",
+        "parameters": [
+          {
+            "format": "int32",
+            "in": "query",
+            "maximum": 100,
+            "minimum": 0,
+            "name": "pageSize",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "in": "query",
+            "name": "pageToken",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListPublishedVacanciesResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "security": [],
+        "summary": "Получить опубликованные вакансии",
+        "tags": [
+          "VacancyQuery"
         ]
       }
     },
@@ -13976,6 +14661,36 @@
           }
         },
         "summary": "Закрыть вакансию",
+        "tags": [
+          "Vacancies"
+        ]
+      }
+    },
+    "/api/v1/vacancies/{vacancyId}/contact": {
+      "get": {
+        "description": "Возвращает идентификатор автора опубликованной вакансии для создания личного диалога без подачи отклика.",
+        "operationId": "GetVacancyContact",
+        "parameters": [
+          {
+            "format": "uuid",
+            "in": "path",
+            "name": "vacancyId",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetVacancyContactResponse"
+            }
+          },
+          "default": {
+            "$ref": "#/responses/Error"
+          }
+        },
+        "summary": "Получить адресата для вопроса по вакансии",
         "tags": [
           "Vacancies"
         ]

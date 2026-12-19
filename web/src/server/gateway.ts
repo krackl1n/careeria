@@ -17,32 +17,22 @@ export interface GatewayCallResult<T> {
   requestId: string;
 }
 
-export function getBffMode(): "auto" | "gateway" | "demo" {
-  const raw = (process.env.BFF_MODE || "auto").toLowerCase();
-  if (raw === "gateway" || raw === "demo") return raw;
-  return "auto";
-}
-
 export function getApiGatewayUrl(): string {
-  return (process.env.API_GATEWAY_URL || "http://localhost:8080").replace(/\/+$/, "");
+  return (process.env.API_GATEWAY_URL || "http://localhost:8080").replace(
+    /\/+$/,
+    "",
+  );
 }
 
 export async function callApiGateway<T>(
-  options: GatewayCallOptions
+  options: GatewayCallOptions,
 ): Promise<GatewayCallResult<T>> {
   const requestId = crypto.randomUUID();
-  const mode = getBffMode();
-  if (mode === "demo") {
-    return {
-      ok: false,
-      reachable: false,
-      status: 0,
-      requestId,
-    };
-  }
-
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 1200);
+  const timer = setTimeout(
+    () => controller.abort(),
+    options.timeoutMs ?? 10000,
+  );
 
   try {
     const headers: Record<string, string> = {
@@ -59,23 +49,30 @@ export async function callApiGateway<T>(
     const res = await fetch(`${getApiGatewayUrl()}${options.path}`, {
       method: options.method ?? "GET",
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body:
+        options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: controller.signal,
       cache: "no-store",
+      redirect: "manual",
     });
 
     const respReqId = res.headers.get("x-request-id") || requestId;
     const text = await res.text();
-    const parsed = text ? (JSON.parse(text) as T & { error?: { message?: string } }) : undefined;
+    const parsed = text
+      ? (JSON.parse(text) as T & { error?: { message?: string } })
+      : undefined;
 
-    if (!res.ok) {
+    if (
+      !res.ok &&
+      !(res.status === 302 && options.path.startsWith("/oauth2/authorize"))
+    ) {
       return {
         ok: false,
         reachable: true,
         status: res.status,
         errorMessage:
-          (parsed as { error?: { message?: string } } | undefined)?.error?.message ||
-          `API Gateway returned HTTP ${res.status}`,
+          (parsed as { error?: { message?: string } } | undefined)?.error
+            ?.message || `API Gateway returned HTTP ${res.status}`,
         requestId: respReqId,
       };
     }
@@ -101,10 +98,35 @@ export async function callApiGateway<T>(
 }
 
 export async function checkGatewayHealth(): Promise<boolean> {
-  if (getBffMode() === "demo") return false;
   const res = await callApiGateway<unknown>({
     path: "/.well-known/openid-configuration",
     timeoutMs: 600,
   });
-  return res.reachable;
+  return res.ok;
+}
+
+export class GatewayError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public requestId?: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T>(
+  path: string,
+  accessToken?: string,
+  body?: unknown,
+  method: GatewayCallOptions["method"] = body === undefined ? "GET" : "POST",
+): Promise<T> {
+  const res = await callApiGateway<T>({ path, accessToken, body, method });
+  if (!res.ok)
+    throw new GatewayError(
+      res.status >= 400 ? res.status : 503,
+      res.errorMessage || "Сервис недоступен",
+      res.requestId,
+    );
+  return res.data as T;
 }

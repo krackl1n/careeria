@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+	a "github.com/krackl1n/careeria/services/hiring/internal/domain/application"
 )
 
 type Authorization struct{ Err error }
@@ -55,6 +56,10 @@ func (a *Authorization) CanAccessInterview(ctx context.Context, _, _ uuid.UUID) 
 
 type Eligibility struct{}
 
-func (Eligibility) RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error {
-	return nil
+func (Eligibility) RequireApplicable(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (a.VacancySnapshot, error) {
+	return a.VacancySnapshot{}, nil
+}
+
+func (Eligibility) ResumeTitle(context.Context, uuid.UUID, uuid.UUID, string, string) (string, error) {
+	return "CV.pdf", nil
 }

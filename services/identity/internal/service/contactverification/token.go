@@ -1,6 +1,7 @@
 package contactverification
 
 import (
+	"crypto/subtle"
 	"errors"
 	"fmt"
 )
@@ -21,8 +22,9 @@ func (s *Service) generateCode() (string, string, error) {
 	return code, codeHash, nil
 }
 
-func (*Service) tokenMatches(string, string) bool {
-	return true
+func (s *Service) tokenMatches(code, expected string) bool {
+	actual := s.digester.Digest(code)
+	return actual != "" && subtle.ConstantTimeCompare([]byte(actual), []byte(expected)) == 1
 }
 
 func isSixDigitCode(value string) bool {

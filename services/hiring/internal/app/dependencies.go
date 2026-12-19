@@ -21,6 +21,7 @@ import (
 type Dependencies struct {
 	CandidateConnection *grpc.ClientConn
 	VacancyConnection   *grpc.ClientConn
+	CompanyConnection   *grpc.ClientConn
 
 	Authorization  *openfga.Client
 	Config         internalconfig.Config
@@ -73,6 +74,11 @@ func buildDependencies(ctx context.Context) (result *Dependencies, err error) {
 		return nil, fmt.Errorf("initialize vacancy connection: %w", err)
 	}
 	cl.Add(vacancyConn)
+	companyConn, err := grpcclient.New(cfg.CompanyClient, grpc.WithChainUnaryInterceptor(grpcinterceptor.UnaryRequestID(), grpcinterceptor.UnaryValidation(), grpcinterceptor.UnaryMethodTimeout(grpcinterceptor.MethodTimeoutDeps{Provider: func(string) time.Duration { return cfg.IntegrationTimeout }})))
+	if err != nil {
+		return nil, fmt.Errorf("initialize company connection: %w", err)
+	}
+	cl.Add(companyConn)
 
 	authConn, err := grpcclient.New(cfg.AuthorizationClient)
 	if err != nil {
@@ -90,6 +96,7 @@ func buildDependencies(ctx context.Context) (result *Dependencies, err error) {
 		Authorization:       authorization,
 		CandidateConnection: candidateConn,
 		VacancyConnection:   vacancyConn,
+		CompanyConnection:   companyConn,
 
 		Config:         cfg,
 		Logger:         logger,

@@ -8,7 +8,7 @@ Frontend реализуется на Next.js, React и TypeScript. Для мар
 
 Каждый доменный сервис владеет PostgreSQL-схемой или отдельной базой данных. Доступ выполняется через `pgx` и сгенерированный `sqlc`-код, миграции — через Goose. Доменные события сохраняются в transactional outbox в той же транзакции, что и бизнес-данные. Debezium PostgreSQL Connector читает outbox через logical replication и публикует Avro-события в Apache Kafka. Схемы регистрируются в Apicurio Registry.
 
-Авторизация построена на OpenFGA и ReBAC-модели. Identity Service реализует OAuth 2.0/OIDC, JWT, access/refresh sessions и интеграцию с Keycloak. Файлы хранятся в MinIO через S3 API. Уведомления доставляются через SendGrid, Firebase Cloud Messaging и Twilio. Наблюдаемость строится на OpenTelemetry, Prometheus, Grafana и Loki.
+Авторизация построена на OpenFGA и ReBAC-модели. Identity Service реализует OAuth 2.0/OIDC, JWT, access/refresh sessions и интеграцию с Keycloak. Файлы хранятся в SeaweedFS через S3 API. Уведомления доставляются через SendGrid, Firebase Cloud Messaging и Twilio. Наблюдаемость строится на OpenTelemetry, Prometheus, Grafana и Loki.
 
 1. Идея проекта
 Рекрутинговая платформа для взаимодействия кандидатов и работодателей.
@@ -237,7 +237,7 @@ File Service
 * validation;
 * virus scanning;
 * lifecycle;
-* интеграция с S3 / MinIO.
+* интеграция с S3 / SeaweedFS.
 Используется для:
 * резюме;
 * аватаров;
@@ -252,7 +252,7 @@ Resume
 - id
 - candidate_id
 - file_id
-Физические файлы хранятся в S3 / MinIO.
+Физические файлы хранятся в S3 / SeaweedFS.
 
 4. Edge Layer
 BFF
@@ -432,7 +432,7 @@ Consumer
 11. Хранилища
 Основные инфраструктурные хранилища:
 PostgreSQL
-S3 / MinIO
+S3 / SeaweedFS
 Каждый бизнес-сервис должен владеть собственными данными.
 Например:
 Candidate DB
@@ -513,7 +513,7 @@ OpenAPI
 Swagger
 19. Storage
 PostgreSQL
-S3 / MinIO
+S3 / SeaweedFS
 20. CI/CD
 Git
 Jenkins

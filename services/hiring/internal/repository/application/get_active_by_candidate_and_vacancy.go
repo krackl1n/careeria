@@ -8,15 +8,7 @@ import (
 )
 
 func (r *PostgresRepository) GetActiveByCandidateAndVacancy(ctx context.Context, candidateID, vacancyID uuid.UUID) (*domain.JobApplication, error) {
-	const query = `
-SELECT id,
- vacancy_id,
- candidate_id,
- current_stage,
- version,
- created_at,
- updated_at
-FROM public.applications
+	const query = selectApplication + `
 WHERE candidate_id = $1 AND vacancy_id = $2
  AND current_stage NOT IN ('HIRED','REJECTED','WITHDRAWN')
 `

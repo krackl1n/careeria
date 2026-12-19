@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  serverExternalPackages: ["pdfmake"],
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {

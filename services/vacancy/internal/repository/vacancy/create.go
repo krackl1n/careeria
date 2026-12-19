@@ -62,7 +62,7 @@ func (r *PostgresRepository) Create(ctx context.Context, entity *domain.Vacancy,
 
 	_, err := r.client.Executor(ctx).Exec(ctx, `
 WITH inserted AS
-    (INSERT INTO public.vacancies(id, company_id, author_id, title, description, work_format, LOCATION, required_experience, employment_type, status, VERSION, created_at, updated_at, first_published_at, published_at, closed_at, compensation_min, compensation_max, compensation_currency, compensation_period, compensation_tax_basis, compensation_bonus, create_request_id, create_request_hash)
+    (INSERT INTO public.vacancies(id, company_id, author_id, title, description, work_format, LOCATION, required_experience, employment_type, status, VERSION, created_at, updated_at, first_published_at, published_at, closed_at, compensation_min, compensation_max, compensation_currency, compensation_period, compensation_tax_basis, compensation_bonus, create_request_id, create_request_hash, company_name,seniority,specialization)
      VALUES($1,
             $2,
             $3,
@@ -86,7 +86,7 @@ WITH inserted AS
             $21,
             $22,
             $25,
-            $26) RETURNING id)
+            $26,$27,$28,$29) RETURNING id)
 INSERT INTO public.vacancy_skills(vacancy_id, skill_key, display_name)
 SELECT inserted.id,
        skill.key,
@@ -127,7 +127,7 @@ CROSS JOIN UNNEST($23::text[],$24::text[]) AS skill(KEY, name)
 		keys,
 		names,
 		requestID,
-		requestHash)
+		requestHash, s.CompanyName, s.JobDescription.Seniority, s.JobDescription.Specialization)
 	if postgres.IsUniqueViolation(err) {
 		return fmt.Errorf("create vacancy: %w", domain.ErrConflict)
 	}

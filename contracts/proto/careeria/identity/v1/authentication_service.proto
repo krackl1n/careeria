@@ -48,6 +48,19 @@ service AuthenticationService {
     };
   }
 
+  rpc AuthenticateWithGoogle(AuthenticateWithGoogleRequest) returns (AuthenticateWithGoogleResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_PUBLIC;
+    option (google.api.http) = {
+      post: "/api/v1/authentication/google"
+      body: "*"
+    };
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Authentication UI"
+      summary: "Войти через Google с привязкой к транзакции авторизации"
+      operation_id: "AuthenticateWithGoogle"
+    };
+  }
+
   rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_PUBLIC;
     option (google.api.http) = {

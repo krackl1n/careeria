@@ -32,3 +32,34 @@ func (s *Service) GetApplication(ctx context.Context, id, actorID uuid.UUID) (re
 	}
 	return value, nil
 }
+
+func (s *Service) ListApplications(ctx context.Context, actor, candidate, vacancy, after uuid.UUID) ([]*a.JobApplication, uuid.UUID, error) {
+	if actor == uuid.Nil || (candidate == uuid.Nil) == (vacancy == uuid.Nil) {
+		return nil, uuid.Nil, apperr.InvalidArgument("application_invalid_scope", "one scope is required", a.ErrEmptyID)
+	}
+	const size = 50
+	var result []*a.JobApplication
+	for {
+		items, err := s.appRepo.ListScoped(ctx, candidate, vacancy, after, size+1)
+		if err != nil {
+			return nil, uuid.Nil, apperr.Unavailable("application_storage_failed", "hiring storage operation failed", err)
+		}
+		for _, item := range items {
+			err = s.authorizer.CanViewApplication(ctx, actor, item.ID)
+			if errors.Is(err, accessdomain.ErrDenied) {
+				continue
+			}
+			if err != nil {
+				return nil, uuid.Nil, apperr.Unavailable("authorization_unavailable", "authorization service is unavailable", err)
+			}
+			if len(result) == size {
+				return result, result[size-1].ID, nil
+			}
+			result = append(result, item)
+		}
+		if len(items) <= size {
+			return result, uuid.Nil, nil
+		}
+		after = items[len(items)-1].ID
+	}
+}

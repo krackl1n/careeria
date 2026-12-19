@@ -49,6 +49,7 @@ var publicOperationIDs = map[string]struct{}{
 	"RevokeToken":               {},
 	"GetAuthenticationMethods":  {},
 	"GetAuthenticationContext":  {},
+	"AuthenticateWithGoogle":    {},
 	"AuthenticateWithPassword":  {},
 	"VerifyEmail":               {},
 	"VerifyPhone":               {},
@@ -60,6 +61,7 @@ var publicOperationIDs = map[string]struct{}{
 	"RegisterIdentity":          {},
 	"ResolveInvitationToken":    {},
 	"ResolveInvitationCode":     {},
+	"ListPublishedVacancies":    {},
 	"GetVacancyByID":            {},
 	"ListCompanyVacancies":      {},
 }

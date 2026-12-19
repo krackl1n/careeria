@@ -29,7 +29,18 @@
           "this": {}
         },
         "create_direct_conversation": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "authenticated"
+                }
+              }
+            ]
+          }
         },
         "decide_verification": {
           "this": {}
@@ -47,10 +58,32 @@
           "this": {}
         },
         "list_conversations": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "authenticated"
+                }
+              }
+            ]
+          }
         },
         "mark_read": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "authenticated"
+                }
+              }
+            ]
+          }
         },
         "react": {
           "this": {}
@@ -59,7 +92,18 @@
           "this": {}
         },
         "read_conversation": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "authenticated"
+                }
+              }
+            ]
+          }
         },
         "read_invitation": {
           "this": {}
@@ -80,9 +124,23 @@
           "this": {}
         },
         "send_message": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "authenticated"
+                }
+              }
+            ]
+          }
         },
         "unblock_company": {
+          "this": {}
+        },
+        "authenticated": {
           "this": {}
         }
       },
@@ -257,6 +315,13 @@
             ]
           },
           "unblock_company": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "authenticated": {
             "directly_related_user_types": [
               {
                 "type": "user"
@@ -807,6 +872,20 @@
           "this": {}
         },
         "view_session": {
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "owner"
+                }
+              }
+            ]
+          }
+        },
+        "owner": {
           "this": {}
         }
       },
@@ -848,6 +927,13 @@
             ]
           },
           "view_session": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "owner": {
             "directly_related_user_types": [
               {
                 "type": "user"
@@ -969,10 +1055,32 @@
       "type": "assessment_session",
       "relations": {
         "execute_session": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "owner"
+                }
+              }
+            ]
+          }
         },
         "view_session": {
-          "this": {}
+          "union": {
+            "child": [
+              {
+                "this": {}
+              },
+              {
+                "computedUserset": {
+                  "relation": "owner"
+                }
+              }
+            ]
+          }
         },
         "review_session": {
           "this": {}
@@ -984,6 +1092,9 @@
           "this": {}
         },
         "join_live_coding": {
+          "this": {}
+        },
+        "owner": {
           "this": {}
         }
       },
@@ -1025,6 +1136,13 @@
             ]
           },
           "join_live_coding": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "owner": {
             "directly_related_user_types": [
               {
                 "type": "user"

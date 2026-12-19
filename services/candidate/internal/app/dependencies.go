@@ -26,6 +26,7 @@ type Dependencies struct {
 	Authorization           *openfga.Client
 	AuthorizationConnection *grpc.ClientConn
 	FileConnection          *grpc.ClientConn
+	HiringConnection        *grpc.ClientConn
 }
 
 func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependencies, err error) {
@@ -85,6 +86,14 @@ func NewDependencies(ctx context.Context, cfg config.Config) (result *Dependenci
 	}
 
 	d.Closer.Add(d.FileConnection)
+	d.HiringConnection, err = grpcclient.New(cfg.HiringClient, grpc.WithChainUnaryInterceptor(
+		clientinterceptor.UnaryRequestID(), clientinterceptor.UnaryValidation(),
+		clientinterceptor.UnaryMethodTimeout(clientinterceptor.MethodTimeoutDeps{Provider: func(string) time.Duration { return 5 * time.Second }}),
+	))
+	if err != nil {
+		return nil, fmt.Errorf("create hiring connection: %w", err)
+	}
+	d.Closer.Add(d.HiringConnection)
 	return d, nil
 }
 

@@ -27,7 +27,7 @@ func (s *Service) GetMyAssignedAssessments(
 		return readmodel.AssignedPage{}, apperr.Access("resolve candidate identity", err)
 	}
 
-	if err := s.authorizer.Authorize(ctx, actorID, access.Scope{CandidateID: candidateID}, access.ViewSession); err != nil {
+	if err := s.authorizer.Authorize(ctx, actorID, access.Scope{CandidateID: candidateID, VerifiedOwnerID: actorID}, access.ViewSession); err != nil {
 		return readmodel.AssignedPage{}, apperr.Access("authorize assignment listing", err)
 	}
 

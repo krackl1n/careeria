@@ -89,4 +89,6 @@ func ParseStage(value string) (PipelineStage, error) {
 	return stage, nil
 }
 
-func (s PipelineStage) CanScheduleInterview() bool { return s == StageInterview || s == StageScreening }
+func (s PipelineStage) CanScheduleInterview() bool {
+	return s == StageInterview || s == StageScreening || s == StageTechAssessment
+}

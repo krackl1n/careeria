@@ -29,7 +29,8 @@ func (s *Service) CreateDraft(ctx context.Context, requestID uuid.UUID, companyI
 		return nil, fmt.Errorf("check create request: %w", err)
 	}
 
-	if err := s.companies.RequireActive(ctx, authorID, companyID); err != nil {
+	companyName, err := s.companies.ActiveCompanyName(ctx, authorID, companyID)
+	if err != nil {
 		switch {
 		case errors.Is(err, domain.ErrNotFound):
 			return nil, apperr.New(apperr.TypeNotFound, "vacancy_company_not_found", "company was not found", err)
@@ -45,6 +46,7 @@ func (s *Service) CreateDraft(ctx context.Context, requestID uuid.UUID, companyI
 		return nil, apperr.Wrap("vacancy.CreateDraft", err)
 	}
 
+	entity.CompanyName = companyName
 	err = s.transactions.Do(ctx, func(txCtx context.Context) error {
 		if err := s.repository.Create(txCtx, entity, requestID, hash); err != nil {
 			return err

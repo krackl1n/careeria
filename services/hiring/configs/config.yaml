@@ -88,6 +88,11 @@ candidate_client:
   insecure: true
   user_agent: careeria-hiring
 
+company_client:
+  target: company:50057
+  insecure: true
+  user_agent: careeria-hiring
+
 vacancy_client:
   insecure: true
   user_agent: careeria-hiring

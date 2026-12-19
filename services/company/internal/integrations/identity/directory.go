@@ -60,3 +60,11 @@ func (d *Directory) RequireIdentity(ctx context.Context, id uuid.UUID) error {
 	}
 	return fmt.Errorf("require invitation recipient: %w", cause)
 }
+
+func (d *Directory) DisplayNames(ctx context.Context, ids []string) (map[string]string, error) {
+	result, err := d.client.RequireActiveIdentities(ctx, &pb.RequireActiveIdentitiesRequest{IdentityIds: ids, IncludeDisplayNames: true})
+	if err != nil {
+		return nil, fmt.Errorf("company member display names: %w", err)
+	}
+	return result.GetDisplayNames(), nil
+}

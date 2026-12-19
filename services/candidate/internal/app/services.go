@@ -2,6 +2,8 @@ package app
 
 import (
 	"fmt"
+	hiringpb "github.com/krackl1n/careeria/contracts/gen/careeria/hiring/v1"
+	hiringaccess "github.com/krackl1n/careeria/services/candidate/internal/integrations/hiring"
 
 	"github.com/krackl1n/careeria/services/candidate/internal/integrations/cleanupretry"
 	eventadapter "github.com/krackl1n/careeria/services/candidate/internal/integrations/events"
@@ -99,7 +101,12 @@ func (a *App) Query() (*candidatequery.Service, error) {
 		return a.query, nil
 	}
 
+	var submissions candidatequery.SubmissionAccess
+	if a.dependencies.HiringConnection != nil {
+		submissions = hiringaccess.Access{Client: hiringpb.NewApplicationServiceClient(a.dependencies.HiringConnection)}
+	}
 	service, err := candidatequery.NewService(candidatequery.Dependencies{
+		Submissions:  submissions,
 		Transactions: a.ReadTransactions(),
 		Profiles:     a.Profiles(),
 		Resumes:      a.Resumes(),

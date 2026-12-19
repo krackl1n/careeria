@@ -27,11 +27,11 @@ func (c Config) Validate() error {
 	for _, endpoint := range []string{c.Endpoint, c.PublicEndpoint} {
 		u, err := url.Parse("http://" + endpoint)
 		if endpoint == "" || err != nil || u.Host != endpoint || u.Path != "" || u.User != nil {
-			return fmt.Errorf("MinIO endpoints must be host[:port]")
+			return fmt.Errorf("S3 endpoints must be host[:port]")
 		}
 	}
 	if c.AccessKey == "" || c.SecretKey == "" || c.Bucket == "" || c.Region == "" || c.Timeout <= 0 || c.MaxInspectBytes <= 0 || c.MaxInspectBytes == math.MaxInt64 || c.SettleDelay <= 0 {
-		return fmt.Errorf("MinIO credentials, bucket, region and positive limits are required")
+		return fmt.Errorf("S3 credentials, bucket, region and positive limits are required")
 	}
 	return nil
 }

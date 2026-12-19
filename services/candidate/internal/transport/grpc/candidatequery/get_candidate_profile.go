@@ -25,5 +25,9 @@ func (h *Handler) GetCandidateProfile(ctx context.Context, req *pb.GetCandidateP
 		return nil, apperr.Wrap("candidatequery.GetCandidateProfile", err)
 	}
 
-	return converter.ToGetCandidateProfileResponse(result), nil
+	response := converter.ToGetCandidateProfileResponse(result)
+	if req.ResolveChatRecipient {
+		response.PeerIdentityId = result.IdentityID.String()
+	}
+	return response, nil
 }

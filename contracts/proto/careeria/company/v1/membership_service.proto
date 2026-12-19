@@ -13,6 +13,16 @@ import "validate/validate.proto";
 option go_package = "github.com/krackl1n/careeria/contracts/gen/careeria/company/v1;companyv1";
 
 service MembershipService {
+  rpc ListMyMemberships(ListMyMembershipsRequest) returns (ListMyMembershipsResponse) {
+    option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
+    option (google.api.http) = {get: "/api/v1/me/memberships"};
+    option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
+      tags: "Membership"
+      summary: "Получить список своих организаций"
+      description: "Возвращает активные членства текущего пользователя для выбора рабочего пространства."
+      operation_id: "ListMyMemberships"
+    };
+  }
   rpc InviteMember(InviteMemberRequest) returns (InviteMemberResponse) {
     option (authentication.policy.v1.authentication) = AUTHENTICATION_POLICY_REQUIRED;
     option (google.api.http) = {
@@ -484,4 +494,9 @@ message ListInvitationsResponse {
   repeated Invitation invitations = 1;
   string next_page_token = 2;
   int64 company_version = 3;
+}
+
+message ListMyMembershipsRequest {}
+message ListMyMembershipsResponse {
+  repeated Member members = 1;
 }

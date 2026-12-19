@@ -5,7 +5,8 @@ SHELL := /bin/sh
 GO ?= go
 NPM ?= npm
 
-COMPOSE_LOCAL ?= docker compose -f docker-compose.local.yaml
+COMPOSE_LOCAL ?= docker compose -p careeria -f docker-compose.local.yaml -f docker-compose.app.yaml
+APP_SERVICES := identity company candidate vacancy hiring communication notification assessment file
 COMPOSE_SERVER ?= docker compose -f docker-compose.server.yaml
 COMPOSE ?= $(COMPOSE_LOCAL)
 
@@ -54,7 +55,7 @@ PLANTUML_ARCHITECTURE_SOURCE_DIR := $(PLANTUML_ARCHITECTURE_DIR)/plantuml
 PLANTUML_ARCHITECTURE_OUTPUT_DIR := $(PLANTUML_ARCHITECTURE_DIR)/images/generated
 PLANTUML_ARCHITECTURE_SOURCES := $(shell find $(PLANTUML_ARCHITECTURE_SOURCE_DIR) -type f -name '*.puml' ! -path '*/common/*' ! -path '*/model/*' | sort | sed "s/.*/'&'/")
 
-MODULE_DIRS := $(shell find . -name go.mod -not -path '*/vendor/*' -exec dirname {} \; | sort)
+MODULE_DIRS := $(shell find . \( -path './.local' -o -name node_modules -o -name vendor \) -prune -o -name go.mod -exec dirname {} \; | sort)
 MIGRATION_SERVICES := identity vacancy candidate hiring company notification file communication assessment
 
 .PHONY: \
@@ -111,11 +112,23 @@ proto-vendor-check: ## Verify files required for offline protobuf generation.
 	@test -f "$(PROTO_VENDOR_DIR)/googleapis/googleapis/google/api/annotations.proto"
 	@test -f "$(PROTO_VENDOR_DIR)/grpc-ecosystem/grpc-gateway/protoc-gen-openapiv2/options/openapiv2.proto"
 
-up: ## Start the local stack in the foreground.
-	$(COMPOSE) up --build
+.PHONY: init check-app mail seed
+init: ## Prepare local credentials and signing keys.
+	@sh scripts/workspace/init.sh
 
-up-d: ## Start the local stack in the background.
-	$(COMPOSE) up --build --detach
+up: init ## Start Careeria and Mailpit in the background.
+	$(COMPOSE) up -d postgres redis kafka openfga seaweedfs clamav mailpit
+	@sh scripts/workspace/fga.sh
+	@sh scripts/workspace/build.sh
+	$(COMPOSE) build $(APP_SERVICES) api-gateway runner web
+	$(COMPOSE) up -d --no-build $(APP_SERVICES) livekit
+	docker run --rm --network careeria_default --entrypoint /app/provision careeria-identity:local
+	$(COMPOSE) up -d --no-build --no-deps --force-recreate api-gateway
+	$(COMPOSE) up -d --no-deps --wait --wait-timeout 180 web
+	@echo "Careeria  http://127.0.0.1:13000"
+	@printf 'Mailpit   http://%s\n' "$$($(COMPOSE) port mailpit 8025)"
+
+up-d: up ## Start Careeria in the background.
 
 up-server: ## Start the server stack without published service or database ports.
 	$(COMPOSE_SERVER) up --build
@@ -172,8 +185,9 @@ logs: ## Follow local service logs.
 ps: ## Show local service status.
 	$(COMPOSE) ps
 
-docker-build: ## Build Docker images without starting services.
-	$(COMPOSE) build
+docker-build: init ## Build Docker images without starting services.
+	@sh scripts/workspace/build.sh
+	$(COMPOSE) build $(APP_SERVICES) api-gateway runner web
 
 compose-config: ## Validate and render the local Compose configuration.
 	$(COMPOSE) config
@@ -311,7 +325,7 @@ run-company: ## Run Company using the local Compose configuration.
 run-notification: ## Run Notification using the local Compose configuration.
 	$(COMPOSE) up --build notification
 
-run-file: ## Run File with MinIO and ClamAV using local Compose.
+run-file: ## Run File with SeaweedFS and ClamAV using local Compose.
 	$(COMPOSE) up --build file
 
 run-web: ## Run Next.js Web Application & Server BFF on http://localhost:3000.
@@ -406,3 +420,14 @@ proto-format: proto-tools ## Format protobuf files with Buf.
 	else \
 		(cd "$(CONTRACTS_DIR)" && $(BUF) format --write proto && $(BUF) format --write authentication-policy/proto); \
 	fi
+
+check-app: ## Exercise the real HTTP gateway with an isolated test account.
+	@sh scripts/workspace/check.sh
+	@sh scripts/workspace/runner-test.sh
+	cd web && $(NPM) run test:gateway
+
+mail: ## Read a verification code from local Mailpit with EMAIL=user@example.test.
+	@docker run --rm -i --network careeria_default python:3.12-slim python - "$$EMAIL" <scripts/workspace/mail.py
+
+seed: ## Populate the running local workspace with demo accounts and vacancies.
+	@sh scripts/workspace/seed.sh

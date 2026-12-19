@@ -102,8 +102,10 @@ func New(d *Dependencies) (*App, error) {
 		recipients = client
 	}
 	var sender notificationcase.EmailSender
+	var verification *email.Sender
 	if cfg.SMTP.Enabled {
-		sender, err = email.New(cfg.SMTP)
+		verification, err = email.New(cfg.SMTP)
+		sender = verification
 		if err != nil {
 			return nil, fmt.Errorf("initialize notification email: %w", err)
 		}
@@ -166,6 +168,9 @@ func New(d *Dependencies) (*App, error) {
 		eventHandler, err := events.New(service, cfg.Events, cfg.SMTP.Enabled)
 		if err != nil {
 			return nil, err
+		}
+		if verification != nil {
+			eventHandler.EnableVerification(verification, eventsInbox)
 		}
 		a.consumer, err = kafka.NewConsumer(cfg.Events.Consumer, eventHandler)
 		if err != nil {

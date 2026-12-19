@@ -19,6 +19,7 @@ type GetContextInput struct {
 }
 
 type ContextOutput struct {
+	GoogleEnabled            bool
 	AuthorizationTransaction *transactiondomain.AuthorizationTransaction
 	OAuthClient              *oauthclientdomain.OAuthClient
 	Identity                 *identitydomain.Identity
@@ -84,7 +85,7 @@ func (s *Service) loadContext(
 		return ContextOutput{}, fmt.Errorf("get OAuth client: %w", err)
 	}
 
-	output := ContextOutput{AuthorizationTransaction: transaction, OAuthClient: client}
+	output := ContextOutput{GoogleEnabled: s.GoogleEnabled(), AuthorizationTransaction: transaction, OAuthClient: client}
 	if transaction.IdentityID == nil {
 		return output, nil
 	}

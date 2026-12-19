@@ -30,8 +30,17 @@ type Service interface {
 	CloseConversationToReadOnly(ctx context.Context, actorID, conversationID uuid.UUID, expected int64) (*conversation.Conversation, error)
 }
 
+type NameDirectory interface {
+	DisplayNames(context.Context, []string) (map[string]string, error)
+}
+type TopicStore interface {
+	SaveTopic(context.Context, uuid.UUID, string) error
+	Topic(context.Context, uuid.UUID) (string, error)
+}
 type Handler struct {
+	Topics TopicStore
 	pb.UnimplementedConversationServiceServer
+	Names           NameDirectory
 	service         Service
 	defaultPageSize int
 }

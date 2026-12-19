@@ -12,6 +12,7 @@ func (r *PostgresReader) GetDiscoverable(ctx context.Context, id uuid.UUID) (vie
 	var result view.Document
 	const query = `
 SELECT p.id,
+       p.identity_id,
        p.created_at,
        p.display_name,
        p.headline,
@@ -47,6 +48,7 @@ WHERE p.id = $1
 	}
 
 	result.Card = cards[0]
+	result.IdentityID = row.IdentityID
 	experiences, err := r.experiences(ctx, id)
 	if err != nil {
 		return view.Document{}, apperr.Wrap("candidateview.GetDiscoverable", err)

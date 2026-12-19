@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/mail"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 
 	"github.com/krackl1n/careeria/kafka"
 	"github.com/krackl1n/careeria/services/notification/internal/domain/content"
+	"github.com/krackl1n/careeria/services/notification/internal/domain/source"
 )
 
 type Route struct {
@@ -98,7 +100,15 @@ type Service interface {
 	QuarantineEvent(context.Context, string, string, int32, int64, string, string) error
 }
 
+type VerificationSender interface {
+	SendVerification(context.Context, uuid.UUID, string, string) error
+}
+type Receipts interface {
+	Apply(context.Context, source.Receipt, func(context.Context) error) error
+}
 type Consumer struct {
+	sender       VerificationSender
+	receipts     Receipts
 	emailEnabled bool
 	service      Service
 	config       Config
@@ -112,6 +122,11 @@ func New(service Service, c Config, emailEnabled bool) (*Consumer, error) {
 		return nil, err
 	}
 	return &Consumer{service: service, config: c, emailEnabled: emailEnabled}, nil
+}
+
+func (c *Consumer) EnableVerification(sender VerificationSender, receipts Receipts) {
+	c.sender = sender
+	c.receipts = receipts
 }
 
 func (c *Consumer) Handle(parent context.Context, message kafka.ConsumedMessage) error {
@@ -135,6 +150,35 @@ func (c *Consumer) Handle(parent context.Context, message kafka.ConsumedMessage)
 		return quarantine("INVALID_PAYLOAD")
 	}
 
+	if message.Topic == "identity.events" {
+		if envelope.EventType != "EmailVerificationChallengeIssued" {
+			return nil
+		}
+		if c.sender == nil || c.receipts == nil {
+			return quarantine("VERIFICATION_NOT_CONFIGURED")
+		}
+		var v struct {
+			ID      uuid.UUID `json:"challenge_id"`
+			Address string    `json:"email"`
+			Code    string    `json:"code"`
+			Expires time.Time `json:"expires_at"`
+		}
+		if json.Unmarshal(envelope.Payload, &v) != nil || envelope.AggregateType != "email_verification_challenge" || v.ID == uuid.Nil || v.ID != envelope.AggregateID || v.Expires.IsZero() || len(v.Code) != 6 || strings.Trim(v.Code, "0123456789") != "" {
+			return quarantine("INVALID_CHALLENGE")
+		}
+		parsed, err := mail.ParseAddress(v.Address)
+		if err != nil || parsed.Address != v.Address || len(v.Address) > 320 {
+			return quarantine("INVALID_ADDRESS")
+		}
+		now := time.Now().UTC()
+		if !now.Before(v.Expires) {
+			return c.service.IgnoreEvent(ctx, consumer, envelope.EventID, eventFingerprint)
+		}
+		receipt := source.Receipt{Consumer: consumer, EventID: envelope.EventID, Hash: eventFingerprint, Outcome: "SCHEDULED", ProcessedAt: now}
+		return c.receipts.Apply(ctx, receipt, func(tx context.Context) error {
+			return c.sender.SendVerification(tx, v.ID, v.Address, v.Code)
+		})
+	}
 	var route *Route
 	for i := range c.config.Routes {
 		r := &c.config.Routes[i]

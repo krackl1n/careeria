@@ -38,6 +38,8 @@ def main():
             values[key] = target
     if not values.get('KAFKA_BROKERS'):
         values['KAFKA_BROKERS'] = 'kafka:9092'
+    if not values.get("COMPANY_INVITATION_EXPIRY_ACTOR"):
+        values["COMPANY_INVITATION_EXPIRY_ACTOR"] = str(uuid.uuid4())
     identities = json.loads(values.get('SERVICE_IDENTITIES') or '{}')
     for service in ['candidate', 'communication', 'assessment']:
         identities.setdefault(service, str(uuid.uuid4()))

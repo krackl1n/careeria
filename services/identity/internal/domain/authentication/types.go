@@ -3,6 +3,7 @@ package authentication
 type Method string
 
 const (
+	MethodGoogle       Method = "google"
 	MethodPassword     Method = "password"
 	MethodTOTP         Method = "totp"
 	MethodWebAuthn     Method = "webauthn"
@@ -11,7 +12,7 @@ const (
 
 func (m Method) IsValid() bool {
 	switch m {
-	case MethodPassword, MethodTOTP, MethodWebAuthn, MethodRecoveryCode:
+	case MethodGoogle, MethodPassword, MethodTOTP, MethodWebAuthn, MethodRecoveryCode:
 		return true
 	default:
 		return false
